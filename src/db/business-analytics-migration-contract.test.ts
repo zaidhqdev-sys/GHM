@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 
-const migration = fs.readFileSync(new URL('../../database/migrations/20261125020000_add_business_engagement_analytics.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(path.resolve(__dirname, '../../database/migrations/20261125020000_add_business_engagement_analytics.sql'), 'utf8');
 
 test('Business engagement migration preserves bounded canonical event vocabulary', () => {
   assert.match(migration, /CREATE TABLE ghm\.business_engagement_event/i);
