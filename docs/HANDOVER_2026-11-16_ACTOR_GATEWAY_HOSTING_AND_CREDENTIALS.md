@@ -2452,3 +2452,36 @@ The deployment currently in progress targets main commit `481c8e0c`, not this di
 
 
 The stage-diagnostic change is tracked in draft PR #312: https://github.com/zaidhqdev-sys/GHM/pull/312. Branch head at creation: `2a4101b29b79f7ce455efd7bc1d013929a0f590d`. Exact-head Actions run `46625468933` is in progress; no merge or deployment of this diagnostic branch has occurred. The manual deployment of merged main commit `481c8e0c` built successfully, but Render continued to report `update_in_progress` without a completion event or new application startup log at the time of the last check. Reconcile that deployment status before triggering another deploy.
+
+
+## 2026-12-01 — Auth Issuer staged-cutover and product-route reconciliation
+
+The latest source review identified a sequencing defect in the current issuer cutover plan and a Connect route gap. See the detailed record in [AUTH_ISSUER_STAGED_CUTOVER_RECONCILIATION_2026-12-01.md](security/AUTH_ISSUER_STAGED_CUTOVER_RECONCILIATION_2026-12-01.md) and the updated [Auth Issuer cutover runbook](architecture/AUTH_ISSUER_CUTOVER_AND_ROLLBACK_RUNBOOK.md).
+
+### Findings
+
+- After PR #312, the latest controlled issuer deployment built successfully. Startup diagnostics: database identity PASS; identity assertion PASS; privilege inventory PASS; privilege assertion FAIL.
+- The issuer verifier requires the final two-function ghm_runtime auth allow-list before listening. The existing manual SQL grants issuer privileges and revokes runtime lifecycle privileges in one transaction. This prevents the intended issuer/runtime overlap test window and risks removing the old authority before issuer/client readiness is demonstrated.
+- Production evidence still records no issuer schema USAGE, no issuer function EXECUTE, and only eight of ten required functions present. The two missing signatures are introduced by migrations 20261112020000 and 20261112030000. Their presence in source is not evidence of production application.
+- QuoteFlow's auth client targets its separate EXPO_PUBLIC_GHM_AUTH_ISSUER_BASE_URL and keeps Resource API calls separate; the issuer origin remains unconfigured and auth stays fail-closed.
+- Connect's native auth facade currently posts auth lifecycle requests to its Resource API base URL. Its optional browser-cookie BFF proxies the web-auth routes to GHM_INTERNAL_RUNTIME_URL. Neither is currently evidenced as routed to the isolated issuer. Connect needs a focused native-origin and browser-BFF upstream reconciliation; do not enable the browser-cookie path or change product routing until separately qualified.
+- GHM Resource API production entry point disables its own auth routes. Do not assume it is a live fallback.
+- Auth Issuer password-recovery delivery is not implemented; password-recovery request currently returns 503 until an approved delivery adapter exists.
+- The existing Render Free issuer service remains auto-deploy OFF and unqualified. Public service URL is not proof of a working origin. Approved DB network/TLS, issuer-only credentials, signing-key/pepper custody, npm high-severity advisory disposition, /readyz and end-to-end tests remain outstanding.
+
+### Engineering correction now recorded in the runbook
+
+The combined manual cutover must not be used as the initial issuer-enablement step. The proposed implementation is two separately guarded manual SQL stages:
+
+1. Issuer enablement: exact issuer ten-function allow-list and schema USAGE, while retaining runtime's exact 16-function pre-cutover allow-list.
+2. Runtime authority retirement: only after issuer and both product routes are proven, reduce runtime to the exact two-function external-identity lookup allow-list.
+
+Issuer startup verification must accept only those two exact runtime states, while enforcing the exact issuer allow-list and all existing least-privilege checks. Add exact SQL stage/rollback artifacts and disposable PostgreSQL qualification for pre-cutover, overlap, final and rollback states. These are source-engineering tasks only; no production action is authorized.
+
+### Backup and recovery evidence reconciliation
+
+The 2026-11-23 export was recorded as 65 .dat files with zero zero-byte files. This confirms file-level completeness only; no independently verified restore is evidenced here. Render PITR retention was clarified as 3 days on Hobby and 7 days on Pro. A fresh backup plus independently verified restore remains required before any production DDL or ACL change. Do not describe the export as a restore-tested recovery point.
+
+### No-action record
+
+This reconciliation changed source documentation on a dedicated branch only. No production migration, SQL, grant, ACL, role, membership, credential, secret, Render setting, deployment, restart, product route, APK, or user data was changed. The production migration manifest remains exactly []. Do not execute the existing combined issuer cutover; wait for the staged SQL/verifier implementation, exact-head CI, authoritative ledger/backup gates, and explicit owner approval.
