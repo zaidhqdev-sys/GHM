@@ -1503,3 +1503,16 @@ Evidence checked on 2026-11-25:
 - ADR-001 permits distinct internal services or isolated processes only when process, credential, network and deployment isolation are demonstrably equivalent. It also states no Render services are to be created until a separate provisioning plan is reviewed and authorized.
 
 Therefore the QuoteFlow GHM-native identity source transition can be prepared and tested at contract level, but live registration/login/refresh/logout cannot be declared operational until a zero-additional-cost hosting path meets ADR-001 and preserves the Argon2id profile. This dependency does not stop independent Connect source migration work. No new Render service, Worker, database, credential, secret, environment, production role/grant, deployment or payment state was changed during this inspection.
+
+
+## 2026-12-01 — GHM mainline merge checkpoint
+
+The following source integrations are now merged to `main` and have exact-head CI evidence:
+
+- **PR #303** — manual Business Capability column-level INSERT/sequence privilege cutover source and disposable-PostgreSQL qualification. Merge commit `8d993117ca2680ab95165f978c3125262ddcf552`; exact-head run `45242302305` passed `quality` and `web-quality`. The production manual cutover was not executed.
+- **PR #308** — public Directory supplier/contractor filter compatibility, protected featured ordering projection, and Business engagement analytics API. Merge commit `b387f5eb3480ba816cdf5ed5d4d0f8c2b1537dfe`; exact-head run `452` evidence and the dedicated analytics PostgreSQL qualification are recorded in `docs/06_Implementation/HANDOVER_2026-11-25_PUBLIC_DIRECTORY_FILTER_COMPATIBILITY.md`. Backend merge does not complete the Connect anonymous engagement caller fix.
+- **PR #305** — fail-closed production migration batch selector/planner, exact contiguous-prefix/checksum guard, and read-only planner. Merge commit `bdbc6af93197c26f6a34549177025c4806f51745`; exact merged source head `98722838d8211a266f944dc4d7133aedc86cf3e1`; exact-head runs `#5815` and `#5816` both passed `quality` and `web-quality`.
+
+After PR #305 merged, `config/production-migration-batches.json` was re-read from `main` and remains exactly `[]`. No production migration or manual cutover was executed. No production database, role/ACL, credential, secret, Render service/configuration, deployment, restart, payment action or paid resource was changed by these merges.
+
+**Product-first next work:** continue the already-existing Connect Project/Opportunity caller cutover and the anonymous engagement caller correction against the now-merged GHM APIs. Keep QuoteFlow's Customers, catalogue/items, quotes, invoices, quote lines, preferences and reminder state local-first; do not revive PR #306's cloud operational-data model. QuoteFlow's GHM identity/session path still requires a compliant, separately deployed Authentication Issuer origin; Actor Gateway is not a substitute. Do not create paid infrastructure or weaken Argon2id/ADR-001 isolation. Preserve the existing local worktrees and use the active product PRs/handovers rather than opening overlapping work.
