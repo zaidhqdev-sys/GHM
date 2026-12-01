@@ -261,3 +261,12 @@ A first source implementation of the two-stage design is now present on the reco
 - Updated the contract-test regex from six to nine in commit `2b0dd3a69c22e9d2fdad8779a0db23518d245643`. This changes only a source-contract expectation; the database verifier and production ACLs are unchanged.
 - Fresh exact-head CI has not yet been confirmed. Keep PR #314 open and unmerged until the entire test suite and staged disposable PostgreSQL enablement, retirement and rollback qualification pass.
 - No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains exactly `[]`.
+
+
+### 2026-12-01 PR #314 CI run #5886 — contract regex escaping corrected
+
+- Exact head `004d756f8d95f8a21bfd32b2a23e8a4a3d34180c`; run #5886. `web-quality` passed; `quality` failed in test suite (1,141 passed, 1 failed), so staged PostgreSQL qualification steps were skipped.
+- Retrieved `ghm-test-suite-diagnostics` artifact and identified the sole failure: test `legacy auth fixtures are isolated before baseline and seeded only for guarded stage-two retirement` asserted an over-escaped regex (`/unsafe_function_grantees\\\\.length,\\\\s*9/`) against source text containing a single escaped dot and whitespace token. The fixture value nine was correct; the contract regex was not.
+- Corrected the regex to `/unsafe_function_grantees\.length,\s*9/` in commit `0d2650bcc0102885489f11b9efa220465e7eaf99`. No verifier, qualification SQL or ACL semantics changed.
+- Await fresh exact-head CI; do not merge until all tests and full staged disposable PostgreSQL enablement, retirement and rollback qualification pass.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route changed. Production migration manifest remains exactly `[]`.
