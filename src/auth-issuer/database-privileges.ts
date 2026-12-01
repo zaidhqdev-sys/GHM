@@ -158,7 +158,7 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
           CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
          WHERE n.nspname = 'ghm'
            AND p.oid::regprocedure::text IN (
-             SELECT signature::regprocedure::text FROM expected_signatures
+             SELECT signature FROM expected_signatures
            )
            AND acl.privilege_type = 'EXECUTE'
            AND acl.grantee <> p.proowner
