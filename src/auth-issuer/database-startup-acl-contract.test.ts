@@ -98,3 +98,9 @@ test('pre-cutover issuer qualification explicitly removes and restores schema US
   assert.match(qualificationSource, /GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer/);
   assert.match(qualificationSource, /pre-cutover issuer principal must have no schema USAGE/);
 });
+
+
+test('issuer ACL expected signatures use PostgreSQL canonical timestamp type names', () => {
+  assert.match(privilegeSource, /auth_issue_recovery\\(bigint, bytea, timestamp with time zone\\)/);
+  assert.doesNotMatch(privilegeSource, /auth_issue_recovery\\(bigint, bytea, timestamptz\\)/);
+});
