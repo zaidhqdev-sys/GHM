@@ -104,3 +104,13 @@ test('issuer ACL expected signatures use PostgreSQL canonical timestamp type nam
   assert.match(privilegeSource, /auth_issue_recovery\(bigint, bytea, timestamp with time zone\)/);
   assert.doesNotMatch(privilegeSource, /auth_issue_recovery\(bigint, bytea, timestamptz\)/);
 });
+
+
+test('issuer startup emits non-secret stage diagnostics for each database gate', () => {
+  assert.match(server, /runStartupCheck\\('database_identity'/);
+  assert.match(server, /runStartupCheck\\('database_identity_assertion'/);
+  assert.match(server, /runStartupCheck\\('database_privileges'/);
+  assert.match(server, /runStartupCheck\\('database_privilege_assertion'/);
+  assert.match(server, /auth_issuer_startup_check_failed/);
+  assert.match(server, /auth_issuer_startup_check_passed/);
+});
