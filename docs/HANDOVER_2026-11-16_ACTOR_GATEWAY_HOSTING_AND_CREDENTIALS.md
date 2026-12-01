@@ -2296,3 +2296,13 @@ GHM PR #309 `fix(auth): isolate issuer transactions from Resource API pool confi
 - A child-process regression test imports and exercises `PostgresAuthPersistence` with a supplied fake pool after removing `GHM_RUNTIME_DATABASE_URL` and `DATABASE_URL`; it verifies the transaction uses only the supplied pool.
 
 This fixes the code-level cause of the previous Auth Issuer startup failure. **No subsequent Render deploy was triggered.** The existing issuer service still has the build-only `NPM_CONFIG_PRODUCTION=false` setting and its last deployment remains `update_failed` from the earlier missing-shared-pool-config error. Before another deploy, the owner-approved dedicated `GHM_AUTH_ISSUER_DATABASE_URL` must be confirmed to use `ghm_auth_issuer`, the issuer's exact database ACL/readiness checks must pass, the TLS/network topology must be approved, and the outstanding high-severity npm advisory must be identified/remediated. Do not add the Resource API URL as a workaround.
+
+
+## 2026-12-01 — Business Identity runtime INSERT hardening PR #296 reconciled
+
+The staged Business Identity INSERT hardening has been synchronized to current main and remains construction-only:
+- New migration `20261116200000_narrow_business_identity_runtime_insert.sql` revokes table-level INSERT from `ghm_runtime` on `ghm.business` and `ghm.business_membership`, then grants only the exact four/five columns used by the current Business Identity repository.
+- The production pending-migration snapshot now includes this new version immediately after `20261116190000` (53 pending entries total). `config/production-migration-batches.json` remains exactly `[]`.
+- The static migration contract test is included in `npm test`.
+- The existing disposable PostgreSQL supplier-classification qualification now checks actual `ghm_runtime` table/column INSERT privileges, performs allowed Business and owner-membership inserts (including identity-sequence use), and verifies unapproved `is_supplier`/`created_at` column inserts are denied. Cleanup removes both test Businesses and memberships.
+- No production role, grant, migration, credential, secret, Render setting, service deployment, or live data was changed. Exact-head CI and the full disposable PostgreSQL qualification must pass before source merge; production application remains separately gated by the migration ledger/prefix and owner authorization.
