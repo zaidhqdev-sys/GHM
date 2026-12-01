@@ -96,6 +96,14 @@ try {
         `REVOKE ALL ON FUNCTION ${fixture.signature} FROM PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
       );
     }
+    // Model the live post-prerequisite/pre-Stage-1 production baseline: the
+    // two historical account-ID readers still have runtime EXECUTE at this point.
+    await legacyFixtureClient.query(
+      'GRANT EXECUTE ON FUNCTION ghm.auth_read_account_email(bigint) TO ghm_runtime',
+    );
+    await legacyFixtureClient.query(
+      'GRANT EXECUTE ON FUNCTION ghm.auth_read_connect_identity_authority(bigint) TO ghm_runtime',
+    );
     await legacyFixtureClient.query('COMMIT');
   } catch (error) {
     await legacyFixtureClient.query('ROLLBACK').catch(() => undefined);
@@ -254,12 +262,53 @@ try {
   // to an unexpected non-owner role, not just PUBLIC or known application roles.
   const baselineIssuerAcl = await readAuthIssuerDatabasePrivileges(issuerPool);
   const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  assert.equal(baselineIssuerAcl.schema_usage, false, 'issuer must remain disabled before Stage 1');
+  assert.equal(baselineIssuerAcl.executable_functions.length, 0, 'issuer must have no auth function grants before Stage 1');
   assert.equal(baselineIssuerAcl.unsafe_function_defaults, false, 'issuer default function ACL baseline must be safe');
   assert.equal(baselineActorAcl.unsafe_function_defaults, false, 'Actor Gateway default function ACL baseline must be safe');
   assert.deepEqual(baselineIssuerAcl.unsafe_security_definer_functions, [], 'every GHM SECURITY DEFINER function must be schema-owner-owned with the pinned pg_temp-last search_path');
   assert.deepEqual(baselineActorAcl.unsafe_security_definer_functions, [], 'Actor Gateway verifier must reject unsafe GHM SECURITY DEFINER ownership or search_path');
-  assert.deepEqual(baselineIssuerAcl.unsafe_function_grantees, [], 'issuer-only functions may be executable by ghm_runtime only within the separately asserted exact pre-cutover overlap allow-list; all other non-owner grantees are rejected');
+  assert.deepEqual(baselineIssuerAcl.public_executable_security_definer_functions, [], 'PUBLIC must not execute any GHM SECURITY DEFINER function before Stage 1');
+  assert.deepEqual(baselineIssuerAcl.unsafe_function_grantees, [], 'issuer-only functions may be executable by ghm_runtime only within the separately asserted issuer function boundary; all other non-owner grantees are rejected');
   assert.deepEqual(baselineActorAcl.unsafe_function_grantees, [], 'Actor Gateway functions must not be executable by any non-owner principal except ghm_actor_gateway');
+  const preStageOneRuntimeFunctions = await issuerPool.query(`
+    WITH expected(signature) AS (
+      SELECT unnest(ARRAY[
+        'ghm.auth_create_account(text,text,text,text,text,integer,integer,integer)',
+        'ghm.auth_lookup_password_by_normalized_email(text)',
+        'ghm.auth_set_password(bigint,text,text,text,integer,integer,integer)',
+        'ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)',
+        'ghm.auth_create_session_with_refresh(bigint,bytea)',
+        'ghm.auth_validate_session(bigint)',
+        'ghm.auth_rotate_refresh(bytea,bytea)',
+        'ghm.auth_revoke_by_refresh_hash(bytea,text)',
+        'ghm.auth_issue_recovery(bigint,bytea,timestamp with time zone)',
+        'ghm.auth_redeem_recovery(bytea)',
+        'ghm.auth_redeem_recovery_with_count(bytea)',
+        'ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)',
+        'ghm.auth_lookup_quoteflow_migration_reset_enrollment(text)',
+        'ghm.auth_complete_quoteflow_migration_reset(bytea,text,integer,integer,integer)',
+        'ghm.auth_lookup_external_identity(text,text)',
+        'ghm.auth_lookup_business_external_mapping(text,text)',
+        'ghm.auth_read_account_email(bigint)',
+        'ghm.auth_read_connect_identity_authority(bigint)'
+      ]::text[])
+    )
+    SELECT
+      ARRAY(
+        SELECT p.oid::regprocedure::text
+          FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+         WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+           AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
+         ORDER BY 1
+      ) AS actual,
+      ARRAY(SELECT signature::regprocedure::text FROM expected ORDER BY 1) AS expected
+  `);
+  assert.deepEqual(
+    preStageOneRuntimeFunctions.rows[0].actual,
+    preStageOneRuntimeFunctions.rows[0].expected,
+    'post-prerequisite pre-Stage-1 baseline must contain exactly the 16 overlap functions plus two legacy readers',
+  );
 
   const schemaDefaultAclProbe = await migratorPool.connect();
   let schemaDefaultAclProbeInstalled = false;
@@ -899,22 +948,28 @@ try {
     'issuer rollback must not restore legacy arbitrary-account authority readers or all-session revocation',
   );
 
-  const legacyFixtureCleanup = await migratorPool.connect();
+  // The historical combined rollback deliberately leaves the two obsolete
+  // account-ID readers revoked. Restore only the documented post-prerequisite
+  // pre-Stage-1 fixture baseline before qualifying the independent Stage-1 rollback.
+  const restoreLegacyReaderBaseline = await migratorPool.connect();
   try {
-    await legacyFixtureCleanup.query('SET ROLE ghm_schema_owner');
-    for (const signature of createdLegacyAuthorityFixtures) {
-      await legacyFixtureCleanup.query(`DROP FUNCTION ${signature}`);
-    }
+    await restoreLegacyReaderBaseline.query('BEGIN');
+    await restoreLegacyReaderBaseline.query('SET LOCAL ROLE ghm_schema_owner');
+    await restoreLegacyReaderBaseline.query(
+      'GRANT EXECUTE ON FUNCTION ghm.auth_read_account_email(bigint) TO ghm_runtime',
+    );
+    await restoreLegacyReaderBaseline.query(
+      'GRANT EXECUTE ON FUNCTION ghm.auth_read_connect_identity_authority(bigint) TO ghm_runtime',
+    );
+    await restoreLegacyReaderBaseline.query('COMMIT');
+  } catch (error) {
+    await restoreLegacyReaderBaseline.query('ROLLBACK').catch(() => undefined);
+    throw error;
   } finally {
-    await legacyFixtureCleanup.query('RESET ROLE');
-    legacyFixtureCleanup.release();
+    restoreLegacyReaderBaseline.release();
   }
 
-  // The rollback above is deliberately qualified, but the CI inventory that
-  // follows this script must describe the issuer-cutover state, not the rollback
-  // state. Reapply the guarded cutover after every rollback assertion and fixture
-  // cleanup, then verify both service startup allow-lists before the script exits.
-  // Qualify stage-one rollback independently, then restore the final staged state.
+  // Reapply Stage 1 from the exact 18-function baseline, then exercise its rollback.
   const reenableClient = await migratorPool.connect();
   try {
     await reenableClient.query('SET ROLE ghm_schema_owner');
@@ -939,6 +994,17 @@ try {
   `);
   assert.equal(Number(issuerAfterEnablementRollback.rows[0].count),0,
     'stage-one rollback must remove all issuer function grants');
+  const runtimeAfterEnablementRollback = await issuerPool.query(`
+    SELECT p.oid::regprocedure::text AS signature
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+       AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
+     ORDER BY 1
+  `);
+  assert.equal(runtimeAfterEnablementRollback.rowCount,18,
+    'stage-one rollback must restore the exact 18-function post-prerequisite baseline');
+  assert.ok(runtimeAfterEnablementRollback.rows.some(row => row.signature === 'ghm.auth_read_account_email(bigint)'));
+  assert.ok(runtimeAfterEnablementRollback.rows.some(row => row.signature === 'ghm.auth_read_connect_identity_authority(bigint)'));
   const restoreFinalStages = await migratorPool.connect();
   try {
     await restoreFinalStages.query('SET ROLE ghm_schema_owner');
@@ -974,6 +1040,19 @@ try {
   `);
   assert.equal(Number(finalRuntimeAuthFunctions.rows[0].count), 2,
     'final disposable state must retain only the two reviewed runtime identity lookups');
+
+  // Remove only fixtures created by this qualification after every cutover and
+  // rollback assertion has completed.
+  const legacyFixtureCleanup = await migratorPool.connect();
+  try {
+    await legacyFixtureCleanup.query('SET ROLE ghm_schema_owner');
+    for (const signature of createdLegacyAuthorityFixtures) {
+      await legacyFixtureCleanup.query(`DROP FUNCTION ${signature}`);
+    }
+  } finally {
+    await legacyFixtureCleanup.query('RESET ROLE');
+    legacyFixtureCleanup.release();
+  }
 
   process.stdout.write(JSON.stringify({
     issuerAllowList: issuerOnlyFunctionNames.length,
