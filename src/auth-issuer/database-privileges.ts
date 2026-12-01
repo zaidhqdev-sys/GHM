@@ -177,7 +177,7 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
          ORDER BY 1
       ) AS runtime_executable_auth_functions,
       ARRAY(
-        SELECT signature
+        SELECT regexp_replace(signature, ',\\s*', ',', 'g')
           FROM unnest(ARRAY[
             'ghm.auth_lookup_external_identity(text, text)',
             'ghm.auth_lookup_business_external_mapping(text, text)'
