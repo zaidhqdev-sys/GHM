@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 const migration = fs.readFileSync(path.resolve(__dirname, '../../database/migrations/20261125020000_add_business_engagement_analytics.sql'), 'utf8');
-const repository = fs.readFileSync(path.resolve(__dirname, '../resources/business-analytics/repository.ts'), 'utf8');
+const repository = fs.readFileSync(path.resolve(process.cwd(), 'src/resources/business-analytics/repository.ts'), 'utf8');
 
 test('Business engagement migration preserves bounded canonical event vocabulary', () => {
   assert.match(migration, /CREATE TABLE ghm\.business_engagement_event/i);
