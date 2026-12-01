@@ -70,3 +70,13 @@ A first source implementation of the two-stage design is now present on the reco
 - Corrected the threshold to five and made the assertion description explicit in commit `7ccbb7a9e308158fb1b28df9a71111ac6da61985`.
 - Exact-head workflow run for the corrected commit was not yet visible when this entry was written. Keep PR #314 unmerged until fresh quality/web-quality and disposable staged PostgreSQL qualification complete successfully.
 - No production database, migration, ACL, role, Render setting, deployment, secret or client route was changed. Production manifest remains `[]`.
+
+
+### 2026-12-01 PR #314 CI timeout diagnosis and workflow correction
+
+- PR #314 exact head `ba8ce0d7819821e5228903fa8f008ce8ae9c8b74`, CI run #5866: `web-quality` passed; `quality` was cancelled at the configured 25-minute job timeout. This was not a test assertion failure.
+- All steps through the main test suite, pre-issuer ACL qualification, and the old combined cutover step completed successfully. The timeout occurred during `npm run qualify:auth-issuer-cutover`; its package script invoked `npm run build` (TypeScript compilation) a second time even though the CI job had already completed the build and the qualification script imports the generated `dist` artifacts.
+- The run log shows the redundant second `tsc` began immediately after the old combined SQL cutover and consumed the remaining timeout. The staged qualification script itself had not yet emitted its completion evidence. Therefore this run does not establish staged SQL qualification success.
+- Corrected `.github/workflows/ci.yml` in commit `c29f7db9eef878cf33d2a3697eaac6f8c415606a`: removed the obsolete combined cutover invocation from the issuer qualification segment and invokes `node scripts/qualify-auth-issuer-cutover.mjs` directly after the already completed CI build. This avoids the duplicate TypeScript build and runs the staged enablement/retirement/rollback qualification script.
+- New exact-head CI run #5867 is in progress. Keep PR #314 unmerged until both jobs pass and the staged disposable PostgreSQL qualification emits its success result.
+- No production database, migration, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains `[]`.
