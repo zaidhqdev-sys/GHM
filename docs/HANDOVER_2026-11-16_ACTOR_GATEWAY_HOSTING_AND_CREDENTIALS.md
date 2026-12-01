@@ -2254,3 +2254,18 @@ A fresh read-only Render inventory in the ZAID Technologies workspace found an e
 **Production deployment is still not qualified:** ADR-001 and the issuer cutover runbook remain controlling. The issuer startup requires the dedicated `ghm_auth_issuer` DB login, its exact ten-function allow-list and zero direct relation/sequence privileges. The manual issuer cutover is not part of the automatic migration chain and has not been executed. Production role/secret/credential and cutover approvals remain separate. Render Free also does not provide the required private network path; the existing external TLS mode disables certificate verification and is not approved. Do not weaken TLS, reuse the Resource API's DB identity, use Actor Gateway as issuer, or infer readiness from the public URL.
 
 The source merge sequence is now complete: GHM PRs #303, #308 and #305 are merged; QuoteFlow PR #25 and Connect PR #70 are merged. This satisfies the source-integration prerequisite, but it does not waive the above production security, network, database, backup, secret and operational approval requirements. The production migration manifest remains `[]`; no production migration, grant, role, credential, deployment, restart, payment or paid resource was changed.
+
+
+### 2026-12-01 — Auth Issuer first successful build; runtime correctly fails closed
+
+After the GHM/Connect/QuoteFlow source merges, the existing `ghm-auth-issuer` service was advanced to the next qualification step.
+
+- The first 26-Nov deploy failed during `npm ci` because Render's production install omitted TypeScript development type packages.
+- Added non-secret build configuration `NPM_CONFIG_PRODUCTION=false` to the existing service using a merge-only environment update. No existing variables were replaced or read. This caused Render to trigger deployment `dep-dc75tdh5efls73fc8llg` on GHM main commit `b3ef6481f51367ff2a34eb9b28952733d6774632`.
+- **Build succeeded** on 2026-12-01 05:44:41 UTC. `npm ci` installed 167 packages and `npm run build` completed `tsc`.
+- Render reported **one high-severity npm audit vulnerability** during install. The package/advisory identity has not yet been established; do not run `npm audit fix` blindly. Identify the exact advisory and compatible remediation before production release.
+- Runtime startup then failed closed at `dist/config.js`: `Missing required environment variable: GHM_RUNTIME_DATABASE_URL`. Render marked the deploy `update_failed` at 05:45:02 UTC. The service did not pass `/readyz` and is not a live issuer.
+- No database URL, password, signing key, pepper, token secret, issuer DB role, migration, ACL, or TLS setting was created or changed. Do not reuse the Resource API's `ghm_runtime` credentials. The configured `GHM_RUNTIME_DATABASE_URL` must resolve to the separately authorized `ghm_auth_issuer` DB login and exact issuer allow-list described by the runbook, once that principal and approved connection topology are provisioned.
+- The `NPM_CONFIG_PRODUCTION=false` build-only setting remains on the existing issuer service. Auto-deploy remains OFF. No further deploy was triggered after the fail-closed startup.
+
+This confirms the previous build-only issue is corrected. The next runtime gate is not a code build: the dedicated issuer DB identity/connection string and approved network/TLS path must be provisioned under the existing production authorization process. Do not paste credentials into chat or reuse a different service's DB URL.
