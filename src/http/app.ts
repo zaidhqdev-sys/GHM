@@ -137,6 +137,9 @@ import { HttpBusinessLogoGatewayClient, type BusinessLogoGatewayClient } from '.
 import { HttpStorageMetadataGatewayClient } from './storage-metadata-gateway-client';
 import { HttpCampaignDirectoryReviewGatewayClient, type CampaignDirectoryReviewGatewayClient } from './campaign-directory-review-gateway-client';
 import { createStorageProvider } from '../storage/factory';
+import { PostgresBusinessAnalyticsRepository } from '../resources/business-analytics/repository';
+import { BusinessAnalyticsService } from '../resources/business-analytics/service';
+import { registerBusinessAnalyticsRoutes } from './business-analytics-router';
 
 
 export interface AppDependencies {
@@ -171,6 +174,7 @@ export interface AppDependencies {
   readonly businessOfferingService?: BusinessOfferingService;
   readonly directoryService?: DirectoryService;
   readonly commercialService?: CommercialService;
+  readonly businessAnalyticsService?: BusinessAnalyticsService;
   /** Disable issuer-only routes in the ordinary Resource API process. */
   readonly authRoutesEnabled?: boolean;
   readonly authService?: GhmAuthService;
@@ -496,6 +500,8 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
   const notificationService = dependencies.notificationService ?? new NotificationServiceImpl(new PostgresNotificationRepository());
   const businessCategoryService = dependencies.businessCategoryService ?? new BusinessCategoryServiceImpl(new PostgresBusinessCategoryRepository());
   const directoryService = dependencies.directoryService ?? new DirectoryServiceImpl(new PostgresDirectoryRepository());
+  const businessAnalyticsService = dependencies.businessAnalyticsService
+    ?? new BusinessAnalyticsService(new PostgresBusinessAnalyticsRepository());
   const commercialService = dependencies.commercialService ?? new DefaultCommercialService(new PostgresCommercialRepository());
   const businessOfferingService = dependencies.businessOfferingService ?? new BusinessOfferingServiceImpl(new PostgresBusinessOfferingRepository());
   app.disable('x-powered-by');
@@ -602,7 +608,7 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
 
   app.get('/api/v1/public/businesses', requireRegisteredPublicAccess('directory', 'read'), async (req: Request, res: Response) => {
     try {
-      const allowed = new Set(['q', 'category', 'province', 'city', 'latitude', 'longitude', 'radiusKm', 'sort', 'page', 'pageSize']);
+      const allowed = new Set(['q', 'category', 'province', 'city', 'latitude', 'longitude', 'radiusKm', 'businessType', 'sort', 'page', 'pageSize']);
       const keys = Object.keys(req.query);
       if (keys.some((key) => !allowed.has(key))) {
         res.status(400).json({ error: 'invalid_request' });
@@ -627,6 +633,7 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
       const category = readStringQuery('category');
       const province = readStringQuery('province');
       const city = readStringQuery('city');
+      const businessType = readStringQuery('businessType');
       const sort = readStringQuery('sort');
       const parseCoordinate = (key: string): number | undefined => {
         const value = readStringQuery(key);
@@ -646,6 +653,7 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
         (req.query.category !== undefined && category === undefined) ||
         (req.query.province !== undefined && province === undefined) ||
         (req.query.city !== undefined && city === undefined) ||
+        (req.query.businessType !== undefined && businessType !== 'suppliers' && businessType !== 'contractors') ||
         (req.query.sort !== undefined && sort === undefined) ||
         (req.query.latitude !== undefined && latitude === undefined) ||
         (req.query.longitude !== undefined && longitude === undefined) ||
@@ -670,6 +678,7 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
         latitude,
         longitude,
         radiusKm,
+        businessType: businessType as 'suppliers' | 'contractors' | undefined,
         sort: sort as 'rating' | 'reviews' | 'newest' | 'distance' | undefined,
         page: pageValue ?? 1,
         pageSize: pageSizeValue ?? 20,
@@ -685,7 +694,7 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
           error.message === 'category must be a valid category id or slug' ||
           error.message === 'province must be a string' || error.message === 'city must be a string' ||
           error.message === 'latitude must be a valid coordinate' || error.message === 'longitude must be a valid coordinate' ||
-          error.message === 'radiusKm must be between 0 and 500' || error.message === 'sort must be rating, reviews, newest, or distance' ||
+          error.message === 'radiusKm must be between 0 and 500' || error.message === 'businessType must be suppliers or contractors' || error.message === 'sort must be rating, reviews, newest, or distance' ||
           error.message === 'latitude and longitude must be supplied together' || error.message === 'radiusKm requires latitude and longitude' || error.message === 'distance sort requires latitude and longitude' ||
           error.message === 'page must be a positive integer' ||
           error.message === 'pageSize must be a positive integer' ||
@@ -1067,10 +1076,6 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
   app.post('/api/v1/projects', resourceAuthMiddleware, requireRegisteredAccess('project', 'create'), async (req: Request, res: Response) => {
     try {
       const context = req.authContext as AuthContext;
-      if (context.role !== 'customer') {
-        res.status(403).json({ error: 'forbidden' });
-        return;
-      }
       const input = parseProjectCreateInput(req.body);
 
       if (!input) {
@@ -1096,66 +1101,6 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
     }
   });
 
-  app.get('/api/v1/projects/:projectId', resourceAuthMiddleware, requireRegisteredAccess('project', 'read'), async (req: Request, res: Response) => {
-    try {
-      const context = req.authContext as AuthContext;
-      if (context.role !== 'customer') {
-        res.status(403).json({ error: 'forbidden' });
-        return;
-      }
-      const rawId = req.params.projectId;
-      const projectId = typeof rawId === 'string' && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId))
-        ? Number(rawId)
-        : null;
-      if (projectId === null) {
-        res.status(400).json({ error: 'invalid_request' });
-        return;
-      }
-      const project = await projectService.getOwnedProject(context, projectId);
-      if (!project) {
-        res.status(404).json({ error: 'not_found' });
-        return;
-      }
-      res.status(200).json({ project });
-    } catch (error) {
-      handleError(error, res);
-    }
-  });
-
-  app.patch('/api/v1/projects/:projectId', resourceAuthMiddleware, requireRegisteredAccess('project', 'update'), async (req: Request, res: Response) => {
-    try {
-      const context = req.authContext as AuthContext;
-      if (context.role !== 'customer') {
-        res.status(403).json({ error: 'forbidden' });
-        return;
-      }
-      const rawId = req.params.projectId;
-      const projectId = typeof rawId === 'string' && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId))
-        ? Number(rawId)
-        : null;
-      const input = parseProjectUpdateInput(req.body);
-      if (projectId === null || !input) {
-        res.status(400).json({ error: 'invalid_request' });
-        return;
-      }
-      const project = await projectService.updateOwnedProject(context, projectId, input);
-      res.status(200).json({ project });
-    } catch (error) {
-      if (error instanceof Error && (
-        error.message.includes(' is required') ||
-        error.message.includes(' must be between ') ||
-        error.message.includes('must be null or a non-negative number') ||
-        error.message === 'budgetMax must be greater than or equal to budgetMin' ||
-        error.message === 'Invalid Project urgency' ||
-        error.message === 'Project update requires at least one field'
-      )) {
-        res.status(400).json({ error: 'invalid_request' });
-        return;
-      }
-      handleError(error, res);
-    }
-  });
-
   registerEnquiryRoutes(app, enquiryService, resourceAuthMiddleware);
   registerCampaignRoutes(app, campaignService, resourceAuthMiddleware);
   registerOpportunityRoutes(app, opportunityService, resourceAuthMiddleware);
@@ -1170,6 +1115,7 @@ export const createApp = (dependencies: AppDependencies = {}): express.Express =
   registerBusinessRegistrationIdentityRoutes(app, businessRegistrationIdentityService, resourceAuthMiddleware, businessRegistrationIdentityGatewayClient, config.isProduction || dependencies.businessRegistrationIdentityGatewayRequired === true);
   registerDirectoryReviewRoutes(app, directoryReviewService, resourceAuthMiddleware);
   registerTrustScoreRoutes(app, trustScoreService, resourceAuthMiddleware, trustScoreGatewayClient, trustScoreGatewayRequired);
+  registerBusinessAnalyticsRoutes(app, businessAnalyticsService, resourceAuthMiddleware);
   registerSupportRequestRoutes(app, supportRequestService, resourceAuthMiddleware);
   registerReviewRoutes(app, reviewService, resourceAuthMiddleware);
   registerProjectQuoteRoutes(app, projectQuoteService, resourceAuthMiddleware);

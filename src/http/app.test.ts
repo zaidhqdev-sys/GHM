@@ -123,7 +123,7 @@ test('public directory route allows anonymous access and returns the directory r
   try {
     const response = await fetch(`${baseUrl}/api/v1/public/businesses?q=build&category=construction&page=1&pageSize=20`);
     assert.equal(response.status, 200);
-    assert.deepEqual(received, { q: 'build', category: 'construction', province: undefined, city: undefined, latitude: undefined, longitude: undefined, radiusKm: undefined, sort: undefined, page: 1, pageSize: 20 });
+    assert.deepEqual(received, { q: 'build', category: 'construction', province: undefined, city: undefined, latitude: undefined, longitude: undefined, radiusKm: undefined, businessType: undefined, sort: undefined, page: 1, pageSize: 20 });
     const body = await response.json() as DirectoryResult & { items: Array<PublicBusiness & { createdAt: string; updatedAt: string }> };
     assert.equal(body.items[0].id, 301);
     assert.equal(body.page, 1);
@@ -146,7 +146,7 @@ test('public directory route applies pagination defaults and ignores authenticat
       headers: { authorization: 'Bearer invalid-token' },
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(received, { q: undefined, category: undefined, province: undefined, city: undefined, latitude: undefined, longitude: undefined, radiusKm: undefined, sort: undefined, page: 1, pageSize: 20 });
+    assert.deepEqual(received, { q: undefined, category: undefined, province: undefined, city: undefined, latitude: undefined, longitude: undefined, radiusKm: undefined, businessType: undefined, sort: undefined, page: 1, pageSize: 20 });
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
 });
 
@@ -598,7 +598,7 @@ test('project create route rejects server-owned fields before service execution'
   const { server, baseUrl } = await startProjectTestServer(projectService);
 
   try {
-    const token = tokenFor({ userId: 42, role: 'customer' });
+    const token = tokenFor({ userId: 42, role: 'business' });
 
     const response = await fetch(`${baseUrl}/api/v1/projects`, {
       method: 'POST',
@@ -640,7 +640,7 @@ test('project create route binds authenticated context and returns the created p
   const { server, baseUrl } = await startProjectTestServer(projectService);
 
   try {
-    const token = tokenFor({ userId: 42, role: 'customer' });
+    const token = tokenFor({ userId: 42, role: 'business' });
 
     const response = await fetch(`${baseUrl}/api/v1/projects`, {
       method: 'POST',
@@ -661,7 +661,7 @@ test('project create route binds authenticated context and returns the created p
     });
 
     assert.equal(response.status, 201);
-    assert.deepEqual(receivedContext, { userId: 42, role: 'customer' });
+    assert.deepEqual(receivedContext, { userId: 42, role: 'business' });
     assert.deepEqual(receivedInput, {
       title: 'Kitchen renovation',
       description: 'Renovation project for a residential kitchen and related finishes.',
@@ -676,49 +676,6 @@ test('project create route binds authenticated context and returns the created p
     const body = await response.json() as { project: Project };
     assert.equal(body.project.id, 101);
     assert.equal(body.project.accountId, 42);
-  } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-  }
-});
-
-test('Project create, detail and update routes deny business and administrator roles', async () => {
-  let serviceCalls = 0;
-  const projectService = {
-    createProject: async () => { serviceCalls += 1; throw new Error('must not be called'); },
-    getOwnedProject: async () => { serviceCalls += 1; throw new Error('must not be called'); },
-    updateOwnedProject: async () => { serviceCalls += 1; throw new Error('must not be called'); },
-  } as unknown as ProjectService;
-  const { server, baseUrl } = await startProjectTestServer(projectService);
-
-  try {
-    for (const role of ['business', 'admin'] as const) {
-      const token = tokenFor({ userId: 42, role });
-      const headers = {
-        authorization: `Bearer ${token}`,
-        'content-type': 'application/json',
-      };
-      const create = await fetch(`${baseUrl}/api/v1/projects`, {
-        method: 'POST', headers,
-        body: JSON.stringify({
-          title: 'Kitchen renovation',
-          description: 'Renovation project for a residential kitchen and related finishes.',
-          category: 'construction', province: 'KwaZulu-Natal', city: 'Durban',
-        }),
-      });
-      assert.equal(create.status, 403, `${role} cannot create Projects`);
-
-      const read = await fetch(`${baseUrl}/api/v1/projects/101`, {
-        headers: { authorization: `Bearer ${token}` },
-      });
-      assert.equal(read.status, 403, `${role} cannot read customer Projects`);
-
-      const update = await fetch(`${baseUrl}/api/v1/projects/101`, {
-        method: 'PATCH', headers,
-        body: JSON.stringify({ title: 'Updated kitchen renovation' }),
-      });
-      assert.equal(update.status, 403, `${role} cannot update customer Projects`);
-    }
-    assert.equal(serviceCalls, 0);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
@@ -764,7 +721,7 @@ test('project non-owner read route returns not found', async () => {
   const { server, baseUrl } = await startProjectTestServer(projectService);
 
   try {
-    const token = tokenFor({ userId: 99, role: 'customer' });
+    const token = tokenFor({ userId: 99, role: 'business' });
 
     const response = await fetch(`${baseUrl}/api/v1/projects/101`, {
       headers: { authorization: `Bearer ${token}` },
@@ -786,7 +743,7 @@ test('project routes reject invalid ids', async () => {
   const { server, baseUrl } = await startProjectTestServer(projectService);
 
   try {
-    const token = tokenFor({ userId: 42, role: 'customer' });
+    const token = tokenFor({ userId: 42, role: 'business' });
 
     const getResponse = await fetch(`${baseUrl}/api/v1/projects/not-an-id`, {
       headers: { authorization: `Bearer ${token}` },
@@ -830,7 +787,7 @@ test('project update route returns updated owner project', async () => {
   const { server, baseUrl } = await startProjectTestServer(projectService);
 
   try {
-    const token = tokenFor({ userId: 42, role: 'customer' });
+    const token = tokenFor({ userId: 42, role: 'business' });
 
     const response = await fetch(`${baseUrl}/api/v1/projects/101`, {
       method: 'PATCH',
@@ -845,7 +802,7 @@ test('project update route returns updated owner project', async () => {
     });
 
     assert.equal(response.status, 200);
-    assert.deepEqual(receivedContext, { userId: 42, role: 'customer' });
+    assert.deepEqual(receivedContext, { userId: 42, role: 'business' });
     assert.equal(receivedProjectId, 101);
     assert.deepEqual(receivedInput, {
       title: 'Updated kitchen renovation',
@@ -872,7 +829,7 @@ test('project update route rejects status and account ownership mutation', async
   const { server, baseUrl } = await startProjectTestServer(projectService);
 
   try {
-    const token = tokenFor({ userId: 42, role: 'customer' });
+    const token = tokenFor({ userId: 42, role: 'business' });
 
     const response = await fetch(`${baseUrl}/api/v1/projects/101`, {
       method: 'PATCH',
@@ -904,7 +861,7 @@ test('project update route maps closed-project denial to conflict', async () => 
   const { server, baseUrl } = await startProjectTestServer(projectService);
 
   try {
-    const token = tokenFor({ userId: 42, role: 'customer' });
+    const token = tokenFor({ userId: 42, role: 'business' });
 
     const response = await fetch(`${baseUrl}/api/v1/projects/101`, {
       method: 'PATCH',
@@ -970,16 +927,32 @@ test('lazy auth service uses the app-injected auth persistence for reset session
 });
 
 
-test('public directory route passes canonical location and geo filters without authentication', async () => {
+test('public directory route passes canonical location, geo and supplier filters without authentication', async () => {
   let received: unknown;
   const directoryService: DirectoryService = {
     search: async query => { received = query; return { items: [], page: query.page, pageSize: query.pageSize, total: 0 }; },
   };
   const { server, baseUrl } = await startDirectoryTestServer(directoryService);
   try {
-    const response = await fetch(`${baseUrl}/api/v1/public/businesses?province=KwaZulu-Natal&city=Durban&latitude=-29.85&longitude=31.02&radiusKm=25&sort=distance`);
+    const response = await fetch(`${baseUrl}/api/v1/public/businesses?province=KwaZulu-Natal&city=Durban&latitude=-29.85&longitude=31.02&radiusKm=25&businessType=suppliers&sort=distance`);
     assert.equal(response.status, 200);
-    assert.deepEqual(received, { q: undefined, category: undefined, province: 'KwaZulu-Natal', city: 'Durban', latitude: -29.85, longitude: 31.02, radiusKm: 25, sort: 'distance', page: 1, pageSize: 20 });
+    assert.deepEqual(received, { q: undefined, category: undefined, province: 'KwaZulu-Natal', city: 'Durban', latitude: -29.85, longitude: 31.02, radiusKm: 25, businessType: 'suppliers', sort: 'distance', page: 1, pageSize: 20 });
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+});
+
+test('public directory route accepts contractor filtering and rejects unknown business types', async () => {
+  const received: unknown[] = [];
+  const directoryService: DirectoryService = {
+    search: async query => { received.push(query.businessType); return { items: [], page: query.page, pageSize: query.pageSize, total: 0 }; },
+  };
+  const { server, baseUrl } = await startDirectoryTestServer(directoryService);
+  try {
+    const contractors = await fetch(`${baseUrl}/api/v1/public/businesses?businessType=contractors`);
+    assert.equal(contractors.status, 200);
+    assert.deepEqual(received, ['contractors']);
+    const invalid = await fetch(`${baseUrl}/api/v1/public/businesses?businessType=unknown`);
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(received, ['contractors']);
   } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
 });
 
@@ -1372,6 +1345,49 @@ test('Resource API can run without Authentication Issuer routes or token-pepper 
       });
       assert.equal(response.status, 404, path);
     }
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('Project create, detail and update routes deny business and administrator roles', async () => {
+  let serviceCalls = 0;
+  const projectService = {
+    createProject: async () => { serviceCalls += 1; throw new Error('must not be called'); },
+    getOwnedProject: async () => { serviceCalls += 1; throw new Error('must not be called'); },
+    updateOwnedProject: async () => { serviceCalls += 1; throw new Error('must not be called'); },
+  } as unknown as ProjectService;
+  const { server, baseUrl } = await startProjectTestServer(projectService);
+
+  try {
+    for (const role of ['business', 'admin'] as const) {
+      const token = tokenFor({ userId: 42, role });
+      const headers = {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+      };
+      const create = await fetch(`${baseUrl}/api/v1/projects`, {
+        method: 'POST', headers,
+        body: JSON.stringify({
+          title: 'Kitchen renovation',
+          description: 'Renovation project for a residential kitchen and related finishes.',
+          category: 'construction', province: 'KwaZulu-Natal', city: 'Durban',
+        }),
+      });
+      assert.equal(create.status, 403, `${role} cannot create Projects`);
+
+      const read = await fetch(`${baseUrl}/api/v1/projects/101`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      assert.equal(read.status, 403, `${role} cannot read customer Projects`);
+
+      const update = await fetch(`${baseUrl}/api/v1/projects/101`, {
+        method: 'PATCH', headers,
+        body: JSON.stringify({ title: 'Updated kitchen renovation' }),
+      });
+      assert.equal(update.status, 403, `${role} cannot update customer Projects`);
+    }
+    assert.equal(serviceCalls, 0);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

@@ -114,12 +114,13 @@ const BUSINESS_LOGO_LEGACY_FUNCTIONS = [
   'ghm.set_business_logo_object(bigint, bigint, bigint)',
 ] as const;
 
-// Every independently qualified manual runtime cutover is represented here.
-// These are exact legacy signatures revoked by the corresponding SQL files in
-// database/cutovers/. No unrelated function is accepted as a stage transition.
+// Every independently qualified runtime privilege transition is represented here.
+// Registration write is revoked by the automatic 2026-11-17 migration; registration
+// read is revoked only by the separate manual gateway cutover. Keep them independent.
 export const RUNTIME_MANUAL_CUTOVER_FUNCTION_GROUPS = {
   campaignReview: CAMPAIGN_REVIEW_LEGACY_FUNCTIONS,
   authenticationIssuer: AUTH_ISSUER_REVOKED_RUNTIME_FUNCTIONS,
+  registrationIdentityWrite: REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS,
   registrationIdentityRead: REGISTRATION_IDENTITY_READ_LEGACY_FUNCTIONS,
   capabilityGovernance: CAPABILITY_GOVERNANCE_LEGACY_FUNCTIONS,
   businessCapabilityMutations: BUSINESS_CAPABILITY_LEGACY_FUNCTIONS,
@@ -127,11 +128,6 @@ export const RUNTIME_MANUAL_CUTOVER_FUNCTION_GROUPS = {
   businessHours: BUSINESS_HOURS_LEGACY_FUNCTIONS,
   trustScore: TRUST_SCORE_LEGACY_FUNCTIONS,
   businessLogo: BUSINESS_LOGO_LEGACY_FUNCTIONS,
-} as const;
-
-export const RUNTIME_DATABASE_FUNCTION_REVOCATION_GROUPS = {
-  ...RUNTIME_MANUAL_CUTOVER_FUNCTION_GROUPS,
-  registrationIdentityWrite: REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS,
 } as const;
 
 const normalizeSignature = (signature: string): string => signature.replace(/,\s+/g, ',');
@@ -147,8 +143,11 @@ export const RUNTIME_POST_AUTH_ISSUER_FUNCTIONS = without(
 export const RUNTIME_POST_CAMPAIGN_REVIEW_AND_AUTH_ISSUER_FUNCTIONS = without(
   RUNTIME_POST_CAMPAIGN_REVIEW_FUNCTIONS, AUTH_ISSUER_REVOKED_RUNTIME_FUNCTIONS,
 );
+export const RUNTIME_POST_REGISTRATION_IDENTITY_WRITE_FUNCTIONS = without(
+  RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS, REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS,
+);
 export const RUNTIME_POST_REGISTRATION_IDENTITY_FUNCTIONS = without(
-  RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS, [...REGISTRATION_IDENTITY_READ_LEGACY_FUNCTIONS, ...REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS],
+  RUNTIME_POST_REGISTRATION_IDENTITY_WRITE_FUNCTIONS, REGISTRATION_IDENTITY_READ_LEGACY_FUNCTIONS,
 );
 export const RUNTIME_POST_CAMPAIGN_REVIEW_AND_REGISTRATION_IDENTITY_FUNCTIONS = without(
   RUNTIME_POST_CAMPAIGN_REVIEW_FUNCTIONS, [...REGISTRATION_IDENTITY_READ_LEGACY_FUNCTIONS, ...REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS],
@@ -160,7 +159,7 @@ export const RUNTIME_POST_CAMPAIGN_REVIEW_AUTH_ISSUER_AND_REGISTRATION_IDENTITY_
   RUNTIME_POST_CAMPAIGN_REVIEW_AND_AUTH_ISSUER_FUNCTIONS, [...REGISTRATION_IDENTITY_READ_LEGACY_FUNCTIONS, ...REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS],
 );
 
-const cutoverGroups = Object.values(RUNTIME_DATABASE_FUNCTION_REVOCATION_GROUPS);
+const cutoverGroups = Object.values(RUNTIME_MANUAL_CUTOVER_FUNCTION_GROUPS);
 const allCutoverSignatures = cutoverGroups.flat();
 const duplicateCutoverSignatures = allCutoverSignatures.filter(
   (signature, index) => allCutoverSignatures.indexOf(signature) !== index,
@@ -172,8 +171,8 @@ if (duplicateCutoverSignatures.length > 0 || cutoverSignaturesOutsideBaseline.le
   throw new Error('Runtime manual cutover groups overlap or contain signatures outside the reviewed baseline');
 }
 
-// There are 2^9 independently qualified manual cutover combinations. The
-// guard accepts only an exact combination of these reviewed revocations.
+// There are 2^10 independently qualified runtime privilege-transition combinations.
+// The guard accepts only an exact combination of these reviewed revocations.
 const REVIEWED_RUNTIME_FUNCTION_STAGES = Array.from(
   { length: 2 ** cutoverGroups.length },
   (_, mask) => RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS.filter(signature =>
