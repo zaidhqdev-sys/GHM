@@ -1649,3 +1649,20 @@ Exact-head CI run `#5823` (`46593287574`) completed with `web-quality=success` a
 - `20261125020000_add_business_engagement_analytics`
 
 Added both exact version/name pairs to the expected fixture. Commit: `50fbe778aea1238e585bdfce2104c55529adf2a7`. Branch pending allowlist remains 55 entries: current main's 54 plus this PR's `20261116200000_narrow_business_identity_runtime_insert`. PR #296 remains draft. The new head has been confirmed as `50fbe778aea1238e585bdfce2104c55529adf2a7`; a CI run for that head was not yet visible at the time of this handover update, so do not claim it has passed or merge. The production pending allowlist on main remains 54 entries until merge, and `config/production-migration-batches.json` remains exactly `[]`. No production DB, ACL, deployment, service setting, credential, secret, or live data was changed.
+
+
+## 2026-12-01 — PR #296 CI pass and mainline reconciliation
+
+PR #296's corrected exact-head CI run #5824 passed both `quality` and `web-quality` on commit `50fbe778aea1238e585bdfce2104c55529adf2a7`. The branch was reconciled with current `main` using merge commit `d2d6264126140f5b2f391c9e36658392bd7a0093`, with parents `46058fe29d786169e5e99013e3380810977f3756` (current main) and `50fbe778aea1238e585bdfce2104c55529adf2a7` (PR head). Comparison confirms the branch is 14 commits ahead and 0 behind main; the PR diff remains the seven intended files. The PR branch pending allowlist is 55 exact entries (main's 54 plus its migration), while main's production pending allowlist remains 54 until merge. New exact-head CI run #5825 (`46594386467`) was queued against merge commit `d2d6264126140f5b2f391c9e36658392bd7a0093`; its result is pending. PR #296 remains draft. Production batch manifest remains exactly `[]`; no production migration, ACL/grant, deployment, service configuration, credential, secret, or live data was changed.
+
+
+PR #296 merge-head CI run #5825 follow-up: `web-quality=success`; `quality=in_progress` as of 2026-12-01 06:55Z, executing the disposable PostgreSQL Business Capability lifecycle/two-session assertion replacement qualification. No failed steps were reported at this check. Keep PR draft and do not merge until the complete `quality` job succeeds.
+
+
+### PR #296 — merge-head CI #5825 passed; latest mainline delta identified (2026-12-01 08:59 +02:00)
+
+Exact merge-head Actions run #5825 (46594386467) completed successfully on PR head d2d6264126140f5b2f391c9e36658392bd7a0093: both quality and web-quality passed. The full quality job completed all steps, including disposable PostgreSQL migration application, Business Analytics qualification, Business Identity supplier/column-INSERT allow/deny qualification, the complete test suite, and migration audit policy tests. The web build, tests, dependency audit and toolchain checks also passed.
+
+A fresh comparison against current main shows the PR head is 14 commits ahead and 2 commits behind, not 0 behind as the earlier handover entry stated. The two commits added to main after merge base 46058fe29d786169e5e99013e3380810977f3756 modify only docs/GHM_CURRENT_STATE.md; no source/migration/config files changed in that delta. The PR diff currently has eight changed files: the seven functional/migration/test files plus docs/HANDOVER_2026-11-16_ACTOR_GATEWAY_HOSTING_AND_CREDENTIALS.md. Preserve that existing handover update; do not discard it. Before merge, bring the PR branch forward to the latest main and rerun exact-head CI on the resulting head. PR #296 remains draft and unmerged.
+
+Production remains untouched: main's production pending allowlist remains 54 entries (PR branch has 55 including its migration), config/production-migration-batches.json remains exactly [], and no production migration, ACL/grant, deployment, service configuration, credential, secret, or live data was changed.
