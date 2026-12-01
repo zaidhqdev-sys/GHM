@@ -1735,3 +1735,14 @@ Closed PR #298 remains closed/unmerged (closed 2026-11-23); its old migration-ba
 ### Next branch task
 
 Reconcile PR #286's storage metadata runtime ACL stage against current main in an existing clean historical worktree, without touching the unfinished `C:\\GHM-main` merge or other preserved dirty worktrees. The PR's historical CI pass is not a current-main integration pass. Preserve all current main ACL groups and qualify the integrated 11-group/2,048-stage model plus the exact storage cutover/rollback SQL on disposable PostgreSQL only. Keep the production cutover, migration, service deployment and live ACL changes out of scope absent separate explicit authorization.
+
+
+## PR #310 storage metadata ACL integration merged — 2026-12-01
+
+PR #310 (`fix(db): integrate storage metadata ACL cutover stage on current main`) was merged by squash to `main` at `ead0872b2d074c3860c962c302fe7fa1739d5522`. The merged PR head was `dbed6624a719c0d533b75f2e9f4b4bc47a96fbbc`; the PR is closed and merged. Exact-head CI run `46606257902` completed successfully: both `quality` and `web-quality` passed. The preceding exact-head run `46599834587` also passed both jobs. No reviews or unresolved inline review threads were present at merge time; GitHub reported the PR mergeable.
+
+The integration preserves the current 43-function baseline and all existing manual ACL groups, adds storage metadata as the eleventh group, models 2,048 combinations, and retains eight functions after all modeled cutovers, including `ghm.storage_get_public_business_logo(bigint)`. It adds guarded manual cutover and rollback SQL under `database/cutovers/` (not migrations), plus disposable PostgreSQL qualification that executes those exact artifacts, verifies denials and Actor Gateway wrapper access, and verifies rollback.
+
+**Scope boundary:** this merge changes source, tests, manual SQL artifacts and handover documentation only. It does not authorize or perform the production storage ACL cutover. No production migration, grant/ACL, role, credential, secret, Render setting, deployment, bucket, object, or traffic was changed. The production cutover remains separately gated on deployed and qualified Resource API/Actor Gateway, isolated principal checks, provider lifecycle dual-proof, role administration, fresh verified backup/recovery, and explicit owner authorization.
+
+The PR #286 historical branch remains unchanged and open/draft; its storage-specific work has been integrated through PR #310 on current main. Refresh the full Windows worktree inventory before any subsequent branch/worktree operation. Preserve the unfinished merge and all staged, unstaged, and untracked work in `C:\\GHM-main`.
