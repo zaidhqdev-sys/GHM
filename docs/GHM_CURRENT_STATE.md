@@ -1640,3 +1640,12 @@ PR #296's first exact-head CI run `#5821` (source head `05d2362c6029f914acd2cf23
 The PR branch's pending allowlist was then reconciled to the current mainline list (54 entries) plus its own migration, for 55 exact pending entries. The hard-coded migration-audit fixture was updated with the same exact version/name pair. The production pending allowlist on main remains 54 entries until this PR is merged; the production batch manifest remains exactly `[]`.
 
 The two branch updates are commits `84b1e70a7097853d679f94e907574d84caba87c6` (pending allowlist) and `88e1ff5d9f1b4495ea0f82e4742844e282bee4a3` (test fixture). PR #296 remains draft and unmerged. New exact-head CI run `#5823` (`46593287574`) was automatically triggered against `88e1ff5d9f1b4495ea0f82e4742844e282bee4a3`; at handover update time, both `quality` and `web-quality` were still running. Do not merge or apply the migration until that exact-head CI passes and the PR's mainline divergence is reconciled. No production database, role/ACL, deployment, service configuration, credential, secret, or live data was changed.
+
+
+### PR #296 — second exact-head CI failure and fixture correction (2026-12-01 06:52Z)
+
+Exact-head CI run `#5823` (`46593287574`) completed with `web-quality=success` and `quality=failure`. The only failed step was `Migration audit policy tests`; both failures were the duplicated test named `production pending allowance is pinned to the reviewed pending migration set` (test locations around lines 304 and 344 in `scripts/migration-audit-checksum.test.mjs`). The actual production pending list had two additional current-main entries not represented in the branch's hard-coded `EXPECTED_PRODUCTION_PENDING_MIGRATIONS` fixture:
+- `20261125010000_add_protected_business_featured_directory_order`
+- `20261125020000_add_business_engagement_analytics`
+
+Added both exact version/name pairs to the expected fixture. Commit: `50fbe778aea1238e585bdfce2104c55529adf2a7`. Branch pending allowlist remains 55 entries: current main's 54 plus this PR's `20261116200000_narrow_business_identity_runtime_insert`. PR #296 remains draft. The new head has been confirmed as `50fbe778aea1238e585bdfce2104c55529adf2a7`; a CI run for that head was not yet visible at the time of this handover update, so do not claim it has passed or merge. The production pending allowlist on main remains 54 entries until merge, and `config/production-migration-batches.json` remains exactly `[]`. No production DB, ACL, deployment, service setting, credential, secret, or live data was changed.
