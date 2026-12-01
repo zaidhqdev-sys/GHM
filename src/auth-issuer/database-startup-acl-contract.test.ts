@@ -87,6 +87,7 @@ test('issuer qualification restores the guarded cutover after rollback before po
 
 test('issuer ACL verifier resolves expected signatures without requiring schema USAGE', () => {
   assert.match(privilegeSource, /regexp_replace\(signature, ',\\\\s\*', ',', 'g'\)/);
-  assert.doesNotMatch(privilegeSource, /signature::regprocedure::text/);
+  assert.doesNotMatch(privilegeSource, /::regprocedure/);
+  assert.equal((privilegeSource.match(/regexp_replace\\(signature/g) ?? []).length, 2);
   assert.match(privilegeSource, /SELECT signature\\s+FROM expected_signatures/);
 });
