@@ -59,7 +59,7 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
         'ghm.auth_create_session_with_refresh(bigint, bytea)',
         'ghm.auth_rotate_refresh(bytea, bytea)',
         'ghm.auth_revoke_by_refresh_hash(bytea, text)',
-        'ghm.auth_issue_recovery(bigint, bytea, timestamptz)',
+        'ghm.auth_issue_recovery(bigint, bytea, timestamp with time zone)',
         'ghm.auth_reset_password_with_recovery(bytea, text, text, integer, integer, integer)',
         'ghm.auth_lookup_quoteflow_migration_reset_enrollment(text)',
         'ghm.auth_complete_quoteflow_migration_reset(bytea, text, integer, integer, integer)'
