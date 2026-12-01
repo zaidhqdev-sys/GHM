@@ -51,7 +51,8 @@ export const assertAuthIssuerDatabasePrivileges = (
 
 export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
     WITH expected_signatures(signature) AS (
-      SELECT unnest(ARRAY[
+      SELECT regexp_replace(signature, ',\\s*', ',', 'g')
+        FROM unnest(ARRAY[
         'ghm.auth_create_account(text, text, text, text, text, integer, integer, integer)',
         'ghm.auth_lookup_password_by_normalized_email(text)',
         'ghm.auth_rehash_password_if_unchanged(bigint, text, text, integer, integer, integer)',
@@ -62,7 +63,7 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
         'ghm.auth_reset_password_with_recovery(bytea, text, text, integer, integer, integer)',
         'ghm.auth_lookup_quoteflow_migration_reset_enrollment(text)',
         'ghm.auth_complete_quoteflow_migration_reset(bytea, text, integer, integer, integer)'
-      ]::text[])
+      ]::text[]) AS expected(signature)
     )
     SELECT
       has_database_privilege(session_user, current_database(), 'CONNECT') AS database_connect_privilege,
@@ -100,7 +101,7 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
          ORDER BY 1
       ) AS executable_functions,
       ARRAY(
-        SELECT signature::regprocedure::text
+        SELECT signature
           FROM expected_signatures
          ORDER BY 1
       ) AS expected_functions,
