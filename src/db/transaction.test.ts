@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 import type { PoolClient } from 'pg';
 import type { AuthContext } from '../auth/authorization';
 import type { TransactionPool, withTransaction as WithTransaction } from './transaction';
@@ -119,4 +121,49 @@ test('authorized transaction rejects invalid authentication context before check
     /Authentication required/,
   );
   assert.equal(connected, false);
+});
+
+
+test('AuthPersistence with a dedicated pool does not load Resource API database configuration', () => {
+  const persistenceModule = path.resolve(__dirname, '../auth/foundation/persistence.js');
+  const script = `
+    const { PostgresAuthPersistence } = require(${JSON.stringify(persistenceModule)});
+    const calls = [];
+    const client = {
+      async query(sql) {
+        calls.push(sql);
+        if (sql.includes('auth_lookup_password_by_normalized_email')) {
+          return { rowCount: 0, rows: [] };
+        }
+        return { rowCount: null, rows: [] };
+      },
+      release() {},
+    };
+    const pool = { async connect() { return client; } };
+    const persistence = new PostgresAuthPersistence(pool);
+    persistence.lookupPasswordByEmail('issuer@example.com').then((result) => {
+      if (result !== null) throw new Error('Expected an empty account lookup');
+      if (
+        calls[0] !== 'BEGIN' ||
+        !calls[1].includes('auth_lookup_password_by_normalized_email') ||
+        calls[2] !== 'COMMIT'
+      ) {
+        throw new Error('Dedicated transaction did not use the supplied pool');
+      }
+    }).catch((error) => {
+      console.error(error);
+      process.exitCode = 1;
+    });
+  `;
+  const env = { ...process.env };
+  delete env.GHM_RUNTIME_DATABASE_URL;
+  delete env.DATABASE_URL;
+  env.GHM_AUTH_TOKEN_PEPPER = 'x'.repeat(32);
+
+  const result = spawnSync(process.execPath, ['-e', script], {
+    env,
+    encoding: 'utf8',
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
