@@ -1,10 +1,10 @@
-# GHM Current State — Authoritative Documentation Reconciliation
+# GHM Current State â€” Authoritative Documentation Reconciliation
 
-**Status:** CURRENT / AUTHORITATIVE DOCUMENTATION INDEX — mainline verified through merge commit `193668598084200a61eb0a55427e2749d4b69d7a` (PR #296, 2026-12-01). Historical status sections below are retained as provenance; later dated reconciliation entries supersede earlier status claims.
+**Status:** CURRENT / AUTHORITATIVE DOCUMENTATION INDEX â€” mainline verified through merge commit `193668598084200a61eb0a55427e2749d4b69d7a` (PR #296, 2026-12-01). Historical status sections below are retained as provenance; later dated reconciliation entries supersede earlier status claims.
 **Repository authority:** consolidated `main`
 **Reconciliation history:** the PR #125 baseline (`01bd40dabe0b0f02bb30d2f78267a0414d3d8356`) was followed by PR #126 (`aef8ecdeee241d31827f6fc42730f9a61f1ddea4`), PR #127 (`6afb428d452012d9860ca50c2b0066f0768b184c`), PR #128 (`671c41be0b2446dd5c56c709c4aa3cb2e15e7d81`), PR #129 (`9af7901b0baecbdc4b307f3a0a93e1643f006ca6`), and PR #130 (`14c805cfd749ed50493523972fdd0a7c359bbfce`), all merged on 2026-10-13. These SHAs identify historical reconciliation milestones, not live pointers to deployed Render code or database state. The earlier `1f2b10d0850095311614c5b5f9531eb8b7cce860` checksum-normalization commit is historical provenance. PR #130 subsequently merged into `main` as `14c805cfd749ed50493523972fdd0a7c359bbfce`; pre-merge checkpoint language retained below is historical only.
 
-## Authentication Issuer / Actor Gateway integration status — 2026-11-12
+## Authentication Issuer / Actor Gateway integration status â€” 2026-11-12
 
 The isolated Authentication Issuer implementation is being developed on the dependent branch `construction/auth-issuer-isolation-20261112`, stacked directly on `integration/capability-gateway-qualification-20261110` (PR #272). It is not mainline, deployed, or production-enabled. PR #272 remains open and unmerged; do not merge it independently underneath the dependent issuer branch.
 
@@ -20,7 +20,7 @@ Production issuer deployment/cutover remains blocked by the Render PostgreSQL ro
 
 This document is the current navigation point for GHM construction state. It reconciles the living architecture/evidence record against the consolidated mainline and explicitly separates qualified construction capability from remaining production-replacement work.
 
-## Reconciled implementation status — 2026-10-13
+## Reconciled implementation status â€” 2026-10-13
 
 - **Migration checksums:** the current runner canonicalizes SQL line endings and supports a legacy CRLF checksum only when it matches the same SQL content. This is a compatibility correction; it does not rewrite the live ledger or erase the historical provenance exceptions.
 - **PayFast:** checkout/redirect, ITN callback, provider-specific verification, and server-to-server ITN confirmation are implemented and merged. Deterministic local qualification is passing. Real PayFast sandbox end-to-end/runtime qualification remains open; production credentials and live enablement remain separately gated.
@@ -31,7 +31,7 @@ This document is the current navigation point for GHM construction state. It rec
 
 ## Core platform foundation
 
-- Authentication foundation: bounded GHM ES256 issuance/session/identity construction is qualified. Founder approval for canonical `sub` representation and ±60-second clock skew, as well as the ES256 key environment names, `kid` format, and key-overlap minimum, is recorded in the Gate 3B implementation-parameter gate. Remaining items include token-pepper approval, explicit Founder approval status for `last_seen_at` session-activity updates, previous-key retirement timing, independent `iat` presence/future-time validation qualification, and production secret provisioning. Product session migration and production cutover remain separately gated.
+- Authentication foundation: bounded GHM ES256 issuance/session/identity construction is qualified. Founder approval for canonical `sub` representation and Â±60-second clock skew, as well as the ES256 key environment names, `kid` format, and key-overlap minimum, is recorded in the Gate 3B implementation-parameter gate. Remaining items include token-pepper approval, explicit Founder approval status for `last_seen_at` session-activity updates, previous-key retirement timing, independent `iat` presence/future-time validation qualification, and production secret provisioning. Product session migration and production cutover remain separately gated.
 - Durable tenant isolation: **qualified 2026-10-05**. Tenant authority derives from authenticated account identity plus active membership in an active Business; caller-supplied Business identifiers cannot establish authority.
 - Authorization/transaction boundary: qualified construction primitives.
 - Database authority: canonical GHM schema/runtime/migrator separation remains the governing model; legacy role/object retirement remains evidence-gated.
@@ -77,7 +77,7 @@ Still open: application composition-root wiring, grant expiry/enforcement, broad
 
 ## Connect integration
 
-Bounded construction-qualified seams include Connect service trust/request context, governed operation resolution, authorization binding, resource dispatch, service HTTP read boundary, assertion replay protection, **Connect-side** Business provisioning/linking, identity integration foundation, and selected resource adapters. These are not production migrations. Do not confuse Connect-side Business provisioning/linking with **QuoteFlow legacy organization → GHM Business creation**, whose reconciliation contract is qualified but whose separate Business-provisioning implementation is still not qualified (`QUOTEFLOW_MIGRATION_BUSINESS_PROVISIONING_CONTRACT.md`).
+Bounded construction-qualified seams include Connect service trust/request context, governed operation resolution, authorization binding, resource dispatch, service HTTP read boundary, assertion replay protection, **Connect-side** Business provisioning/linking, identity integration foundation, and selected resource adapters. These are not production migrations. Do not confuse Connect-side Business provisioning/linking with **QuoteFlow legacy organization â†’ GHM Business creation**, whose reconciliation contract is qualified but whose separate Business-provisioning implementation is still not qualified (`QUOTEFLOW_MIGRATION_BUSINESS_PROVISIONING_CONTRACT.md`).
 
 ## QuoteFlow
 
@@ -105,7 +105,7 @@ The Issue #1 production-foundation roll-up was reconciled on 2026-10-13 to remov
 
 
 
-## Supplemental whole-repository status reconciliation — 2026-10-13
+## Supplemental whole-repository status reconciliation â€” 2026-10-13
 
 Following the PR #126 documentation follow-up, the tracked Markdown inventory was re-enumerated on consolidated `main` (209 `.md` files) and status/authorization claims were rechecked against the current-state index, governed remaining-work register, current capability contracts, and qualification evidence. This pass found additional conflicts that were not corrected by the prior follow-up; they are reconciled in PR #127:
 
@@ -117,7 +117,7 @@ Following the PR #126 documentation follow-up, the tracked Markdown inventory wa
 
 PR #127 was documentation-only and merged as `6afb428d452012d9860ca50c2b0066f0768b184c` after its supplemental status reconciliation, final diff review, and required CI passed. It did not change code, migrations, local checkout state, deployed services, credentials, production routing, or cutover authorization. Historical source audits and decision records remain preserved as provenance.
 
-## Supplemental whole-repository status reconciliation — follow-up, 2026-10-13
+## Supplemental whole-repository status reconciliation â€” follow-up, 2026-10-13
 
 A further status/authorization sweep re-enumerated the 209 tracked Markdown files after PR #127 and compared living contracts, qualification evidence, the remaining-work register, and dated provenance records. It found additional stale statements in the current index and a small set of living architecture/database/QuoteFlow contracts; the following corrections are recorded together so later work does not restart completed steps:
 
@@ -125,24 +125,24 @@ A further status/authorization sweep re-enumerated the 209 tracked Markdown file
 - Updated the governed construction sequence and its cross-references to reflect that multiple resource/adaptor slices are already qualified; shadow qualification and production cutover remain open.
 - Marked the Opportunity Participation build sequence as completed historical provenance, not a current next-step list.
 - Reconciled QuoteFlow identity authority/mapping wording to the qualified GHM account-onboarding/migration boundary. No permanent runtime identity-link table or attestation-based identity bridge is authorized; remaining QuoteFlow account, ceremony, Business-provisioning, product-integration, and cutover gates stay explicit.
-- Replaced stale “next construction slice” language in the QuoteFlow snapshot-validator and enrollment-lookup records with the current qualified/unqualified boundary.
+- Replaced stale â€œnext construction sliceâ€ language in the QuoteFlow snapshot-validator and enrollment-lookup records with the current qualified/unqualified boundary.
 - Updated the database README's first-migration prerequisite to reflect that initial schema reconciliation has occurred and that each later migration still requires current catalog/ledger/contract reconciliation.
-- Reconciled the 2026-09-10 migrator record's old “remaining work” list against later dedicated-schema/default-privilege and TEMP-privilege decisions, while preserving bootstrap cleanup and legacy authority retirement as open.
+- Reconciled the 2026-09-10 migrator record's old â€œremaining workâ€ list against later dedicated-schema/default-privilege and TEMP-privilege decisions, while preserving bootstrap cleanup and legacy authority retirement as open.
 - Clarified that the error-semantics contract does not authorize a platform-wide taxonomy/versioning runtime refactor, without implying that the separately qualified authentication foundation is unimplemented.
 
 This follow-up was documentation-only. It did not modify application code, migrations, credentials, deployed services, production routing, live database state, or product cutover authorization. Dated source audits and gate decisions remain preserved as historical evidence; unresolved production and product-migration gates remain governed by this index, the remaining-work register, and the current capability-specific qualification records.
 
-## Further whole-repository documentation reconciliation — 2026-10-13
+## Further whole-repository documentation reconciliation â€” 2026-10-13
 
 After the PR #128 follow-up, the 209 tracked Markdown files were re-enumerated and reviewed against the current state index, governed remaining-work register, capability contracts, implementation/qualification records, and historical provenance. This pass found and corrected additional status ambiguity in the Review HTTP boundary, Campaign HTTP/authentication wording and encoding, Enquiry construction-versus-product-parity wording, QuoteFlow reset/re-enrollment status, QuoteFlow legal-acceptance sequencing, migration-provenance exception counts, and reconciliation-milestone references. It also corrected a stale terminal status in the Business Capability tenant-adoption contract. All 209 Markdown files were also checked for broken relative/local Markdown link targets; no broken local targets were found.
 
 These corrections do not close any production, provider, legacy-role, QuoteFlow account/Business provisioning, full migration-ceremony, product-adapter, shadow-qualification, or cutover gate. In particular, the two known QuoteFlow accounts remain founder-owned and must be handled individually; the full user-facing reset/re-enrollment ceremony and migration-only organization-to-Business provisioning remain unqualified. This is documentation-only and changes no code, migrations, credentials, local checkout, deployed service, live database, product routing, or traffic.
 
-## Historical documentation reconciliation record — second pass, 2026-10-05
+## Historical documentation reconciliation record â€” second pass, 2026-10-05
 
 This paragraph records the outcome of the 2026-10-05 pass and is retained as provenance; the current reconciliation status and audit anchor are stated at the top of this document. The first reconciliation merge was followed by a document-by-document living-status cleanup. Current qualified resources are no longer described as open construction gaps in their living contracts. Historical source audits and gate snapshots remain historical and are explicitly treated as provenance. The remaining production gap register is `docs/GHM_REMAINING_WORK_REGISTER_2026-10-05.md`. It is the current planning authority for open work; it explicitly separates GHM-core construction, product integration, provider/configuration, migration/provenance, and production cutover.
 
-## Repository-wide documentation reconciliation follow-up — 2026-10-13
+## Repository-wide documentation reconciliation follow-up â€” 2026-10-13
 
 **Audit base:** `main` at `01bd40dabe0b0f02bb30d2f78267a0414d3d8356` (the PR #125 merge commit).
 
@@ -153,7 +153,7 @@ This paragraph records the outcome of the 2026-10-05 pass and is retained as pro
 - The follow-up is documentation-only. It does not change application code, migrations, credentials, deployed services, or production product routing. Production cutover remains separately gated.
 
 
-## Supplemental contradiction audit — 2026-10-13
+## Supplemental contradiction audit â€” 2026-10-13
 
 The continuing documentation-only review found and reconciled further stale or ambiguous status statements across living contracts and historical source evidence:
 
@@ -164,7 +164,7 @@ The continuing documentation-only review found and reconciled further stale or a
 - **Connect readiness counts:** the production-readiness gap register now labels its 48-dependency/54-row classification totals as historical audit counts, not current capability-coverage measurements. Its current blocker states must be read with the living current-state and per-capability qualification records.
 - **Latest changed-file scan:** all 30 Markdown files in PR #130 were re-read at the current head. The stale-status phrase sweep found no remaining instances of the targeted contradictions (old unqualified/current-state claims, stale payment-operations status, or unscoped historical authorization statements). All 14 inline local Markdown links in the changed files resolve to 9 existing target documents. This is a targeted changed-file check, not a fresh scan of all 209 tracked Markdown files.
 - **Commercial/payment:** the product-backend inventory distinguishes the merged/local-qualified PayFast checkout, ITN, and server-confirmation implementation from open real PayFast sandbox/runtime qualification, production credentials/enablement, broader product workflow parity, and any additional provider adapters. PayFast approval is not conflated with Paystack status.
-- **Identity and migration:** routine QuoteFlow migration-only external identity resolution uses the qualified `(provider=supabase, sourceSubject) → ghm.account_identity.id` mapping. Historical dual confirmation is limited to exceptional legacy-conflict ceremonies. QuoteFlow session/product migration, role/membership reconciliation, the legacy organization-to-GHM-Business crosswalk/provisioning, the complete reset/re-enrollment ceremony, and cutover remain gated.
+- **Identity and migration:** routine QuoteFlow migration-only external identity resolution uses the qualified `(provider=supabase, sourceSubject) â†’ ghm.account_identity.id` mapping. Historical dual confirmation is limited to exceptional legacy-conflict ceremonies. QuoteFlow session/product migration, role/membership reconciliation, the legacy organization-to-GHM-Business crosswalk/provisioning, the complete reset/re-enrollment ceremony, and cutover remain gated.
 - **Historical implementation evidence:** the error-semantics/versioning contract now dates route/error observations to its historical `0a9a9f7` baseline rather than presenting them as a current exhaustive route inventory. Platform-wide semantic error taxonomy and compatibility/versioning implementation remain unauthorized by that contract. Campaign and Enquiry contracts now distinguish completed bounded construction from still-gated broader product work and Enquiry source/workflow parity.
 - **Source-of-truth records:** the current-state index and remaining-work register were updated alongside these corrections. The targeted cross-check also revisited storage qualification/evidence, authentication and transport decisions, PostgreSQL authority/legacy-role gates, and selected resource and QuoteFlow migration contracts.
 
@@ -179,11 +179,11 @@ Historical handover review found branch-specific merge prohibitions that could b
 
 The QuoteFlow migration pass also reconciled stale checklist framing: the existing-user migration boundary now marks the reset/re-enrollment ceremony and organization-to-Business reconciliation contracts as defined, while preserving the genuinely open gates for integrated ceremony qualification, live Business provisioning/membership reconciliation, local-data scope transition, product session client, and end-to-end cutover. The superseded dual-confirmation identity-link contract now explicitly labels its fail-closed list as historical proposal rules, not a live gate that can reopen the qualified migration-only external-identity mapping.
 
-## Historical pre-merge documentation checkpoint — PR #130, 2026-10-13 (superseded by merge)
+## Historical pre-merge documentation checkpoint â€” PR #130, 2026-10-13 (superseded by merge)
 
 This section records the current documentation-only reconciliation branch; it is not evidence that the branch has merged or that deployed/runtime state changed. The review revisited the current-state index, governed remaining-work register, qualification sequence, Issue #1 roll-up, authentication parameter gate, Connect readiness records, QuoteFlow migration/identity contracts, shared-platform boundary audit, and dated September handovers.
 
-- Dated handover instructions and old “current state” headings are explicitly scoped to their historical checkpoints; they do not override the living status index or current founder-agreed merge gates.
+- Dated handover instructions and old â€œcurrent stateâ€ headings are explicitly scoped to their historical checkpoints; they do not override the living status index or current founder-agreed merge gates.
 - Authentication roll-ups now list the actual unresolved parameter decisions and distinguish bounded implementation authorization from explicit Founder approval.
 - QuoteFlow account identity/account provisioning is distinguished from the still-unqualified organization-to-Business and membership provisioning, reset/re-enrollment ceremony, product-session migration, and cutover.
 - Connect readiness totals are labeled historical audit counts. PayFast local checkout/ITN/server-confirmation qualification is distinct from real sandbox/runtime qualification and production enablement; PayFast is not conflated with PayStack.
@@ -193,19 +193,19 @@ This paragraph records the historical documentation PR that merged into `main` a
 
 
 
-## Current Connect backend migration authority — 2026-10-13
+## Current Connect backend migration authority â€” 2026-10-13
 
 The Connect migration handover is the durable product-specific resume point: `docs/architecture/CONNECT_GHM_MIGRATION_HANDOVER_2026-10-13.md`. Read it together with `docs/architecture/GHM_CONNECT_PRODUCTION_READINESS_GAP_REGISTER.md`, `docs/architecture/CONNECT_BACKEND_OPERATION_INVENTORY.md`, and the per-capability contracts. The operation-level migration overlay records Connect caller evidence, provisional reuse/extend/build/legacy classification, and acceptance gates.
 
 Do not infer Connect readiness from the existence of a GHM resource or from the previously qualified narrow identity, directory, storage or payment slices. Current blockers include the Supabase-only Connect identity provider binding, browser-safe authenticated transport, broader active Connect contract parity, missing HTTP exposure for storage/business-hours mutation, and active product journeys not yet represented by GHM APIs. Keep all payment and AI activation gates unchanged. This audit is documentation-only; no implementation, merge or cutover is authorized by it.
 
-## Identity-provider provenance versus runtime authority — explicit reconciliation, 2026-10-13
+## Identity-provider provenance versus runtime authority â€” explicit reconciliation, 2026-10-13
 
-The existing `(provider, subject) → ghm.account_identity.id` mapping foundation and QuoteFlow migration-provenance records are bounded identity/migration capabilities, **not a declaration that Supabase remains a valid provider in the target Connect runtime**. In particular, `(provider=supabase, sourceSubject)` may be retained as historical source provenance needed to reconcile already-migrated legacy records; it must not be used as the target Connect session issuer, ongoing authentication dependency, or requirement for normal Connect API calls.
+The existing `(provider, subject) â†’ ghm.account_identity.id` mapping foundation and QuoteFlow migration-provenance records are bounded identity/migration capabilities, **not a declaration that Supabase remains a valid provider in the target Connect runtime**. In particular, `(provider=supabase, sourceSubject)` may be retained as historical source provenance needed to reconcile already-migrated legacy records; it must not be used as the target Connect session issuer, ongoing authentication dependency, or requirement for normal Connect API calls.
 
 For the Connect no-Supabase migration, the target caller identity must be established by GHM-native authentication/session credentials, then resolve the active canonical GHM account and current membership/resource permissions. The currently qualified Connect identity adapter and authorization-binding slice still require `provider=supabase` and therefore are **not target-runtime qualified**. This is a known gap, not a contradiction to hide: preserve their narrow historical qualification evidence, but do not reuse their Supabase-provider assumption as the final product identity contract. No existing identity or migration record authorizes bootstrap, automatic account linking, or production cutover.
 
-## Storage and qualification database checkpoint — 2026-10-26
+## Storage and qualification database checkpoint â€” 2026-10-26
 
 - The qualification-database migration run completed locally with exit code 0 against `ghm_payfast_sandbox_db`. The historical QuoteFlow migration checksum mismatch was resolved by restoring the exact previously applied SQL bytes in commit [`5229b37700f2e21ac4caf2d4c5547bb929ab2de8`](https://github.com/zaidhqdev-sys/GHM/commit/5229b37700f2e21ac4caf2d4c5547bb929ab2de8); no ledger rewrite was used. This is not evidence that production was migrated.
 - Read-only database catalog checks confirmed the account-scoped `ghm.storage_get_object(bigint,bigint)` function, absence of the legacy one-argument overload, owner-controlled `SECURITY DEFINER` lifecycle functions, runtime execute grants, and no direct runtime table DML grant.
@@ -215,7 +215,7 @@ For the Connect no-Supabase migration, the target caller identity must be establ
 - Remaining storage gates: verify main-head CI, deployed authenticated application/API end-to-end testing, runtime/composition-root wiring, production migration-ledger/DDL reconciliation, recovery/orphan reconciliation, backup/recovery, and explicit production enablement/cutover. Keep production database and `GHM-Internal-Runtime` untouched.
 
 
-## Mainline delivery checkpoint — 2026-10-26
+## Mainline delivery checkpoint â€” 2026-10-26
 
 Qualified, independently applicable slices have been merged and exact-head main CI passed:
 - Storage API, scoped metadata lookup, migration safeguards, and disposable PostgreSQL lifecycle/tenant authorization qualification: PR #184, commit `43450e42e902594493bdab4ba2c689b0c4099912`, CI [#40407751688](https://github.com/zaidhqdev-sys/GHM/actions/runs/40407751688).
@@ -226,7 +226,7 @@ Qualified, independently applicable slices have been merged and exact-head main 
 Only two PRs remain open: #142 is a broad, divergent identity integration candidate and is not safe to merge wholesale; #183 is stacked on that candidate for its candidate-dependent reset HTTP harness. Keep production DB, Render settings/credentials, and cutover unchanged until their distinct gates pass.
 
 
-## Production storage permission correction — 2026-10-28
+## Production storage permission correction â€” 2026-10-28
 
 - PR #189 is merged at `60814931bd3905c4be95a2366ea4b16957b48cb1`; Render service `GHM-Internal-Runtime` is deployed from the mainline and its service metadata shows the update at 2026-10-28 00:27:22 UTC.
 - The user applied `GRANT ghm_runtime TO ghm_db_user;` on the primary `ghm_db` database. The user's follow-up SQL returned `schema_usage=t` and `scoped_getter_execute=t`.
@@ -239,7 +239,7 @@ Only two PRs remain open: #142 is a broad, divergent identity integration candid
 - Follow-up direct function invocation through the Render read-only query connection attempted a lookup using a deliberately nonexistent bigint object ID. The scoped getter returned its expected generic `storage object does not exist` exception (`P0001`), not a permission-denied error. This verifies function invocation under that connection's effective role but is not an application HTTP end-to-end test.
 
 
-- Further runtime verification at 2026-10-28 00:52 UTC: source defines `GET /healthz` and startup readiness `GET /readyz`; Render's configured health path is `/healthz`. The available web/network environment could not resolve/reach the service hostname. Render request logs were empty for 00:40–01:00 UTC and HTTP-count metrics returned no points; neither result proves service failure or success. The authenticated app-level storage call remains pending. See [detailed handover](HANDOVER_2026-10-28_STORAGE_PERMISSION_FIX.md).
+- Further runtime verification at 2026-10-28 00:52 UTC: source defines `GET /healthz` and startup readiness `GET /readyz`; Render's configured health path is `/healthz`. The available web/network environment could not resolve/reach the service hostname. Render request logs were empty for 00:40â€“01:00 UTC and HTTP-count metrics returned no points; neither result proves service failure or success. The authenticated app-level storage call remains pending. See [detailed handover](HANDOVER_2026-10-28_STORAGE_PERMISSION_FIX.md).
 
 
 - Render application logs were queried through 00:55 UTC and confirm the deployed `60814931bd3905c4be95a2366ea4b16957b48cb1` process started with `npm start`, logged `GHM Core Engine listening on port 10000` at 00:27:16.997 UTC, and Render marked the service live at 00:27:22.664 UTC. This proves startup/live status at deployment time, not an end-to-end storage request after the permission grant. See [the detailed handover](HANDOVER_2026-10-28_STORAGE_PERMISSION_FIX.md).
@@ -252,7 +252,7 @@ Only two PRs remain open: #142 is a broad, divergent identity integration candid
 - User's PowerShell health checks at 00:57 UTC failed: `/healthz` connection closed unexpectedly; `/readyz` timed out. Render diagnostics show a docs-only commit triggered deploy `dep-dbgkginb9u1s73cu2qo0` from 00:56:42 to 00:57:25 UTC, with the new process listening on port 10000 and Render marking it live at 00:57:26. The requests were close to the restart window; transient routing is plausible, not proven. Source confirms `/healthz` is static and `/readyz` waits on successful startup DB `SELECT 1`. No HTTP count metrics or request logs were available. Follow the TLS 1.2 plus `curl.exe -v` diagnostic in [the detailed handover](HANDOVER_2026-10-28_STORAGE_PERMISSION_FIX.md); no migration/code changes are indicated yet.
 
 
-## Browser-auth mainline consolidation checkpoint — 2026-11-06
+## Browser-auth mainline consolidation checkpoint â€” 2026-11-06
 
 - GHM PR #217 merged to main at `96575838319cc319e328443289bee379c9947ac2`. It adds the GHM-owned browser-auth cookie endpoints; exact-head CI passed. Mainline quality CI run [42136446662](https://github.com/zaidhqdev-sys/GHM/actions/runs/42136446662) and Cloudflare Pages check passed for this commit.
 - Connect PR #57 merged to main at `929bb12ef15ceb17099d8a650bbe403a0fdb3b9a`. It adds the same-origin BFF and memory-only access-token browser client; exact-head CI passed. Connect main quality CI [42137358073](https://github.com/zaidhqdev-sys/zaid-connect/actions/runs/42137358073) passed on main commit `3d9afeb1d9795e5984c699e62a031f3c35590885`.
@@ -260,12 +260,12 @@ Only two PRs remain open: #142 is a broad, divergent identity integration candid
 - Next gate is a separately approved isolated non-production setup: canonical Connect Preview origin, server-only BFF upstream to the approved GHM qualification runtime, GHM exact Origin and cookie configuration, and the Connect flag enabled only for that Preview build. Execute the documented browser E2E matrix (register/login, access-only response, cookie attributes, refresh rotation/replay, logout/revocation, Origin denial, preview alias, bearer forwarding without cookie leakage). Record evidence and revert the flag if any gate fails.
 - No environment variables were changed, no runtime deployed, no database migration/data mutation occurred, and no production configuration or cutover was authorized in this checkpoint. GHM internal-runtime auto-deploy remains disabled.
 
-## Dependency security refresh candidate — 2026-11-06 (not yet merged)
+## Dependency security refresh candidate â€” 2026-11-06 (not yet merged)
 
 A narrowly scoped dependency security refresh has been validated on a dedicated branch based on the fetched mainline commit `1f23d88b`. The implementation commit is `e36a930b` on `integration/ghm-dependency-security-refresh`; it changes only `package.json` and `package-lock.json`.
 
 - The manifest Node engine minimum is `>=20.0.0`, matching the declared engine requirement of the installed AWS SDK packages.
-- The lockfile refresh updates `body-parser` 1.20.6 → 1.20.9, `express` 4.22.2 → 4.22.3, `proxy-addr` 2.0.7 → 2.0.8, and `qs` 6.15.3 → 6.16.2.
+- The lockfile refresh updates `body-parser` 1.20.6 â†’ 1.20.9, `express` 4.22.2 â†’ 4.22.3, `proxy-addr` 2.0.7 â†’ 2.0.8, and `qs` 6.15.3 â†’ 6.16.2.
 - Validation on the integration branch: 651 tests passed, 0 failed, 2 skipped; `npm audit` reported 0 vulnerabilities.
 - The branch was pushed to `origin`. At the time of this note, PR creation/review is the next step; the change is **not merged to main and not deployed**.
 - The original construction branch and its separate remote-only documentation history were left untouched. Only the dependency commit was cherry-picked onto the new mainline-based integration branch.
@@ -273,7 +273,7 @@ A narrowly scoped dependency security refresh has been validated on a dedicated 
 
 See [the 2026-11-06 dependency security handover](HANDOVER_2026-11-06_DEPENDENCY_SECURITY_REFRESH.md) for the full command/history/validation record. This is a dependency-maintenance candidate only; it does not close or alter any product, operational, production-readiness, or cutover gate.
 
-## Dependency refresh PR publication follow-up — 2026-11-06
+## Dependency refresh PR publication follow-up â€” 2026-11-06
 
 PR [#222](https://github.com/zaidhqdev-sys/GHM/pull/222) is open from `integration/ghm-dependency-security-refresh` to `main`, with head `8ddbb4376b3ade89c7e852dd43e1c9865ca8304f` and base `1f23d88b23a2f54c9d77742b4f47c980b3823e65`. GitHub reports it as mergeable and not merged. Cloudflare Pages automatically completed a branch-preview build at [the integration preview URL](https://integration-ghm-dependency-s.ghm-cu1.pages.dev); this is not a production deployment. GitHub Actions `quality` was still running at the time recorded. Local validation remains 651 passed, 0 failed, 2 skipped, and `npm audit` 0 vulnerabilities. See the detailed handover for the exact publication and validation record.
 
@@ -286,18 +286,18 @@ PR [#222](https://github.com/zaidhqdev-sys/GHM/pull/222) is open from `integrati
 - `GHM-Internal-Runtime` remains live on `0e2c7c2`, Render auto-deploy disabled. No new deploy or migration was triggered.
 - Production migration remains blocked: protected migration ledger has not been reconciled; the production role graph has a material privilege-boundary issue. Read-only catalog shows `ghm_app_user` can SET ROLE `ghm_db_user`; `ghm_db_user` has CREATEDB/CREATEROLE and ADMIN OPTION on `ghm_migrator`, `ghm_schema_owner`, `ghm_payment_provider` and `ghm_runtime`. Although `ghm_migrator` can SET ROLE `ghm_schema_owner` structurally, no approved credential path or successful ledger audit has been verified. No role change was made.
 - Do not apply migration, alter grants, activate PayFast callbacks or deploy until the role graph is reviewed/remediated, the complete forensic migration audit passes under the approved migration identity, and owner authorization is recorded.
-- Integrated detailed record: [HANDOVER_2026-11-08_INTERNAL_RUNTIME_RECONCILIATION.md](HANDOVER_2026-11-08_INTERNAL_RUNTIME_RECONCILIATION.md), Sections 18–20.
+- Integrated detailed record: [HANDOVER_2026-11-08_INTERNAL_RUNTIME_RECONCILIATION.md](HANDOVER_2026-11-08_INTERNAL_RUNTIME_RECONCILIATION.md), Sections 18â€“20.
 - The previous documentation PR #234 is stale relative to the new mainline. A fresh documentation-only branch `docs/handover-2026-11-08-mainline-reconciled` has been cut from the current main commit; do not merge PR #234 as-is.
 
 
-## Core release-readiness handover — 2026-11-10
+## Core release-readiness handover â€” 2026-11-10
 
 The active engineering handover is [HANDOVER_2026-11-10_CORE_RELEASE_READINESS.md](HANDOVER_2026-11-10_CORE_RELEASE_READINESS.md). It records the verified main/runtime baseline, founder scope decisions, the shared token-issuer/database actor-authentication prerequisite, affected PR gates, merge/deployment policy, and the next non-deferred work sequence.
 
 Owner scope decisions recorded 2026-11-10: pause all PayFast work until working sandbox access is restored; defer approved legal-document/QuoteFlow legal-acceptance work until core systems are running smoothly and the owner resumes it. Existing implementation and historical evidence are preserved. Neither item is a current workstream or release prerequisite.
 
 
-## Release queue checkpoint — 2026-11-10 19:52 UTC
+## Release queue checkpoint â€” 2026-11-10 19:52 UTC
 
 - PR #253 merged as `8bb3a764275703d26be93385854290d5672995e3`; exact-head quality, web-quality and Cloudflare Pages checks passed.
 - PR #254 merged as `c5238f3d45d05009e2b28d5fa38ebd8ee61a0a33`; exact-head quality, web-quality and Cloudflare Pages checks passed. It adds the source/DDL actor-auth surface inventory at [GHM_ACTOR_AUTH_SURFACE_INVENTORY_2026-11-10.md](security/GHM_ACTOR_AUTH_SURFACE_INVENTORY_2026-11-10.md).
@@ -306,7 +306,7 @@ Owner scope decisions recorded 2026-11-10: pause all PayFast work until working 
 - No production migration/query/write, role/grant/secret change, new service provisioning, or runtime deployment was performed in this checkpoint.
 
 
-## ADR-001 approval and first implementation slice — 2026-11-10 20:03 UTC
+## ADR-001 approval and first implementation slice â€” 2026-11-10 20:03 UTC
 
 - Owner approved the isolated GHM authentication issuer + separately credentialed typed database actor gateway architecture on 2026-11-10.
 - ADR-001 and implementation/qualification plan merged through PR #256 at `d40fd88d34e4d6f8242b5b6e1485c2498a1fd7b9`. The approval covers isolated implementation and disposable qualification only. It does not authorize production credentials, grants, migrations, service provisioning or deployment.
@@ -316,7 +316,7 @@ Owner scope decisions recorded 2026-11-10: pause all PayFast work until working 
 - No production DB access/mutation, grant, credential, service provisioning, Render configuration or runtime deployment was performed.
 
 
-## Actor gateway principal guard and public-only JWT verifier — 2026-11-10 20:16 UTC
+## Actor gateway principal guard and public-only JWT verifier â€” 2026-11-10 20:16 UTC
 
 - PR #257 merged as `e49beff5d87e708906c2077219c839dc7ee9914a`: public-key-only ES256 verifier and public-only key loader. The signer now emits the intended `iat` claim (the previous `noTimestamp: true` option removed it); legacy no-`iat` access tokens remain accepted only within the 900-second lifetime plus 60-second skew window. Full quality, web-quality and Cloudflare Pages passed.
 - PR #259 merged as `a2da35a6c8f2ffc8e0c8b48728b36c8bc3c7b940`: additive `ghm.assert_actor_gateway(bigint)` primitive and disposable PostgreSQL principal qualification. Full quality, web-quality and Cloudflare Pages passed, including the full migration chain, the new gateway principal test, full unit/integration test suite, migration audit and runtime boundary verification.
@@ -325,7 +325,7 @@ Owner scope decisions recorded 2026-11-10: pause all PayFast work until working 
 - Next: build isolated gateway service and typed operation registry; migrate one representative read RPC; add DB-side `assert_actor_gateway` checks to actor-sensitive functions and direct engagement-event write path; then adversarially qualify spoof/positive cases before any runtime privilege transition.
 
 
-## Actor gateway first vertical slice merged — 2026-11-10 20:23 UTC
+## Actor gateway first vertical slice merged â€” 2026-11-10 20:23 UTC
 
 - PR #261 merged as `1250ec141b540d59eecd80eb2e6a57e02b2bc633`.
 - Added separate `src/actor-gateway/server.ts` entrypoint, public-only ES256 verifier, isolated `GHM_ACTOR_GATEWAY_DATABASE_URL`, typed `GET /v1/actor/me` operation, and Postgres reader calling only `ghm.gateway_get_actor_identity(bigint)` inside a transaction.
@@ -335,7 +335,7 @@ Owner scope decisions recorded 2026-11-10: pause all PayFast work until working 
 - Next: route one existing actor-sensitive low-risk feature operation through the gateway and make its DB function require `assert_actor_gateway`; then expand to all inventoried RPCs and engagement-event writes. Only after full caller migration should production privilege changes be planned separately.
 
 
-## Resource API → Actor Gateway registration read integration (PR #265) — 2026-11-10
+## Resource API â†’ Actor Gateway registration read integration (PR #265) â€” 2026-11-10
 
 - PR #265 adds an HTTPS-only typed HTTP client from the existing resource API to the isolated Actor Gateway registration identity read.
 - When optional `GHM_ACTOR_GATEWAY_URL` is configured, the existing GET route forwards the original bearer access token to the gateway. The resource API continues its existing authentication and operation authorization; the gateway independently verifies the token and rechecks actor/business membership.
@@ -346,7 +346,7 @@ Owner scope decisions recorded 2026-11-10: pause all PayFast work until working 
 - Next: exact-head CI, then extend disposable PostgreSQL qualification through the HTTP boundary and plan the separately approved Render gateway service setup. Registration writes and other feature RPCs remain un-migrated.
 
 
-## Business registration identity write gateway slice (PR #266) — 2026-11-10
+## Business registration identity write gateway slice (PR #266) â€” 2026-11-10
 
 - PR #266 adds `ghm.gateway_update_business_registration_identity(bigint,bigint,text,text,text)`, guarded by `ghm.assert_actor_gateway` and EXECUTE granted only to `ghm_actor_gateway`.
 - Adds typed gateway PUT route and Postgres writer. Actor ID is derived only from the verified JWT subject; only the three declared registration fields are accepted.
@@ -362,7 +362,7 @@ PR #266 qualification note: the first disposable PostgreSQL run exposed an ambig
 PR #266 qualification correction: follow-up logs pinpointed the ambiguity inside the pre-existing `ghm.update_business_registration_identity` implementation (`ON CONFLICT (business_id)` conflicts with its RETURNS TABLE output variable), not the gateway wrapper. The additive migration now replaces that function using the named `business_registration_identity_pkey` constraint, preserves its existing `ghm_runtime` EXECUTE grant, and keeps the gateway-only wrapper grant isolated. This fix and the positive/negative write qualification must pass on the final exact head before merge.
 
 
-## Registration identity gateway GET + PUT merged — 2026-11-10
+## Registration identity gateway GET + PUT merged â€” 2026-11-10
 
 - PR #266 merged as `a2c734348c3132396121c74d232eafb2794541d1`.
 - Gateway-only registration identity read and write operations are now both exposed as typed HTTP endpoints. The resource API's existing GET and PUT route can use the gateway when `GHM_ACTOR_GATEWAY_URL` is configured, forwarding the original bearer token and failing closed without legacy fallback.
@@ -371,7 +371,7 @@ PR #266 qualification correction: follow-up logs pinpointed the ambiguity inside
 - No production URL, Render gateway service, credentials, role/grant cutover or deployment changed. The legacy runtime write grant remains until gateway deployment and end-to-end verification are separately completed.
 - Next: provision isolated gateway service only after dedicated gateway DB credentials and public ES256 verification keys are securely available; deploy gateway before setting resource API URL; verify end-to-end GET/PUT and only then plan legacy grant revocation separately. Continue actor-bound migration for other RPCs.
 
-## Unified Actor Gateway security integration — 2026-11-11
+## Unified Actor Gateway security integration â€” 2026-11-11
 
 Draft integration PR #272 consolidates the capability governance stack (#250/#268/#269), supplier-classification stack (#243/#270), and Business profile stack (#237/#271). It now preserves the latest main-branch Actor Gateway foundation, including registration identity read/write and HTTP routing through the gateway client, while wiring capability governance, supplier classification and Business profile readers into the same gateway process.
 
@@ -410,7 +410,7 @@ The first signed-assertion implementation passed exact-head GitHub Actions run #
 
 The CI result covers capability governance assertions only. The current gateway database assertion model for supplier classification, Business profile and registration identity has not yet been upgraded to the same database-verifiable actor proof. Their own production legacy access cutovers remain blocked pending equivalent analysis and qualification. No production key was generated or provisioned, no production migration/role/grant change was applied, and no Render service/environment or deployment was changed.
 
-## Supplier classification actor assertion hardening — 2026-11-11
+## Supplier classification actor assertion hardening â€” 2026-11-11
 The supplier classification wrapper had the same database trust gap as capability governance: it checked the gateway login and accepted a caller-supplied active actor ID. A new forward-only migration `20261111030000_bind_supplier_gateway_actor_to_signed_assertion.sql` reuses the protected 32-byte HMAC key and one-use nonce store, binds the assertion to `supplier.classification.update`, replaces the unsigned wrapper signature, and denies runtime/migrator/public execution. The gateway reader signs the verified JWT subject for every supplier update. Disposable PostgreSQL qualification provisions the test key, verifies the runtime cannot execute the new wrapper, rejects forged signatures, and preserves owner/member authorization tests. Exact-head CI for this supplier extension is pending. The secret remains test-only in CI; no production secret, database migration, Render environment or deployment has been changed.
 
 
@@ -419,13 +419,13 @@ The supplier signed-assertion extension passed exact-head GitHub Actions run #42
 
 The remaining gateway wrappers for Business profile, registration identity and actor self-identity still use the earlier gateway-login-plus-caller-ID assertion and need the same independent database proof review before those paths can be considered closed for production. Do not apply their legacy access cutovers until that work and deployment verification are complete.
 
-## Business profile actor assertion hardening — 2026-11-11
+## Business profile actor assertion hardening â€” 2026-11-11
 Business profile updates had the same caller-supplied actor gap. New forward-only migration `20261111040000_bind_business_profile_gateway_actor_to_signed_assertion.sql` binds the database wrapper to `business.profile.update` using the protected HMAC secret, 60-second validity and one-use nonce verifier. The gateway reader signs the verified JWT subject; the unsigned wrapper signature is removed. Disposable qualification provisions only the CI test key, checks runtime execute denial, forged assertion denial, and preserves legacy field/alias compatibility and membership authorization coverage. Exact-head CI is pending. Registration identity and actor self-identity still use the older assertion and remain open security gates. No production secret or infrastructure change has been made.
 
-## Registration identity and actor self-read assertion hardening — 2026-11-11
+## Registration identity and actor self-read assertion hardening â€” 2026-11-11
 The Business registration identity GET/PUT wrappers and actor self-identity wrapper also relied on the gateway login plus caller-supplied actor ID. A new forward-only migration `20261111050000_bind_registration_and_self_identity_to_signed_gateway_actor.sql` replaces all three unsigned wrapper signatures. Each now requires a one-use HMAC assertion bound to its exact operation (`business.registration.read`, `business.registration.update`, `actor.identity.read`). The readers sign only the account ID derived from the verified ES256 JWT. The disposable actor-gateway principal qualification now provisions the CI-only key, checks valid self/read/write and cross-business/disabled-actor denials, forged self-read assertion denial and runtime EXECUTE denial. Exact-head CI is pending. This is not a production key or production migration.
 
-## Unified signed actor assertion exact-head validation — 2026-11-11
+## Unified signed actor assertion exact-head validation â€” 2026-11-11
 The final unified database-verifiable actor assertion implementation passed exact-head GitHub Actions run #42937910774 on commit `d53f3dbda81a30d0c865586763b09da77d68f354`. Both `quality` and `web-quality` passed. The disposable migration chain and full test suite passed. PostgreSQL qualifications passed for:
 - Capability list/create/update/transition: valid admin assertions; forged signature, replay, cross-operation and non-admin denials; legacy cutover runtime/gateway denials and gateway wrapper positives.
 - Supplier classification: valid owner update, member denial, invalid value denial, runtime direct/wrapper denial and forged signature denial.
@@ -437,11 +437,11 @@ All gateway feature wrappers now use a one-use HMAC-SHA256 assertion bound to th
 
 This is still **disposable qualification only**. No production signing key was generated/provisioned, no production migration or grant/role change occurred, no Render service/environment was changed, and no deployment or production cutover was performed. Production readiness still requires secret custody/rotation design, dedicated gateway service and private networking, deployment, end-to-end checks, and separately authorized legacy grant cutovers. PR #272 remains open and unmerged.
 
-## Current Actor Gateway integration and production-readiness status — 2026-11-11
+## Current Actor Gateway integration and production-readiness status â€” 2026-11-11
 
 This section supersedes earlier dated Actor Gateway progress notes below wherever they describe pending CI, incomplete signed assertions, optional production gateway fallback, or an older PR/draft state. Those entries remain historical checkpoints, not current instructions.
 
-- **Current integration:** [PR #272 — Unified Actor Gateway](https://github.com/zaidhqdev-sys/GHM/pull/272), branch `integration/capability-gateway-qualification-20261110`, is open, ready for review (not draft), unmerged, and based on `main`. It consolidates the capability-governance stack (#250/#268/#269), supplier-classification stack (#243/#270), Business-profile stack (#237/#271), and the already-merged registration identity foundation. The stacked predecessor PRs remain open/unmerged; do not merge them independently while #272 is the consolidated candidate.
+- **Current integration:** [PR #272 â€” Unified Actor Gateway](https://github.com/zaidhqdev-sys/GHM/pull/272), branch `integration/capability-gateway-qualification-20261110`, is open, ready for review (not draft), unmerged, and based on `main`. It consolidates the capability-governance stack (#250/#268/#269), supplier-classification stack (#243/#270), Business-profile stack (#237/#271), and the already-merged registration identity foundation. The stacked predecessor PRs remain open/unmerged; do not merge them independently while #272 is the consolidated candidate.
 - **Latest exact-head validation:** branch head `3f0602a59b3ef1e0af485156c22994159d970c26` passed both `quality` and `web-quality` in [GitHub Actions run #43057033042](https://github.com/zaidhqdev-sys/GHM/actions/runs/43057033042). The run includes build, complete tests, disposable PostgreSQL migration and authorization qualifications, gateway principal qualification, and web quality. This is CI/disposable qualification, not production qualification.
 - **Signed actor assertions:** all current gateway feature wrappers (capability governance, supplier classification, Business profile, registration identity, and actor self-identity) require one-use HMAC-SHA256 assertions bound to account ID, exact operation, issue time, and nonce. The gateway signs only the actor ID obtained from its ES256-verified GHM access token. The protected database secret remains unprovisioned in production; CI keys are disposable only.
 - **Fail-closed routing:** capability administration, supplier classification, Business profile writes, and Business registration identity GET/PUT use the Actor Gateway boundary. In production, missing gateway configuration must fail closed; registration identity has an explicit non-overridable production requirement. Do not restore a legacy direct-database fallback.
@@ -453,7 +453,7 @@ This section supersedes earlier dated Actor Gateway progress notes below whereve
 The detailed operational evidence, support escalation, backup warning, and next-step sequence are maintained in [HANDOVER_2026-11-11_ACTOR_GATEWAY_PRODUCTION_READINESS.md](./HANDOVER_2026-11-11_ACTOR_GATEWAY_PRODUCTION_READINESS.md). This PR branch is not yet mainline authority; the above records the current candidate and must not be read as proof that production is migrated.
 
 
-## 2026-11-11 — v2 request-context-bound Actor Gateway assertions
+## 2026-11-11 â€” v2 request-context-bound Actor Gateway assertions
 
 This section supersedes the earlier dated notes above that describe the database assertion as binding only the actor ID, operation, issue time and nonce. That was the previous design; it is no longer the current PR candidate.
 
@@ -472,7 +472,7 @@ The source review identified that an otherwise valid, unused one-use assertion c
 **Scope and remaining blockers:** this is repository code and disposable CI only. No production migration, HMAC secret provisioning, role/grant change, Render service/environment change, deployment, or manual legacy grant cutover has occurred. The live production role model remains blocked on Render's response. No verified 10 November backup exists; the 4 November recovery point is stale and must not be used as a rollback point for later work. No paid infrastructure is permitted until revenue can fund it. PR #272 remains open and unmerged.
 
 
-## 2026-11-11 — nonce retention boundary and HMAC rotation review
+## 2026-11-11 â€” nonce retention boundary and HMAC rotation review
 
 A further review found that the nonce row expiry had been calculated as `issued_at + 60 seconds`, while the verifier accepts assertions within a 60-second clock-skew window. Near the end of that acceptance window, cleanup could therefore consider a nonce expired before the assertion itself was fully outside the accepted window. The nonce expiry is now calculated as `GREATEST(clock_timestamp(), to_timestamp(issued_at)) + interval '60 seconds'`, so the nonce remains stored for at least 60 seconds after first acceptance, including for assertions whose issue time is near the edge of the accepted past/future window.
 
@@ -490,40 +490,40 @@ The current HMAC verifier uses one protected singleton secret row and one gatewa
 No production migration, role/grant change, secret provisioning, Render service/environment change, deployment, or manual legacy cutover occurred. PR #272 remains open and unmerged. The production database privilege issue and missing fresh backup remain blockers; no paid infrastructure is permitted until revenue can fund it.
 
 
-## Actor Gateway request-context substitution qualification — 2026-11-11
+## Actor Gateway request-context substitution qualification â€” 2026-11-11
 
 The v2 signed request-context implementation is present in migration `20261111060000_bind_gateway_assertions_to_request_context.sql`. Its database wrappers compare signed context against actual SQL arguments. The disposable qualification scripts have been extended with independent negative cases for capability update target and payload substitution, capability lifecycle target and transition-payload substitution, supplier Business-ID substitution, and Business-profile Business-ID substitution. Existing capability-create, supplier-boolean, and profile-patch substitution checks remain.
 
 These newly added negative cases are pending exact-head CI and must not be described as passed until the full disposable PostgreSQL qualification and both CI jobs succeed on the latest PR head. Production remains blocked on Render's supported role-model resolution and a fresh verified backup; the 4 November backup is not a valid pre-change recovery point for the 10 November role work. PR #272 remains open and unmerged. No production state or paid infrastructure was changed.
 
 
-## Actor Gateway request-context substitution qualification — exact-head pass (2026-11-11)
+## Actor Gateway request-context substitution qualification â€” exact-head pass (2026-11-11)
 
 Exact PR head `b7f3f2f2d8a9d18a023af86bf7a88f7e40016c6d` passed GitHub Actions run #2862 (`43071811499`): both `quality` and `web-quality` succeeded. The disposable PostgreSQL qualification included the new capability update target/payload, capability lifecycle target/status, supplier Business-ID, and Business profile Business-ID substitution negative tests, alongside the existing creation-payload, supplier-boolean, and profile-patch substitution cases. Full build, migrations, test suite, capability governance/lifecycle, supplier, Business profile, payment settlement, migration policy, and runtime-boundary checks passed.
 
 This is bounded evidence for the exercised code and disposable database fixtures, not a declaration of overall production readiness. PR #272 remains open and unmerged. Render role-model resolution and a fresh verified backup remain production blockers; the 4 November backup is not a valid pre-change recovery point for the 10 November role work. No production state or paid infrastructure was changed.
 
 
-## Actor Gateway qualification extension — registration update target substitution (2026-11-11, CI pending)
+## Actor Gateway qualification extension â€” registration update target substitution (2026-11-11, CI pending)
 
 The disposable actor-gateway principal qualification now also signs a Business registration update for one fixture Business and attempts to invoke it against a second fixture Business ID. The expected result is SQLSTATE `42501`. Existing registration read target-transplant and registration update payload-substitution cases remain. This new negative case is pending exact-head CI and is not yet reported as passing. No production state or paid infrastructure was changed.
 
 
-## Actor Gateway registration update target substitution — exact-head pass (2026-11-11)
+## Actor Gateway registration update target substitution â€” exact-head pass (2026-11-11)
 
 The new registration update target-substitution negative case passed on exact PR head `cd591533b5130b560c58ffefc268fe416bbfa59c`, GitHub Actions run #2870 (`43074793542`). Both `quality` and `web-quality` succeeded. The disposable actor-gateway principal qualification rejected an update assertion signed for one Business when invoked with a second Business ID (SQLSTATE `42501`). Existing registration read target-transplant and update payload-substitution cases also passed.
 
 This is evidence for the tested path, not a blanket production-readiness claim. PR #272 remains open and unmerged. Production role-model resolution from Render and a fresh verified backup remain blockers. No production state or paid infrastructure was changed.
 
 
-## 2026-11-11 — Cloudflare Pages pull-request preview status
+## 2026-11-11 â€” Cloudflare Pages pull-request preview status
 
 The Cloudflare Pages integration has reported a successful **pull-request preview deployment** for commit `29d95abb600fbaa341fd0e08c17dd7bbd2e91fd7`, preview URL: https://16db3a85.ghm-cu1.pages.dev. This is a PR preview, not evidence of a production-domain deployment or production traffic cutover. The preview is an externally hosted build generated by the repository's Cloudflare Pages integration; distinguish it from Render Actor Gateway service deployment and from a production release.
 
 At this check, PR #272 remained open and unmerged. Exact-head GitHub Actions run #2873 (`43075067314`) was still in progress: `web-quality` had passed and `quality` was progressing through disposable PostgreSQL qualifications. No production migration, role/grant change, secret provisioning, Render service change, or paid infrastructure was introduced.
 
 
-## Actor Gateway registration legacy RPC cutover — added, CI pending (2026-11-11)
+## Actor Gateway registration legacy RPC cutover â€” added, CI pending (2026-11-11)
 
 Read-only source review found that `ghm.read_business_registration_identity` and `ghm.update_business_registration_identity` remained executable by `ghm_runtime` despite the new signed gateway wrappers. The production HTTP route fails closed, but direct database EXECUTE would remain a bypass for a compromised runtime process.
 
@@ -532,14 +532,14 @@ Added manual cutover `database/cutovers/20261111020000_revoke_legacy_registratio
 New cutover qualification is pending exact-head CI. The SQL is manual-only and has not been applied to production. Production remains blocked on Render role-model resolution and a fresh verified backup. No production state or paid infrastructure changed.
 
 
-## Registration legacy RPC cutover — exact-head qualification passed (2026-11-11)
+## Registration legacy RPC cutover â€” exact-head qualification passed (2026-11-11)
 
 Exact code/test head `9f69d17ef362cc01e45fe151609101893104747a` passed GitHub Actions run #2891 (`43076550978`), with both `quality` and `web-quality` successful. The disposable Actor Gateway principal qualification applied `database/cutovers/20261111020000_revoke_legacy_registration_identity_runtime.sql`, denied direct legacy registration read/write execution to `ghm_runtime`, and confirmed signed gateway registration read/write still worked. Full build, migrations, test suite, all other PostgreSQL qualifications, migration policy and runtime-boundary checks passed.
 
 Cloudflare Pages reported a successful PR preview for this commit at https://7d9a60be.ghm-cu1.pages.dev. Preview only; no production release. PR #272 remains open and unmerged. The manual cutover has not been applied to production. Render role-model resolution and a fresh verified backup remain release blockers. No production state or paid infrastructure changed.
 
 
-## 2026-11-11 — follow-on legacy RPC actor-binding gaps remain open
+## 2026-11-11 â€” follow-on legacy RPC actor-binding gaps remain open
 
 At the time of this source audit, three remaining SECURITY DEFINER functions were executable by `ghm_runtime` and trusted a caller-supplied actor/verifier ID:
 - `ghm.replace_business_capability_assertions(bigint,bigint,jsonb)`
@@ -551,7 +551,7 @@ Their membership/admin/self-verification rules are meaningful, but do not crypto
 Remediation required signed gateway operations, bearer-token forwarding from existing routes, fail-closed clients, exact-context assertions, disposable PostgreSQL negative tests and a manual-only privilege cutover. That implementation and its exact-head disposable qualification are now complete; the earlier statement that no implementation existed is superseded by the status below. The manual-only cutover remains unapplied in production. See `docs/HANDOVER_2026-11-11_ACTOR_GATEWAY_PRODUCTION_READINESS.md` for full details. Production remains untouched; Render role-model resolution and a fresh verified backup remain release blockers.
 
 
-## 2026-11-11 — Business Capability mutation Actor Gateway qualification passed
+## 2026-11-11 â€” Business Capability mutation Actor Gateway qualification passed
 
 Latest qualification head `ccb194905d320602c476e54808ce1985b901f39d` passed GitHub Actions run #3013 (`43087190865`) with both `quality` and `web-quality` successful.
 
@@ -571,7 +571,7 @@ The disposable qualification applies `database/cutovers/20261111030000_revoke_le
 Production remains untouched. PR #272 remains open and unmerged. Render role-model support and a fresh verified production backup remain release blockers. No paid infrastructure was introduced.
 
 
-## 2026-11-11 — broader migration security inventory in progress
+## 2026-11-11 â€” broader migration security inventory in progress
 
 A full recursive repository-tree inventory was started on PR #272. At audited source head `ee753ba8c6cb4a48c3ff1d46c1fe9fde6eaadbf2`, the tree contained 115 SQL migration files. A first-pass scan across the full migration directory identified additional actor-ID SECURITY DEFINER candidates outside the already qualified Actor Gateway batch: Business Hours replacement, Saved Business create/delete, Campaign create/update and Trust Score calculation. Their current application repositories pass the authenticated `AuthContext.userId`, but the legacy SQL functions accept that ID as a caller-supplied argument and still require effective ACL/cutover reconciliation.
 
@@ -580,7 +580,7 @@ The scan also identified direct runtime SELECT/INSERT/UPDATE grants on `ghm.acco
 Detailed evidence and next steps are recorded in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`. This is a first-pass inventory, not a completed audit or proof of effective final ACLs. No production changes or manual cutovers were performed. PR #272 remains open and unmerged; the handover update is on its branch. Earlier CI results are not assumed to qualify the new documentation head. Production still requires Render role-model resolution and a fresh independently verified backup. PayFast and approved legal-document work remain parked.
 
 
-## 2026-11-11 — Saved Business database actor-provenance qualification corrected
+## 2026-11-11 â€” Saved Business database actor-provenance qualification corrected
 
 A security re-review found that the historical Saved Business PASS proves the tested application path, not database-level tenant isolation. `ghm_runtime` can directly SELECT `ghm.saved_business` across accounts and can execute legacy SECURITY DEFINER create/delete functions that trust caller-supplied account IDs. Existing cross-account tests use another AuthContext through the repository and do not exercise direct runtime SQL. `docs/architecture/SAVED_BUSINESS_QUALIFICATION.md` now marks database actor provenance OPEN / NOT QUALIFIED while preserving the historical application-path PASS.
 
@@ -589,7 +589,7 @@ The next implementation batch is specified in `docs/HANDOVER_2026-11-11_FULL_MIG
 Latest handover commit: `e6fe13f5ba939a6219a56255e99b9c6c10cf5e19`. PR #272 remains open and unmerged. Recheck exact-head CI before treating this documentation head as qualified. Production remains blocked on Render role-model resolution and a fresh independently verified backup.
 
 
-## 2026-11-11 — Saved Business signed Actor Gateway implementation in progress
+## 2026-11-11 â€” Saved Business signed Actor Gateway implementation in progress
 
 The database actor-provenance remediation is no longer design-only. PR #272 now contains the signed v2 HMAC migration wrappers for Saved Business list/get/create/delete, the separate manual-only runtime cutover, Actor Gateway reader/routes, Resource API bearer-forwarding client/router integration, route/client and SQL contract tests, and a disposable PostgreSQL cutover qualification script wired into CI. The gateway derives the actor from the verified ES256 access-token subject; callers cannot submit an account ID. The manual cutover revokes direct runtime table reads and legacy mutation function execution but remains unapplied outside disposable CI.
 
@@ -598,42 +598,42 @@ Status is IMPLEMENTED / QUALIFICATION PENDING. No successful exact-head CI or ne
 No production database permissions, migration, secrets, services or application data were changed. PR #272 remains open and unmerged. Production remains blocked on Render role-model resolution and a fresh independently verified backup.
 
 
-## 2026-11-11 — Saved Business gateway cutover qualification runner wired into CI
+## 2026-11-11 â€” Saved Business gateway cutover qualification runner wired into CI
 
 The new disposable PostgreSQL runner is now included in CI. It verifies runtime, gateway and migrator identity separation; applies the manual Saved Business cutover only to disposable PostgreSQL; denies runtime direct table SELECT (including column-level SELECT), legacy create/delete function execution and sequence access; verifies gateway-only wrapper privileges; and exercises signed list/get/create/delete, cross-account isolation, actor substitution, payload/target substitution and replay denial. Latest implementation/test/CI wiring commit is `b51e12bc684ed8e88b34815dbd128f51ec4c18e4`; exact-head GitHub Actions run #3067 (`43089884203`) was in progress at the time of this note. No qualification pass is claimed until the full run succeeds.
 
 Production remains untouched. Manual cutover is not authorized for production. PR #272 remains open and unmerged.
 
 
-## 2026-11-11 — Saved Business qualification harness failure and correction
+## 2026-11-11 â€” Saved Business qualification harness failure and correction
 
 The first Saved Business cutover qualification attempt failed in its catalog inspection after the manual cutover had successfully denied runtime direct table reads, legacy mutation RPCs and sequence access. The inspection query ran as `ghm_migrator` after `SET ROLE ghm_schema_owner` had ended, so PostgreSQL denied schema resolution. This was a harness failure, not a security pass. The runner was corrected to perform table/column/function privilege introspection through the schema-owner role, strip nested BEGIN/COMMIT when applying the manual cutover inside its controlled test transaction, and use a separate eligible Business fixture for nonce replay tests so the uniqueness constraint cannot mask replay validation.
 
 Latest runner fix: `55665af44e741829ff72f07580b73119339d3f53`; exact-head GitHub Actions run #3083 (`43090261075`) was in progress at this checkpoint. Await the new Saved Business cutover qualification step; no pass is claimed. Full detail: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## 2026-11-11 — Saved Business database actor gateway qualified
+## 2026-11-11 â€” Saved Business database actor gateway qualified
 
 Implementation head `55665af44e741829ff72f07580b73119339d3f53` passed GitHub Actions run #3083 (`43090261075`): both `quality` and `web-quality` succeeded. The full build/test suite and new disposable PostgreSQL Saved Business cutover qualification passed. The qualification applied the manual cutover only to disposable PostgreSQL and proved runtime direct table/column SELECT, legacy create/delete RPC execution and sequence access denied; signed gateway list/get/create/delete succeeded; cross-account isolation held; actor substitution, assertion replay and request-target substitution were denied. Resource API tests cover bearer forwarding and fail-closed behavior.
 
 Saved Business database actor provenance is now IMPLEMENTED / QUALIFIED. Its qualification record is `docs/architecture/SAVED_BUSINESS_QUALIFICATION.md`; full evidence and the earlier harness correction are in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`. The production cutover remains unapplied and separately gated by Render role-model resolution, a fresh independently verified production backup and explicit approval. No production changes were made. PR #272 remains open and unmerged.
 
 
-## 2026-11-11 — Follow-on database actor-provenance findings
+## 2026-11-11 â€” Follow-on database actor-provenance findings
 
 Source audit at the current PR head confirmed runtime-callable SECURITY DEFINER functions still trust caller-supplied `p_account_id` for Business Hours replacement, Trust Score calculation, Campaign create/update and Business Logo binding. Runtime also has direct SELECT on Business Hours, Trust Score and Campaign tables, bypassing application membership/public-projection filters when the database credential is used directly. These are OPEN database-boundary findings; existing resource qualification proves application paths, not forged-actor resistance or row-scoped database reads. Full evidence and exact migration/source paths: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 No implementation or production privilege change was made for these findings. Next work is a bounded gateway migration beginning with one resource family, then matching direct-read revocation only after its authorized read projection is implemented and qualified. Campaign contract wording also needs reconciliation: current HTTP router exists despite a stale historical 'no HTTP routes' sentence. Business Logo full upload/replace/clear lifecycle remains unqualified. No production cutover, no merge.
 
 
-## 2026-11-11 — Business Hours signed replacement gateway implementation
+## 2026-11-11 â€” Business Hours signed replacement gateway implementation
 
 The first bounded follow-on remediation now routes Business Hours replacement through a JWT-authenticated Actor Gateway and signed v2 database assertion. The new gateway wrapper binds the authenticated actor, target Business ID and exact schedule payload; it delegates to the existing domain function with the verified actor. Production fails closed if the gateway is unavailable/unconfigured. The separate manual cutover revokes legacy runtime execution only after qualification and approval. A disposable PostgreSQL runner and CI step have been added, but exact-head qualification is still pending.
 
 The Business Hours direct table SELECT grant has intentionally not been revoked yet because authorized member and public reads still use the Resource API repository. This remains an OPEN read-boundary finding pending a separate projection/gateway design. No production changes, no merge. Full implementation details and qualification criteria: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## 2026-11-11 — Business Hours signed replacement gateway qualified
+## 2026-11-11 â€” Business Hours signed replacement gateway qualified
 
 Business Hours mutation actor provenance passed on implementation head `b4663cb95e90b5f6633c871356b8c818c7a86814`, GitHub Actions run #3134 (`43092443886`): `quality` and `web-quality` both passed, including the full test suite and disposable PostgreSQL cutover qualification. Logs explicitly confirm legacy runtime replacement denied, signed replacement and actor provenance passed, actor/target substitution and nonce replay denied, runtime cannot execute the gateway wrapper, and the post-cutover function ACL is correct. Manual cutover ran only on disposable localhost PostgreSQL. Full evidence: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
@@ -645,7 +645,7 @@ Business Hours replacement is IMPLEMENTED / QUALIFIED. Direct runtime SELECT rem
 Follow-up head `b24c820e3221e06aa85cbf9bf43a24dba6ccba35`, including the reader HMAC/context/rollback tests in `npm test`, passed exact-head GitHub Actions run #3136 (`43092456034`): both `quality` and `web-quality` succeeded. The Business Hours replacement mutation remains IMPLEMENTED / QUALIFIED. Direct runtime table SELECT remains OPEN pending a separately qualified member/public read projection. Production remains untouched.
 
 
-## 2026-11-11 — Business Hours database boundary fully qualified
+## 2026-11-11 â€” Business Hours database boundary fully qualified
 
 Business Hours signed replacement, authenticated member read and approved public read projection are now IMPLEMENTED / QUALIFIED on exact head `67d7049ec2f8fa8727475158558fb23f8724ab0d`, GitHub Actions run #3166 (`43093547768`): both quality jobs, full test suite, migration chain and disposable PostgreSQL qualification passed. The qualification proved runtime direct table SELECT, sequence access and legacy replacement EXECUTE denied; signed mutation/member read succeeded; cross-account read, actor substitution, target substitution and assertion replay were denied; approved public schedule projection remained available; and runtime could not execute gateway-only wrappers.
 
@@ -654,40 +654,40 @@ Manual cutover revokes runtime direct table SELECT, sequence access and legacy r
 No production changes and no merge.
 
 
-## 2026-11-11 — Trust Score signed calculation gateway implementation
+## 2026-11-11 â€” Trust Score signed calculation gateway implementation
 
 Trust Score calculation now has a signed Actor Gateway path: `trust.score.calculate` assertion, gateway-only SQL wrapper binding verified actor + exact Business ID, JWT-derived Actor Gateway route, Resource API bearer-forwarding client, production fail-closed behavior, manual-only legacy EXECUTE revocation, and disposable PostgreSQL qualification script/CI wiring. Migration contract and reader HMAC/rollback tests are included in `npm test`.
 
 Status: IMPLEMENTED / QUALIFICATION PENDING on head `34172a7057a56ed027a0baead9640a3a835f7b59`, GitHub Actions run #3198 pending. Do not close until exact-head CI and disposable PostgreSQL qualification pass. Direct runtime SELECT on `ghm.trust_score` remains OPEN and unchanged pending safe public/member read projections. No production changes or merge.
 
 
-## 2026-11-11 — Campaign contract HTTP wording reconciled
+## 2026-11-11 â€” Campaign contract HTTP wording reconciled
 
 Corrected stale contradictory wording in `docs/architecture/CAMPAIGN_OPERATION_CONTRACT.md`: the bounded authenticated Campaign `read` / `create` / `update` HTTP routes are separately approved and implemented, despite older section 12/14 language claiming no HTTP routes. The contract now preserves no public/anonymous read and prohibits additional routes beyond the approved bounded surface. No runtime code changed.
 
 
-## 2026-11-11 — Trust Score calculation actor gateway qualified
+## 2026-11-11 â€” Trust Score calculation actor gateway qualified
 
 Trust Score calculation passed exact-head GitHub Actions run #3198 (`43094248583`) on implementation head `34172a7057a56ed027a0baead9640a3a835f7b59`. Both quality jobs, full test suite, complete migration chain and disposable PostgreSQL cutover qualification passed. The logs confirm legacy runtime calculation EXECUTE denied, signed calculation + actor provenance passed, actor/target substitution and assertion replay denied, runtime gateway-wrapper EXECUTE denied, and post-cutover function ACL passed. Manual cutover was applied only to disposable CI PostgreSQL.
 
 Trust Score calculation mutation is IMPLEMENTED / QUALIFIED. Direct runtime SELECT on `ghm.trust_score` remains OPEN pending public/member read projections. Evidence: `docs/architecture/TRUST_SCORE_QUALIFICATION.md` and the full security handover. Production remains untouched; no merge.
 
 
-## 2026-11-11 — Business Logo binding gateway implementation
+## 2026-11-11 â€” Business Logo binding gateway implementation
 
 Audit confirmed active Business Logo PUT/DELETE routes call the SECURITY DEFINER `ghm.set_business_logo_object` directly with `context.userId` from the Resource API runtime. A signed Actor Gateway path now binds the verified actor, Business ID and nullable storage object ID; the original bearer token is forwarded, production fails closed, and the existing object validation / cleanup flow remains in place. A separate manual-only cutover revokes runtime EXECUTE on the legacy binding function; the approved public logo getter remains available.
 
 Status: IMPLEMENTED / QUALIFICATION PENDING. Disposable PostgreSQL runner and CI step are wired; wait for exact-head test suite and qualification pass. No production changes or merge.
 
 
-## 2026-11-11 — Trust Score read-boundary implementation in progress
+## 2026-11-11 â€” Trust Score read-boundary implementation in progress
 
 Trust Score direct-read replacement is now implemented but not yet qualified. Signed `trust.score.read` gateway get/list operations preserve active + verified + approved public visibility and active owner/administrator member visibility. Public runtime reads use SECURITY DEFINER `get_public_trust_score` / `list_public_trust_scores` projections. The manual cutover now revokes runtime direct SELECT and sequence access as well as legacy calculation EXECUTE. Resource API authenticated GET routes forward the bearer token through the Actor Gateway and fail closed in production. Disposable qualification now checks private member visibility, unrelated-account denial, public projections, and direct runtime SELECT/sequence denial.
 
 Status: IMPLEMENTED / QUALIFICATION PENDING; exact-head CI pending. The earlier Trust Score calculation mutation-only qualification remains passed but does not cover this new read boundary. No production changes or cutover. Full evidence: `docs/architecture/TRUST_SCORE_QUALIFICATION.md` and `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## 2026-11-11 — Shared storage metadata actor boundary identified
+## 2026-11-11 â€” Shared storage metadata actor boundary identified
 
 The active storage metadata layer still relies on the shared runtime credential being trusted. `storage_get_object(bigint,bigint)` accepts caller-supplied account ID; `storage_create_pending` accepts caller-supplied tenant/resource identity; and `storage_mark_available`, `storage_mark_deletion_pending`, `storage_mark_deleted` accept object IDs without a signed actor assertion. The application enforces tenant/membership checks before invoking them, but direct runtime callers can bypass those checks. Existing storage qualification does not test forged actor or direct cross-tenant lifecycle calls. This is a separate OPEN workstream and is NOT closed by the Business Logo binding gateway. Full source evidence and next steps: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
@@ -699,14 +699,14 @@ Do not revoke current storage lifecycle function EXECUTE until the complete uplo
 Saved Business is the user's personal favourites/bookmarks feature: users save a Business for quick access later. The signed gateway implementation preserves save/remove/list/retrieve for the user's own favourites and does not turn it into a Business-owned or administrative feature. Full handover clarification is in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## 2026-11-11 — Full migration security inventory checkpoint
+## 2026-11-11 â€” Full migration security inventory checkpoint
 
 Recursive branch inventory at the 2026-11-11 22:55 UTC checkpoint: 125 migration SQL files + 7 manual cutover SQL files (the additional migration restricts runtime execution of QuoteFlow migration-only account provisioning). Source marker scan identified open groups beyond the signed gateway batches: (1) storage metadata lifecycle SECURITY DEFINER functions still runtime-executable and dependent on app authorization; (2) Campaign create/update SECURITY DEFINER functions accept caller-supplied account IDs and Campaign table SELECT is runtime granted, though the live router derives actor from AuthContext; (3) internal authentication SECURITY DEFINER functions accept account/session IDs but serve pre-JWT login/registration/refresh/recovery flows and require a separate internal-auth authority review, not a blind Actor Gateway conversion. Historical directory/capability grants must be reconciled with later cutovers and actual role memberships. Provider/payment settlement and Connect integration final ACLs also need effective-grant verification.
 
 This is a migration-source marker inventory, NOT a completed effective ACL audit. Production grants, PUBLIC inheritance, role memberships, default privileges, function ownership and runtime call reachability remain to be reconciled against disposable PostgreSQL. Proposed storage signed gateway migration/cutover failed to commit because GitHub returned a retriable write error; no storage implementation is present on the branch. Full details: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## 2026-11-11 — Internal authentication authority audit: QuoteFlow migration provisioning
+## 2026-11-11 â€” Internal authentication authority audit: QuoteFlow migration provisioning
 
 The full migration-security handover now records a source-traced authority finding: `auth_provision_migration_account(text,text,text,text)` is explicitly migration-only, but earlier migrations and the later external-identity table ACL migration granted it to `ghm_runtime`. The only concrete direct caller found was the disposable database qualification script; no production HTTP route or concrete application migration-store wiring was found in the inspected source tree. The TypeScript migration service is an abstraction, not proof of a live production caller.
 
@@ -720,7 +720,7 @@ Detailed caller evidence, exact migration/script paths, commit SHAs and next act
 
 
 
-## 2026-11-11 — Correction: migration provisioning qualification is now part of npm test
+## 2026-11-11 â€” Correction: migration provisioning qualification is now part of npm test
 
 The earlier checkpoint's claim that CI already invoked the migration provisioning DB qualifier was incorrect. The command existed in `package.json` but was not called by `.github/workflows/ci.yml`. This has now been corrected by appending a syntax check and the DB qualifier to the existing `npm test` command, which CI already runs after applying migrations. The qualifier accepts the workflow's `GHM_QUALIFICATION_DATABASE_URL` as its runtime URL and skips only when both DB URLs are absent locally. Cleanup uses separate parameterized statements.
 
@@ -728,7 +728,7 @@ Latest code/test head: `942203c53c94e81dabdef76895ac2220d48dbb25`. Exact-head wo
 
 
 
-## 2026-11-11 — Internal-auth call-path audit and provisioning qualification correction
+## 2026-11-11 â€” Internal-auth call-path audit and provisioning qualification correction
 
 The detailed handover now maps the live pre-JWT callers for account registration, password lookup/rehash, session creation, refresh rotation, recovery issuance/redemption, logout and QuoteFlow migration reset. Several functions still accept account/session identifiers even though their legitimate application callers derive those values only after password verification, token possession or enrollment lookup. Preserve these flows; do not blanket-revoke the remaining auth RPCs. A dedicated internal-auth authority design and database qualification are still required.
 
@@ -736,13 +736,13 @@ The first CI run after adding the migration-provisioning DB qualifier passed the
 
 
 
-## 2026-11-11 — QuoteFlow migration provisioning DB qualifier passed inside npm test
+## 2026-11-11 â€” QuoteFlow migration provisioning DB qualifier passed inside npm test
 
 The bounded runtime EXECUTE revocation for `auth_provision_migration_account` is now covered by the integrated database qualification. On code/test head `c71f795d92a5a500fd544420dad1845553d9a5f9`, run #43116117596 completed the `Test suite` step successfully. The npm test command now runs the normal 884-test suite, syntax-checks the dedicated provisioning DB qualifier, and executes it using CI's disposable runtime/migrator URLs. The overall workflow remains in progress in later qualification steps; do not treat the whole PR as fully qualified yet. Subsequent documentation-only commits advanced PR head to `cd7eff3a907e5b68621c46f85aea7c89873328a5`. Full detail is in the security handover.
 
 
 
-## 2026-11-11 — QuoteFlow migration provisioning runtime ACL remediation qualified
+## 2026-11-11 â€” QuoteFlow migration provisioning runtime ACL remediation qualified
 
 The new migration-only account provisioning privilege boundary passed exact-head GitHub Actions PR run #43116117596 on code/test head `c71f795d92a5a500fd544420dad1845553d9a5f9`. Both `quality` and `web-quality` succeeded, including the complete disposable migration chain, full 884-test suite, and the new DB qualification integrated into `npm test`. The qualification proves runtime EXECUTE denial and direct-call rejection while the migrator/owner path retains account+mapping creation, idempotency, provider validation, concurrency and rollback.
 
@@ -750,7 +750,7 @@ Status: IMPLEMENTED / DISPOSABLE QUALIFICATION PASS; PRODUCTION CUTOVER NOT PERF
 
 
 
-## 2026-11-11 — External identity linking moved to migrator authority
+## 2026-11-11 â€” External identity linking moved to migrator authority
 
 A separate source-traced finding showed `auth_link_external_identity(provider, subject, account_id)` accepts a caller-selected account ID and has no active Connect authorization-binding caller. The active Connect path performs identity lookup and sets `allowBootstrap:false`; QuoteFlow migration reconciliation currently exposes only a store abstraction, with no concrete production store wiring found. The general runtime AuthPersistence interface/method and its DB tests were the concrete runtime call path.
 
@@ -760,7 +760,7 @@ Current code/test head `6c6e20ca7d276c1153e2775968472d13a3d0ea08`: build, 126-mi
 
 
 
-## 2026-11-11 — External identity link runtime ACL remediation qualified
+## 2026-11-11 â€” External identity link runtime ACL remediation qualified
 
 The runtime EXECUTE revocation for `auth_link_external_identity(text,text,bigint)` and removal from the general runtime AuthPersistence interface passed exact code/test head `6c6e20ca7d276c1153e2775968472d13a3d0ea08`, GitHub Actions run #43116918303. Both quality jobs passed, including all 126 migrations on disposable PostgreSQL, the full test suite, and existing disposable gateway qualifications. DB tests prove runtime direct invocation denied and migrator/owner linking still succeeds with all prior linking semantics retained.
 
@@ -768,12 +768,12 @@ Status: IMPLEMENTED / DISPOSABLE QUALIFICATION PASS; PRODUCTION CUTOVER NOT PERF
 
 
 
-## 2026-11-12 — External identity bootstrap runtime authority removed
+## 2026-11-12 â€” External identity bootstrap runtime authority removed
 
 The active Connect authorization route requires an existing external identity mapping and does not bootstrap accounts. Removed the unused bootstrap method from AuthPersistence/PostgresAuthPersistence and the Connect identity adapter; identity resolution is now lookup-only. Added migration `20261111260000_revoke_runtime_external_identity_bootstrap.sql` to revoke PUBLIC and `ghm_runtime` EXECUTE while preserving controlled schema-owner/migrator provisioning. Database ACL tests assert runtime cannot execute or directly invoke the function. No accounts/mappings, production ACLs or data were changed. PR #272 head `be08e9db8ac7fcf8602f2d6988518ae021597bfb` awaits exact-head CI; prior run #3441 applies only to its parent head. Current recursive tree count: 127 SQL migrations + 7 manual cutovers. Full source evidence and qualification gate are recorded in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## Security audit checkpoint — internal authentication issuer (2026-11-12)
+## Security audit checkpoint â€” internal authentication issuer (2026-11-12)
 
 - PR #272 remains the active, unmerged Actor Gateway/security integration. Its internal-auth follow-up is recorded in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 - Confirmed callers: registration and login create sessions after account creation or successful password verification; password rehash uses the verified credential lookup; recovery issuance follows normalized-email lookup and active-status checks; password reset and QuoteFlow migration reset derive the account from redeemed token records.
@@ -784,7 +784,7 @@ The active Connect authorization route requires an existing external identity ma
 - Exact-head CI #3464/#3465 passed on predecessor head `6c25c96`; documentation has since advanced the branch to commit `2cd3f791ec850d60031047fd40d62d9ddbdfd3ec`. Recheck exact-head CI before any merge decision. Branch still requires reconciliation against the two commits newly on main.
 
 
-## Auth issuer follow-up — expanded scope (2026-11-12)
+## Auth issuer follow-up â€” expanded scope (2026-11-12)
 
 The security handover now records the full initial runtime EXECUTE history, not only the three obvious account-ID writes. The issuer boundary must also account for password-hash lookup, account registration, refresh rotation, logout, recovery redemption/reset and QuoteFlow migration reset. External identity lookup/linking remains a separate call-path decision. Historical account/session admin grants and external identity link/bootstrap/QuoteFlow provisioning revocations already present in later migrations must be preserved and checked against the final catalog.
 
@@ -873,7 +873,7 @@ An initial separate issuer process/app now exists under `src/auth-issuer/`, with
 
 This is not a cutover: Resource API still registers auth routes and retains its signing/pepper code path. The issuer DB login has no auth function grants yet; no privilege migration, deployment or product-client changes. Cross-product auth/resource URL separation and Connect BFF issuer upstream split remain required. Recovery delivery and QuoteFlow reset services remain unavailable by default.
 
-CI runs #3508–#3510 are still in progress / superseded while commits were being added. The latest run against the exact current head must complete successfully before claiming build/test qualification. Detailed implementation and remaining security gates are in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
+CI runs #3508â€“#3510 are still in progress / superseded while commits were being added. The latest run against the exact current head must complete successfully before claiming build/test qualification. Detailed implementation and remaining security gates are in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
 ## Disposable auth issuer cutover qualification passed (2026-11-12)
@@ -931,7 +931,7 @@ Added migration `20261112020000_add_token_bound_password_recovery_reset.sql` wit
 
 Persistence now calls this single function. The email field remains in the HTTP contract as an account-binding check, not an email-change instruction. Standalone `redeemRecovery` was removed from the production persistence interface after caller audit found no active app caller; database tests invoke the legacy wrapper under schema-owner test credentials only.
 
-The issuer allow-list is now 10 functions: registration, password lookup, password set/rehash, session creation, refresh, logout, recovery issuance, token-bound password reset, QuoteFlow enrollment lookup and QuoteFlow completion. Legacy redemption wrappers are excluded and revoked at manual cutover. Exact-head CI #3571–#3573 is validating the migration, persistence changes, and reduced allow-list; prior runs found stale test mocks/Buffer typing, now corrected.
+The issuer allow-list is now 10 functions: registration, password lookup, password set/rehash, session creation, refresh, logout, recovery issuance, token-bound password reset, QuoteFlow enrollment lookup and QuoteFlow completion. Legacy redemption wrappers are excluded and revoked at manual cutover. Exact-head CI #3571â€“#3573 is validating the migration, persistence changes, and reduced allow-list; prior runs found stale test mocks/Buffer typing, now corrected.
 
 
 ## Conditional password rehash and stale-login race protection (2026-11-12)
@@ -952,7 +952,7 @@ Final allow-list: account creation, password-hash lookup, conditional password r
 The cutover SQL ran only on disposable CI PostgreSQL after all ordinary runtime tests. No production grants, roles, secrets, services, routing or deployments were changed. Current construction branch documentation commits are later than #3588 and require exact-head CI confirmation. Deployment/routing and product production env cutover remain outstanding.
 
 
-## 2026-11-12 — Authentication issuer isolation: Resource API no longer owns issuance routes
+## 2026-11-12 â€” Authentication issuer isolation: Resource API no longer owns issuance routes
 
 Exact current construction head: 1cc09f83c236f9061e89dcf332c048845fd83185; GitHub Actions #3597 passed both quality and web-quality. Quality result: 896 tests passed, 0 failed; full migrations, all disposable PostgreSQL qualification steps, runtime boundary checks and the guarded manual issuer cutover/lifecycle qualification passed.
 
@@ -966,7 +966,7 @@ Cross-product split-origin clients are implemented and exact-head CI passed:
 No client environment flags or issuer URLs have been enabled. Render issuer hosting/private networking remains unverified. Password recovery and QuoteFlow migration-reset delivery services are not wired into the issuer yet; their request routes remain unavailable (503), as before. End-to-end non-production service routing is the next gate. The guarded issuer privilege cutover remains manual-only and was applied only in disposable CI PostgreSQL. No production state was changed.
 
 
-## 2026-11-12 — Render Free networking verified; issuer deployment remains non-production gated
+## 2026-11-12 â€” Render Free networking verified; issuer deployment remains non-production gated
 
 Read-only Render inventory confirms five web services. GHM-Internal-Runtime is Free/Frankfurt/main with auto-deploy disabled. ghm-identity-qualification is also Free/Frankfurt but is an active service on integration/ghm-identity-merge-candidate-20261018, auto-deploy enabled, last live deploy 2026-11-04 (ee91f42503e064571d57e87ed0d5cd1e9d5badd5), and no Render health-check path. It is not an unused allocation; do not repurpose it before its current purpose, credentials and DB boundary are verified. No dedicated issuer service exists.
 
@@ -979,7 +979,7 @@ No Render resources, service settings, secrets, database grants, deployments or 
 End-to-end non-production routing remains blocked until an isolated DB and safe service allocation are independently verified. Production cutover additionally requires fresh independently verified backup, approved role provisioning, successful non-production end-to-end routing, and explicit approval. PayFast remains paused; approved legal documents remain parked.
 
 
-### 2026-11-12 — Render Postgres inventory: no free isolated issuer database available
+### 2026-11-12 â€” Render Postgres inventory: no free isolated issuer database available
 
 Read-only Render inventory returned three databases:
 - ghm-db / ghm_db: production primary, available, paid 0.1c-256mb. Not a non-production target.
@@ -997,7 +997,7 @@ PR #272 remains open/unmerged with green current checks. The issuer construction
 The existing paid identity-qualification database could not be audited through the read-only Render Postgres connector because its IP allow-list is empty. No allow-list change was made. Its schema, roles, migration state, data and service consumers remain unknown; do not assume it is reusable or empty.
 
 
-## 2026-11-12 — Issuer CORS and rate-limit tests passed
+## 2026-11-12 â€” Issuer CORS and rate-limit tests passed
 
 Code/test head `51e1faa9836d09c8cf8f6eae4b97a06e82467115`, GitHub Actions #3606: quality and web-quality passed; 898 tests passed, 0 failed, plus 15 additional qualification checks passed. New HTTP regressions verify exact allowed CORS preflight origin, no CORS grant to an unlisted origin, and 10 successful login requests followed by 429 on request 11. Existing test verifies rate limiting uses the rightmost trusted forwarded client IP.
 
@@ -1013,12 +1013,12 @@ Render Free Postgres is 1 GB, expires after 30 days, and only one Free Postgres 
 The issuer's production database SSL mode must be explicit. Current `external` mode encrypts with `rejectUnauthorized: false` and therefore does not authenticate the server certificate. `internal` mode disables TLS and is only appropriate after verifying a same-region Render private-network route. No production mode or deployment topology has been selected.
 
 
-### Production remains unchanged — issuer separation is not deployed
+### Production remains unchanged â€” issuer separation is not deployed
 
 Render's GHM-Internal-Runtime service still points to `main`, auto-deploy is disabled, and the latest live deployment inventory entry is `c7cf1ebaf4db5912983bfa45bd42747c0854cfaf` (2026-11-10). The issuer-isolation branch and its split-origin clients have not been deployed. Production still uses its existing Resource API authentication arrangement. Do not remove current Resource API signing/token secrets or revoke current auth grants until an approved coordinated issuer cutover. No issuer service, production issuer role, env var or routing change has occurred.
 
 
-## 2026-11-12 — Issuer cutover/rollback hardening and recovery wiring
+## 2026-11-12 â€” Issuer cutover/rollback hardening and recovery wiring
 
 Found and closed an overlooked runtime privilege: `ghm.auth_register_quoteflow_migration_reset_enrollment(bigint, text, text, text, text, text)` was still executable by `ghm_runtime`. Added migration `20261112040000_revoke_runtime_quoteflow_reset_enrollment_registration.sql`, manual issuer-cutover revocation for both runtime and issuer, disposable denial qualification, and a migration-contract regression. Enrollment creation remains a migrator/`ghm_schema_owner` operation.
 
@@ -1033,13 +1033,13 @@ Full sequence, exact limitations and rollback prerequisites: `docs/architecture/
 Issuer branch ancestry is 140 commits ahead and 0 behind `integration/capability-gateway-qualification-20261110`. PR #272 remains the upstream Actor Gateway integration; do not merge it independently underneath this dependent construction branch. Latest exact-head CI is pending; production remains unchanged.
 
 
-### 2026-11-12 — Future GHM function default ACL
+### 2026-11-12 â€” Future GHM function default ACL
 
 Added migration `20261112050000_revoke_public_default_function_execution.sql` to revoke PostgreSQL's default PUBLIC EXECUTE privilege for all future functions created by `ghm_schema_owner`. A disposable PostgreSQL probe function verifies PUBLIC, `ghm_runtime` and `ghm_auth_issuer` receive no implicit EXECUTE, then drops the function. This does not change existing function ACLs; existing functions remain governed by their explicit migrations/cutover.
 
 Issuer server wires QuoteFlow migration-reset completion; the reset request and generic recovery request remain unavailable (503) until a delivery adapter is configured. This is a go-live blocker, not a passing recovery delivery flow.
 
-### 2026-11-12 — Exact issuer qualification passed
+### 2026-11-12 â€” Exact issuer qualification passed
 
 Construction branch exact head f678ea8d3a6f36556bd768318919134fa3241634, GitHub Actions #3648: quality and web-quality passed; 900/900 main tests and 15/15 additional disposable PostgreSQL qualification checks passed.
 
@@ -1050,7 +1050,7 @@ Run #3647 was an assertion-shape failure: diagnostic metadata was included in a 
 This remains construction/disposable qualification. No production service, secret, DB grant, migration, routing or deployment changed. Generic recovery and QuoteFlow reset request delivery remain 503 until an approved delivery adapter is configured.
 
 
-## 2026-11-12 — Cross-product issuer integration and PR stack snapshot
+## 2026-11-12 â€” Cross-product issuer integration and PR stack snapshot
 
 Client-origin changes are now stacked on the actual open product PR heads:
 - Connect dependent branch: `construction/ghm-auth-issuer-origin-connect-20261112`, based on PR #68, 9 ahead / 0 behind. Code CI #296 and documentation-head CI #298 passed. The BFF now blocks encoded/case-variant native auth paths.
@@ -1085,7 +1085,7 @@ Added a pure privilege verifier, unit tests, and a source contract test that ver
 Historical checkpoint: the Resource API runtime previously had a three-function auth allow-list. The signed Connect Business gateway migration below supersedes that state and leaves only the two lookup functions executable by runtime.
 
 
-### 2026-11-12 — Signed Connect Business provisioning gateway
+### 2026-11-12 â€” Signed Connect Business provisioning gateway
 
 The runtime's provider-business mapping mutation has been moved behind `ghm.gateway_provision_connect_business`, a signed Actor Gateway operation. Migration `20261112080000_signed_connect_business_provisioning_gateway.sql` adds operation `business.connect.provision`, creates Business + owner membership + external mapping atomically, and resolves existing mappings only for an active member or system admin. It serializes by provider/external ID and locks actor/membership rows.
 
@@ -1098,20 +1098,20 @@ No production grants or data were changed. The current exact branch still requir
 
 
 
-### 2026-11-12 — Actor Gateway exact database ACL guard
+### 2026-11-12 â€” Actor Gateway exact database ACL guard
 
 Actor Gateway startup previously asserted its database login identity but did not verify its complete effective GHM function/relation ACL. Added a verifier for the exact 25-function signed-operation allow-list, zero direct table/view/sequence privileges, schema USAGE without CREATE, no PUBLIC EXECUTE on its executable functions, no runtime EXECUTE on gateway-specific functions, and safe future-function defaults. The verifier is wired before the HTTP listener; disposable qualification now calls the same verifier and unit/source-contract regressions cover the boundary. The issuer's future-default check also treats grants to `ghm_actor_gateway` as unsafe.
 
 This is an enforcement/qualification change, not a grant change. Exact-head CI and disposable PostgreSQL Actor Gateway qualification are pending; do not claim the 25-function boundary qualified until they pass.
 
 
-### 2026-11-12 — Revoke unsigned Actor Gateway entry points
+### 2026-11-12 â€” Revoke unsigned Actor Gateway entry points
 
 Source review confirmed that the current pre-cleanup gateway ACL included 25 functions: 24 signed/typed operations plus the surviving unsigned `assert_actor_gateway(bigint)` helper. The three later signed read projections cover business hours and trust-score reads. Nine older overloads had already been explicitly dropped by earlier signed-assertion migrations. The surviving helper was not used by current gateway code; migration `20261112070000_revoke_legacy_unsigned_actor_gateway_overloads.sql` revokes PUBLIC, runtime, migrator and gateway execution from that one helper. The exact gateway allow-list is now 25 signed/typed operations, and disposable qualification requires SQLSTATE 42501 for the unsigned helper. Exact-head CI and disposable PostgreSQL qualification remain pending.
 
 
 
-### Superseding authentication issuer / Connect provisioning qualification — 2026-11-12
+### Superseding authentication issuer / Connect provisioning qualification â€” 2026-11-12
 
 The previous three-function Resource API allow-list note is historical and superseded. Migration `20261112080000_signed_connect_business_provisioning_gateway.sql` moved Connect Business creation, owner membership and external mapping into one signed Actor Gateway SECURITY DEFINER transaction. The gateway binds the verified actor, exact operation and canonical request context; enforces an active business/admin actor and existing-mapping membership; serializes by external Business ID; and performs canonical Business + owner membership + mapping creation atomically. The gateway operation is granted only to `ghm_actor_gateway`; the internal `auth_link_business_external_mapping` helper is revoked from PUBLIC and all application roles including runtime, migrator, Actor Gateway, issuer and payment provider.
 
@@ -1121,24 +1121,24 @@ The previous green exact-head CI was run on `4abb42e029f774ec11b90705b59222d042e
 
 Current dependent branch: `construction/auth-issuer-isolation-20261112`. Exact-head CI for the corrected two-function qualification and reconciled documentation is pending; refresh the exact SHA and run before any qualification claim. PR #272 and the dependent issuer branch remain unmerged. No production grants, data, secrets, services, deployments, routing or paid resources were changed.
 
-### 2026-11-12 — exact-head issuer / Actor Gateway qualification
+### 2026-11-12 â€” exact-head issuer / Actor Gateway qualification
 
 Exact candidate `0f12703108b1b42f6efcd8fe49970f5c28dd052f` passed run `43159174319` (`quality`, `web-quality`, Cloudflare Pages). The run completed the full build, test suite, migration chain, Actor Gateway 25-function ACL, signed Connect Business provisioning membership/atomicity/rollback, all existing signed gateway qualifications, runtime boundary checks, and disposable Authentication Issuer cutover/lifecycle/rollback.
 
 The issuer qualification reported an exact ten-function issuer allow-list, zero direct issuer relation privileges, 16 expected Resource API runtime denials, the exact two-function Resource API auth lookup allow-list, safe default function privileges, successful startup ACL verification and successful disposable database-only rollback. The PostgreSQL array-literal trailing commas in the startup verifier and qualification runner were corrected before this green exact-head run.
 
 This does not authorize production mutation. PR #272 remains open/unmerged; the issuer branch is dependent on it. Fresh independently verified production backup, Render role/ownership resolution, reviewed network/TLS topology, recovery-delivery readiness, client/service compatibility, and separate founder approvals remain blocking. No production resources or paid services were changed.
-### 2026-11-12 — current exact-head qualification and migrator role gate
+### 2026-11-12 â€” current exact-head qualification and migrator role gate
 
-Latest exact candidate `465b8e034243c80bf7efe6cc6ea8b27705176760` passed run `43160050121` (`quality`, `web-quality`, Cloudflare Pages). The migration runner now validates the exact `ghm_migrator` → `ghm_schema_owner` SET-only membership and both role attribute sets before applying migrations. Disposable migration, full suite, Connect Business signed provisioning, Actor Gateway qualification, issuer cutover/lifecycle/rollback all passed.
+Latest exact candidate `465b8e034243c80bf7efe6cc6ea8b27705176760` passed run `43160050121` (`quality`, `web-quality`, Cloudflare Pages). The migration runner now validates the exact `ghm_migrator` â†’ `ghm_schema_owner` SET-only membership and both role attribute sets before applying migrations. Disposable migration, full suite, Connect Business signed provisioning, Actor Gateway qualification, issuer cutover/lifecycle/rollback all passed.
 
 Production Render role flags and membership options still require independent inspection against the new gate before any live migration. PR #272 remains open/unmerged; no production changes or paid services.
-### 2026-11-12 — migrator direct privilege qualification
+### 2026-11-12 â€” migrator direct privilege qualification
 
 Latest candidate `5a1b26ab65c69bab654ba3b1c4fc8610123481cd` passed run `43160516327` (`quality`, `web-quality`, Cloudflare Pages). The migration runner now verifies before `SET ROLE` that `ghm_migrator` has database CONNECT only, no database CREATE, no GHM schema USAGE/CREATE, and no direct GHM table/view/sequence privileges, in addition to the exact single non-inheritable SET membership to the NOLOGIN schema owner. Full migration chain, test suite, Actor Gateway and issuer cutover/lifecycle/rollback qualifications passed.
 
 Live Render role and ACL inspection remains a production gate. No production changes or paid services.
-## Exact database principal matrix — disposable qualification (2026-11-12)
+## Exact database principal matrix â€” disposable qualification (2026-11-12)
 
 The following principal boundaries are enforced by application startup or the migration runner and exercised by disposable PostgreSQL 18 CI. This is not evidence that production Render currently matches; production inspection remains mandatory.
 
@@ -1154,7 +1154,7 @@ Exact-head disposable CI evidence: run `43161326835` at `2b2014afff8dc605ab427a1
 
 Before production migration/cutover, independently inspect live Render role attributes, memberships, membership options, database privileges, schema privileges, object ACLs and ownership against this matrix. Do not infer live compliance from disposable CI. No production changes or paid services were made.
 
-## 2026-11-12 — manual issuer SQL operator identity guard
+## 2026-11-12 â€” manual issuer SQL operator identity guard
 
 The manual Authentication Issuer cutover and rollback scripts now independently require `session_user=ghm_migrator` and `current_user=ghm_schema_owner` before changing privileges. The previous CI harness used a controlled role for rollback but the cutover step ran as disposable PostgreSQL superuser; the SQL artifacts themselves did not enforce the operator identity. Both scripts now fail closed on an unexpected caller.
 
@@ -1163,7 +1163,7 @@ The migration-contract test covers both scripts. CI invokes the cutover through 
 The prior green run `43161326835` at `2b2014afff8dc605ab427a15256a41f89c70adab` predates this change and must not be used as qualification evidence for it. Latest known branch commit at this documentation update: `7569ea12d8261eff341fe06feae95e3aa7e11dba`; exact-head CI remains required. No production operation was performed.
 
 
-## 2026-11-12 — startup default-function ACL coverage correction
+## 2026-11-12 â€” startup default-function ACL coverage correction
 
 Security review found that the Authentication Issuer and Actor Gateway startup ACL queries checked only global function default ACLs and a hard-coded list of known application-role grantees. They now inspect both global and GHM-schema-specific function defaults and reject EXECUTE grants to every non-owner grantee, including PUBLIC and unexpected roles. Regression source-contract checks cover both verifiers. Exact-head PostgreSQL 18 qualification is still required to validate catalog behavior against actual default-ACL fixtures.
 
@@ -1174,42 +1174,42 @@ The issuer branch is separate from open/unmerged upstream PR #272. A live compar
 Latest source/test correction before this documentation update: `419dd4470268b5811dd9197ba36c9e40b87f4b1b`. Production remains untouched; no paid resource was created.
 
 
-## 2026-11-12 — schema-specific default-ACL adversarial qualification added
+## 2026-11-12 â€” schema-specific default-ACL adversarial qualification added
 
 The issuer cutover qualification now installs a temporary GHM-schema-specific function default EXECUTE grant for the unexpected non-owner role `postgres`, proves both Authentication Issuer and Actor Gateway startup verifiers reject it, revokes the probe grant through the restricted migrator/schema-owner path, and proves both return to a safe baseline. The fixture is confined to the guarded disposable `ghm_disposable_test` database and is covered by static source-contract tests. Exact-head PostgreSQL 18 CI remains unverified and is required before calling this qualified.
 
 Latest qualification-source/test commit before this state update: `c2e345440978716bc221cbf8aa486dd9d8d173a6`. No production changes or paid resources.
 
 
-## 2026-11-12 — SECURITY DEFINER owner and search_path enforcement
+## 2026-11-12 â€” SECURITY DEFINER owner and search_path enforcement
 
 Added manual-free migration `20261112090000_pin_security_definer_search_path.sql`. It fails closed if any GHM SECURITY DEFINER function is not owned by `ghm_schema_owner`, then pins every GHM SECURITY DEFINER function to `pg_catalog, ghm, pg_temp` so caller temporary objects cannot shadow trusted objects. Both issuer and Actor Gateway startup ACL verifiers now fail closed on any SECURITY DEFINER function with unexpected ownership or search_path; unit/source-contract tests and disposable qualification assertions were added.
 
 This is source-level hardening awaiting exact-head PostgreSQL 18 CI. The inspected commit status endpoint returned no status checks; do not claim qualification passed. Production remains untouched.
 
 
-## 2026-11-12 — SECURITY DEFINER metadata exact-head qualification passed
+## 2026-11-12 â€” SECURITY DEFINER metadata exact-head qualification passed
 
 Exact HEAD `b0711ccebc4adb82fc24256a40a812d0335f8702` passed CI run `43178029417` (`quality` and `web-quality`). PostgreSQL 18.6 applied the full migration chain, including the SECURITY DEFINER owner/search_path migration; issuer and Actor Gateway principal qualification, full test suite, migration policy, runtime boundary, guarded disposable issuer cutover, issuer lifecycle/runtime-denial and database-only rollback all passed. The issuer cutover dollar-quote guard and revised temporary-safe path expectations are included.
 
 This is disposable qualification only. No production changes or paid resources. Upstream PR #272 remains open/unmerged; issuer branch remains dependent and is not independently mergeable.
 
 
-## 2026-11-12 — complete direct function-grantee enforcement passed
+## 2026-11-12 â€” complete direct function-grantee enforcement passed
 
 Issuer and Actor Gateway startup ACL verifiers now reject direct EXECUTE grants to every non-owner principal except their respective dedicated login. Disposable PostgreSQL qualification temporarily grants issuer and gateway functions to `ghm_payment_provider`, proves both verifiers detect the grants, revokes them through the restricted migrator/schema-owner path, and confirms clean baselines.
 
 Exact source HEAD `1db5f78b8a0f0405586fc9ae2675f16732e9374e` passed CI run `43179755317` (`quality` and `web-quality`), including PostgreSQL 18.6 full migrations, principal checks, full suite, runtime boundary, guarded issuer cutover, lifecycle, runtime denials and database-only rollback. Disposable evidence only; production untouched and no paid resources.
 
 
-## 2026-11-12 — PUBLIC execution denied for every GHM SECURITY DEFINER function
+## 2026-11-12 â€” PUBLIC execution denied for every GHM SECURITY DEFINER function
 
 Authentication Issuer and Actor Gateway startup privilege verifiers now independently enumerate PUBLIC EXECUTE grants across every SECURITY DEFINER function in schema `ghm`, not merely the service's callable allow-list. Both reject any result. Tests cover assertion rejection, and disposable PostgreSQL qualification temporarily grants PUBLIC EXECUTE on one function from each service, proves detection, revokes the grants and verifies a clean baseline. This is still awaiting exact-head PostgreSQL 18 CI evidence.
 
 The audit remains scoped to GHM-schema SECURITY DEFINER functions; other schemas/extensions and function-body/dynamic-SQL safety need separate review. Latest code/test commit before this state update: `e4a644825824b61db0692c479a71edbdc23b2ebf`. Production untouched.
 
 
-## 2026-11-12 — pre-cutover runtime grant snapshot and rollback proof passed
+## 2026-11-12 â€” pre-cutover runtime grant snapshot and rollback proof passed
 
 The CI now verifies the exact pre-issuer Resource API runtime auth-function set before applying manual issuer cutover. It requires the documented 16 functions, rejects unexpected direct grants, and explicitly preserves the documented `ghm_migrator` grant on `auth_lookup_business_external_mapping`. The subsequent disposable rollback test verifies those exact runtime grants are restored and issuer grants are removed.
 
@@ -1218,7 +1218,7 @@ Both issuer and Actor Gateway default-ACL verifiers now require the global schem
 Exact HEAD `405a220d408cb3c2f176131173fedb9200f62635` passed CI run `43181545588` (`quality` and `web-quality`), including PostgreSQL 18.6 full migration, all tests, principal checks, pre-cutover snapshot, manual cutover, issuer lifecycle/runtime denials and database rollback. Disposable evidence only; production remains untouched.
 
 
-## 2026-11-12 — SECURITY DEFINER audit scope and CI status
+## 2026-11-12 â€” SECURITY DEFINER audit scope and CI status
 
 The source-body pass found the GHM profile function's dynamic SQL uses fixed identifier fragments and parameter-bound values; the signed profile wrapper rejects supplier classification fields. Founder directory review functions remain disabled and runtime-revoked. Issuer/Actor Gateway role checks reject memberships and elevated attributes.
 
@@ -1229,7 +1229,7 @@ The source-body pass found the GHM profile function's dynamic SQL uses fixed ide
 Full evidence and next steps: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## 2026-11-12 — Whole-database SECURITY DEFINER inventory tooling
+## 2026-11-12 â€” Whole-database SECURITY DEFINER inventory tooling
 
 Added read-only `scripts/audit-security-definer-authority.mjs`, its contract test, and `npm run audit:security-definer-authority`. It is restricted to local `ghm_disposable_test`, and inventories SECURITY DEFINER functions/procedures across all non-system schemas, including owner, definition, search_path/settings, extension membership, direct ACL grantor/grantee/grant-option entries, effective EXECUTE roles, role memberships and function default ACLs. It makes no changes and reports `REVIEW_REQUIRED_NO_AUTOMATIC_APPROVAL`.
 
@@ -1239,14 +1239,14 @@ Added read-only `scripts/audit-security-definer-authority.mjs`, its contract tes
 Inventory runner refinement: full catalog JSON is saved to `tmp/security-definer-authority-audit.json` by default; terminal output is a compact summary. It reads `GHM_SECURITY_DEFINER_AUDIT_DATABASE_URL` or local `GHM_MIGRATOR_DATABASE_URL`, but rejects anything other than localhost `ghm_disposable_test`. Not yet executed; no findings claimed.
 
 
-## 2026-11-12 — Whole-database security inventory integrated into PostgreSQL 18 CI
+## 2026-11-12 â€” Whole-database security inventory integrated into PostgreSQL 18 CI
 
 The read-only SECURITY DEFINER inventory now also reports role attributes, all non-system schema owners/ACL/effective privileges, current database owner/ACL/effective privileges, trusted/untrusted languages, extensions, membership options and function default ACLs. CI runs the inventory after migrations on PostgreSQL 18 and uploads `security-definer-authority-inventory` for 14 days. It uses the disposable CI database only and makes no database changes. Preliminary findings remain manual-review items, not automatic failures or approvals.
 
 Latest observed pre-documentation CI commit: `c9a599a19e3590de4f29ef243e7138b85e0da881`, run `43220323598` queued; earlier per-commit runs were still in progress. No exact-head pass or inventory result has yet been verified. Inspect the latest Actions run and artifact, then build the exact function/role permission matrix. Production untouched; no merge or cutover. Full detail: `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`.
 
 
-## 2026-11-12 — Corrected cross-service PUBLIC-definer probe expectation
+## 2026-11-12 â€” Corrected cross-service PUBLIC-definer probe expectation
 
 An early Actions run failed at `scripts/qualify-auth-issuer-cutover.mjs:186`: its probe explicitly grants PUBLIC EXECUTE to both `auth_create_account` and `gateway_provision_connect_business`, but the old expected array listed only the issuer function. The issuer verifier correctly returned both functions because the new scan is intentionally global across all GHM SECURITY DEFINER functions. Updated both issuer and Actor Gateway expectations to require both signatures, then verify both arrays clear after cleanup. This is a qualification-test expectation correction; do not weaken the global verifier. Earlier failures predate the correction and do not qualify the current head.
 
@@ -1256,14 +1256,14 @@ The prior failed workflow also predated the inventory step in CI, so it says not
 The inventory also flags every non-owner role with effective EXECUTE on each SECURITY DEFINER function, separately from direct ACL grants, so inherited membership paths are explicit review findings.
 
 
-## 2026-11-12 — First PostgreSQL 18 SECURITY DEFINER inventory reviewed
+## 2026-11-12 â€” First PostgreSQL 18 SECURITY DEFINER inventory reviewed
 
 Exact-head CI run `43220670560` passed both jobs on `d0bf47c13114dcfe477ed45dd28173e6d4a552bd`. The inventory artifact was retrieved. It describes the disposable PostgreSQL 18.6 post-migration/pre-manual-issuer-cutover state: 97 SECURITY DEFINER routines, all in `ghm`, all owned by `ghm_schema_owner`, all pinned to `pg_catalog, ghm, pg_temp`, all in trusted SQL/PLpgSQL; no PUBLIC EXECUTE; only application-role membership is migrator SET-only membership to schema owner. The first 97 findings were inflated because superuser `postgres` was counted as an ordinary effective grantee. Inventory code now distinguishes and excludes superusers from ordinary non-owner EXECUTE findings while reporting them separately; corrected artifact is pending.
 
 Direct ACL principals in the baseline: Actor Gateway 25 functions, Resource API runtime 43, payment provider 2, migrator 1. These remain to be justified signature-by-signature; migrator's one grant is the explicit read-only business external mapping lookup. Dynamic SQL exists in `ghm.update_business_profile`; it uses fixed SQL fragments and parameterized values, while its signed gateway wrapper rejects supplier-classification fields. Full review and next gates are in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`. No production changes, merge or cutover.
 
 
-## 2026-11-12 — Open finding: storage SECURITY DEFINER operations trust supplied identifiers
+## 2026-11-12 â€” Open finding: storage SECURITY DEFINER operations trust supplied identifiers
 
 Caller-ID review confirmed the legacy saved-favourite functions accept caller-supplied account IDs; their signed Actor Gateway replacement and manual cutover exist and are qualified on disposable PostgreSQL, but production cutover remains pending. Preserve Saved Business as user favourites/bookmarks.
 
@@ -1293,7 +1293,7 @@ All 24 signed Actor Gateway wrappers independently compare signed request contex
 Latest exact-head validation: branch HEAD `36fd0f63ec094a0603c3d3c272e04a456b2078a5` passed both CI jobs in run `43222978930` (55/55 quality steps). Its own inventory artifact (SHA-256 `504617d724670704e673ed22f4841069d02a19aceeca2674e9b6de9cdb73e64d`, captured 13:00:08 UTC) confirms 97 routines, 70 direct-grant findings, zero PUBLIC EXECUTE, and direct grants runtime 43 / gateway 25 / payment provider 2 / migrator 1. All routines are ghm-schema-owned, pinned and trusted. This supersedes the prior pending exact-head note.
 
 
-### 12 November 2026 continuation — latest grant-authority checkpoint
+### 12 November 2026 continuation â€” latest grant-authority checkpoint
 
 The detailed current grant review and Campaign/directory-review remediation are maintained in [HANDOVER_2026-11-12_DATABASE_GRANT_AUTHORITY_REVIEW.md](./HANDOVER_2026-11-12_DATABASE_GRANT_AUTHORITY_REVIEW.md). Use that handover for the current branch and evidence; older grant counts and open-finding statements in this historical current-state document are retained for audit history and are superseded where the newer handover says so.
 
@@ -1308,18 +1308,18 @@ Do not use the older 36fd0f63 checkpoint as the current branch HEAD. The linked 
 
 ---
 
-## 2026-11-12 — Render support resolution and current database connection inventory
+## 2026-11-12 â€” Render support resolution and current database connection inventory
 
 Render support representative Amanda explicitly confirmed that normal application execution should use SQL-created login role(s) outside the Dashboard-managed credential list, while Dashboard-managed default credentials remain for controlled administration. The original `ghm_actor_gateway` role-creation/membership issue and complete support exchange are recorded in `docs/security/RENDER_ACTOR_GATEWAY_ROLE_SEPARATION_HANDOVER_2026-11-12.md` on the documentation handover branch and summarized in `docs/HANDOVER_2026-11-12_DATABASE_GRANT_AUTHORITY_REVIEW.md` on this construction branch.
 
 The active security construction branch is `construction/auth-issuer-isolation-20261112`; it contains the isolated Auth Issuer, Actor Gateway, Resource API runtime, migrator and storage metadata work. PR #272 remains a separate older integration branch and is not the current working source. Do not merge or conflate them.
 
 Source-level database connection inventory:
-- Resource API: `GHM_RUNTIME_DATABASE_URL` → `ghm_runtime` (production); `DATABASE_URL` is non-production fallback only.
-- Auth Issuer: `GHM_AUTH_ISSUER_DATABASE_URL` → `ghm_auth_issuer`.
-- Actor Gateway: `GHM_ACTOR_GATEWAY_DATABASE_URL` → `ghm_actor_gateway`.
-- Migration runner: `GHM_MIGRATOR_DATABASE_URL` → `ghm_migrator`, then explicit `SET ROLE ghm_schema_owner`.
-- PayFast callback: `PAYFAST_CALLBACK_DATABASE_URL` → `ghm_payment_provider`; PayFast remains paused and this is inventory-only.
+- Resource API: `GHM_RUNTIME_DATABASE_URL` â†’ `ghm_runtime` (production); `DATABASE_URL` is non-production fallback only.
+- Auth Issuer: `GHM_AUTH_ISSUER_DATABASE_URL` â†’ `ghm_auth_issuer`.
+- Actor Gateway: `GHM_ACTOR_GATEWAY_DATABASE_URL` â†’ `ghm_actor_gateway`.
+- Migration runner: `GHM_MIGRATOR_DATABASE_URL` â†’ `ghm_migrator`, then explicit `SET ROLE ghm_schema_owner`.
+- PayFast callback: `PAYFAST_CALLBACK_DATABASE_URL` â†’ `ghm_payment_provider`; PayFast remains paused and this is inventory-only.
 - Resource API feature repositories and storage share the Resource API runtime pool; storage provider credentials are object-storage credentials, not separate PostgreSQL identities.
 
 The active Resource API server composes `createApp({ authRoutesEnabled: false })`; the isolated Auth Issuer has its own server, pool and authentication persistence. This is implementation source evidence only, not proof of Render deployment, environment configuration or client routing cutover. Cross-product route compatibility, recovery delivery, live ACL reconciliation and deployment topology remain gates.
@@ -1332,7 +1332,7 @@ A stale read-only legacy-role qualification harness was corrected to align with 
 
 Use the existing SQL-created `ghm_runtime` LOGIN directly for Resource API connections unless the architecture and startup verifier are deliberately changed. The current production config requires `GHM_RUNTIME_DATABASE_URL`, and Resource API startup requires `session_user=current_user=ghm_runtime` with no role memberships. Amanda's illustrative `ghm_app_user IN ROLE ghm_runtime` example would not pass that existing contract; do not copy it verbatim or weaken the verifier implicitly. Provision/rotate the existing `ghm_runtime` credential only through a separately qualified and approved process. No production credential or role change has occurred.
 
-### 2026-11-12 — Render live role graph and trusted administrator membership contract
+### 2026-11-12 â€” Render live role graph and trusted administrator membership contract
 
 Fresh read-only production catalog queries reconfirmed `session_user=ghm_app_user`, `current_user=ghm_db_user`, the `role=ghm_db_user` setting on `ghm_app_user`, and the administrator's ADMIN OPTION memberships. `ghm_runtime` and `ghm_actor_gateway` are SQL-created restricted logins. The administrator is a member of both; `ghm_runtime` cannot SET ROLE `ghm_actor_gateway`, while `ghm_db_user` can SET ROLE `ghm_runtime`. `ghm_auth_issuer` is not yet present in the production role catalog.
 
@@ -1344,7 +1344,7 @@ The Resource API runtime function EXECUTE verifier now recognises 41/38/27/24 fu
 
 Exact-head CI after these changes remains pending; see `docs/HANDOVER_2026-11-12_DATABASE_GRANT_AUTHORITY_REVIEW.md` for the detailed live catalog evidence, prior CI failures, exact corrections and latest CI checkpoint. Production remains unchanged: no role/grant/credential/env/deployment/service/data changes, no fresh verified backup, and no issuer/gateway service cutover. Retain Dashboard admin for controlled administration and use existing SQL-created `ghm_runtime` directly for the Resource API only after all remaining gates pass.
 
-## 2026-11-12 23:30 UTC — issuer qualification continuation
+## 2026-11-12 23:30 UTC â€” issuer qualification continuation
 
 Latest construction branch checkpoint and exact-head CI correction are recorded in `docs/HANDOVER_2026-11-11_FULL_MIGRATION_SECURITY_AUDIT.md`. Branch HEAD before the correction was `c7b59ee93d954aa51311b79143ed961a7250302d`; a malformed Actor Gateway startup ACL source-contract test caused TypeScript build failure in run `43325617355`. Corrected in `95f0feb3f2419c3a1daac500f81e3e815bc85b82`; exact-head run `43328569213` was queued/in progress at the time of this note. Do not claim exact-head qualification until both required jobs pass.
 
@@ -1353,43 +1353,43 @@ PR #272 live state is OPEN/DRAFT/UNMERGED and currently mergeable, based on main
 Connect issuer-origin branch exists at `e016f4e8fa241b65ec7f89330e88c18fd7f2d482`; QuoteFlow issuer-origin branch exists at `d2c9b48dc58e48e11e597c57204900c08c9d63fc`. Their previous branch CI is not evidence of integration atop current product migration PRs. See full handover for the required dependency-aware integration sequence. No production mutation, deployment, merge, secret change or paid resource change occurred.
 
 
-## 2026-11-12 23:26 UTC — startup ACL contract syntax correction
+## 2026-11-12 23:26 UTC â€” startup ACL contract syntax correction
 
-Exact-head run `43328641760` failed in TypeScript build because the Actor Gateway startup ACL contract test had over-escaped regular-expression literals (TS1005 at lines 29–31 and 78). Web quality and Cloudflare preview passed; all database migration/inventory/qualification steps were skipped. Corrected the regex literals without weakening assertions in commit `acae5ea856fd8c695912d1990e4c8a27b0430c25`. New exact-head CI is pending. Full evidence is in the security handover. No production changes or merges.
+Exact-head run `43328641760` failed in TypeScript build because the Actor Gateway startup ACL contract test had over-escaped regular-expression literals (TS1005 at lines 29â€“31 and 78). Web quality and Cloudflare preview passed; all database migration/inventory/qualification steps were skipped. Corrected the regex literals without weakening assertions in commit `acae5ea856fd8c695912d1990e4c8a27b0430c25`. New exact-head CI is pending. Full evidence is in the security handover. No production changes or merges.
 
 
-## 2026-11-12 23:29 UTC — Authentication Issuer qualification milestone
+## 2026-11-12 23:29 UTC â€” Authentication Issuer qualification milestone
 
 Construction branch exact-head run `43328832429` passed `quality` and `web-quality` on `70671a19ae2f8f5d5f82121ed7d9d67f05b63e4b`, including PostgreSQL 18.7 disposable migrations, SECURITY DEFINER inventory, principal qualifications, guarded disposable issuer cutover, issuer lifecycle/runtime denial checks and full test suite. CI inventory artifact contained 103 SECURITY DEFINER routines and 75 preliminary non-owner EXECUTE findings (43 runtime, 30 Actor Gateway, 2 payment provider), with no PUBLIC execution, unsafe search_path, owner or language findings. These are inventory findings requiring exact signature-to-role reconciliation, not 75 automatically confirmed vulnerabilities. Artifact is pre-cutover only.
 
 Updated CI workflow in commit `89fb0461ddac3763d721d0bf8cb04c34457ff355` to capture a second whole-database inventory after the disposable issuer cutover; new run `43329351747` is pending at this note. See full security handover for evidence, interpretation and next comparison. No production mutation, deployment, secret change or merge.
 
 
-## 2026-11-12 23:30 UTC — product PR dependency refresh
+## 2026-11-12 23:30 UTC â€” product PR dependency refresh
 
 Current Connect PR #68 head is `2eadf761400bb5a644b5907e670aacb68526c81f` (draft core GHM workflow migration); PR #69 is handover documentation and PR #33 is the disabled PayFast bridge. Current QuoteFlow PR #25 head is `065225304f3a19c97050aa237ebbfe578f649a43` (draft GHM-native identity cutover); PRs #20, #21 and #23 are separate identity adapter/storage migration dependencies. The prior issuer-origin branches are not integrated proof against these product PR heads. Full dependency note added to security handover. No branch rewrites or merges.
 
 
-## 2026-11-13 — five-principal security review checkpoint
+## 2026-11-13 â€” five-principal security review checkpoint
 
 Source-level reconciliation documented in the full security handover. Resource API runtime has 43 pre-cutover SECURITY DEFINER signatures and exact 512 reviewed manual-cutover combinations; issuer has an exact 10-function allow-list and permits only two runtime external-identity lookup functions; Actor Gateway has an exact 33-function signed-wrapper allow-list; migrator is limited to its controlled schema-owner SET path; payment provider qualification proves PayFast-only settlement and no direct table privileges. Payment callback startup currently checks identity but not the complete function ACL; this is a pre-reactivation hardening gate while PayFast remains paused, and no PayFast code was changed.
 
 Run `43329488561` on `0e986e448028a1a78e733b33b893b49721b2a8f4`: web-quality passed; quality is still in progress after the disposable manual issuer cutover, with issuer lifecycle and post-cutover whole-database inventory pending. No post-cutover report/artifact has yet been retrieved. No production change, merge, deployment, secret or routing change.
 
 
-## 2026-11-13 — post-cutover inventory ordering defect corrected
+## 2026-11-13 â€” post-cutover inventory ordering defect corrected
 
 Run `43329488561` passed both CI jobs, but inspection of its artifact found that the purported post-cutover inventory was captured after the qualification script had exercised rollback and left disposable PostgreSQL rolled back. Its 27 runtime direct grants (including 16 auth functions) and zero issuer grants therefore did not prove post-cutover state. Do not use the old comparison as cutover evidence.
 
 Updated the qualification script to reapply the guarded issuer cutover after rollback checks and fixture cleanup, verify the exact runtime and issuer allow-lists, and leave disposable PostgreSQL in cutover state for the subsequent inventory step. Added a source-contract regression test and corrected the final issuer allow-list SQL escape. Exact-head run `43330073708` on `6778b015b388f782c2d1bf9e77cbb03a65254fbe` is queued/in progress. Full evidence in security handover. No production changes or merges.
 
 
-## 2026-11-13 — qualification syntax failure corrected
+## 2026-11-13 â€” qualification syntax failure corrected
 
 Run `43330073708` failed at `node --check scripts/qualify-auth-issuer-cutover.mjs` because literal backslash-n characters had been inserted into the JSON summary object. The failure occurred before disposable migration/cutover/inventory steps; no production impact. Corrected with commit `2fe38cb56ca560cb57d145d8bcc37a574ac15a7a`; exact-head run `43330297297` is queued for quality and web-quality. See full security handover. No production changes, merge or deployment.
 
 
-## 2026-11-13 — issuer lifecycle qualification SQL escape corrected
+## 2026-11-13 â€” issuer lifecycle qualification SQL escape corrected
 
 Exact-head run [43330297297](https://github.com/zaidhqdev-sys/GHM/actions/runs/43330297297) passed both source syntax checks, migration/build, preceding disposable database qualifications and web-quality, but failed at step 58, `Qualify isolated auth issuer lifecycle and runtime denials on disposable PostgreSQL`. The failure was not an ACL assertion: PostgreSQL rejected the final issuer allow-list query with SQLSTATE 22025 (`invalid escape string`) because the query used `LIKE 'auth\\_%' ESCAPE '\\\\'`; PostgreSQL's standard-conforming string handling treated the ESCAPE literal as two characters. The same query's intended purpose is simply to select function names with the literal `auth_` prefix.
 
@@ -1407,7 +1407,7 @@ No production database, role, grant, credential, secret, Render environment, dep
 4. Continue the five-principal and cross-product dependency review only after this disposable qualification is green.
 
 
-## 2026-11-13 — baseline SECURITY DEFINER artifact inspected
+## 2026-11-13 â€” baseline SECURITY DEFINER artifact inspected
 
 Retrieved the only artifact attached to failed run [43330297297](https://github.com/zaidhqdev-sys/GHM/actions/runs/43330297297): `security-definer-authority-inventory` (artifact ID `13994833038`, ZIP SHA-256 `7738ddd13fdfcb6a796164cdf707cd84aace174713004051e6c901477a591aa7`). The contained JSON SHA-256 is `00ff3198ee9e885d66ee4736c10a741c87f455866e48b947ecdda015ddcde9ce`. It was captured at `2026-11-12T23:37:17.658Z`, before the failed lifecycle step, from the explicitly disposable `ghm_disposable_test` database as `session_user=current_user=ghm_migrator`, PostgreSQL 18.7. It is a baseline/pre-cutover artifact, not a post-cutover inventory and not production evidence. The artifact decision is `REVIEW_REQUIRED_NO_AUTOMATIC_APPROVAL`; mutation is false.
 
@@ -1424,7 +1424,7 @@ Baseline catalog observations (103 SECURITY DEFINER functions):
 The qualification script's allow-list currently names ten issuer functions. The manual cutover file is explicitly non-migration and documents that it must not be applied until issuer routes, service, private ingress, client configuration, credentials and rollback gates are ready. This remains disposable qualification only; production remains untouched. No merge/deploy/production role or grant changes were made. PayFast and legal publication remain paused.
 
 
-## 2026-11-23 — standing GHM objectives and mandatory operating rules
+## 2026-11-23 â€” standing GHM objectives and mandatory operating rules
 
 The governing product direction is now documented in `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` on main (commit `03d7b6ccf35771c13ed4c0f024bb46fa6a7c793c`).
 
@@ -1439,7 +1439,7 @@ Mandatory workflow for every GHM task:
 
 This is the governing direction, not a substitute for detailed handovers. No production operation is authorized by this documentation.
 
-## 2026-11-24 — QuoteFlow local-first boundary applied to GHM PR #306
+## 2026-11-24 â€” QuoteFlow local-first boundary applied to GHM PR #306
 
 - Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` and reconciled the GHM work against QuoteFlow's owner-confirmed architecture in QuoteFlow `docs/architecture/QUOTEFLOW_GHM_NATIVE_REBUILD.md`.
 - QuoteFlow operational records (Customers, Items, Quotes, Invoices, line items, business preferences and reminder state) remain local-first. GHM is used for authentication/session lifecycle, canonical account identity, Business membership/role/selected Business context, onboarding, legal acceptance and authoritative entitlements when supported.
@@ -1448,7 +1448,7 @@ This is the governing direction, not a substitute for detailed handovers. No pro
 - No production database, schema, migration, operational record, local storage, deployment, payment, secret, Render/Vercel setting, paid infrastructure or schedule was changed.
 - Next product work: verify the GHM identity/session and Business membership path for QuoteFlow on the existing PR #25 branch. Do not add operational Customer/Item/Quote/Invoice persistence to GHM.
 
-## 2026-11-24 — Project/Opportunity Connect cutover scope reconciliation
+## 2026-11-24 â€” Project/Opportunity Connect cutover scope reconciliation
 
 - Connect PR #70 (`feat/ghm-project-opportunity-cutover`, head `1ece6f54b1445f87b6dc1fd5fe624a2e46c7b5d1`) is the narrow existing Project/Opportunity caller cutover path. Exact-head Connect quality run `45290272778` passed.
 - Connect PR #68 (`feat/ghm-opportunity-runtime-migration-20261110`, head `60f612ed50ba8af78a81824dd2fd9a9c4546b017`) is a broad, overlapping migration batch covering many additional workflows; exact-head Connect quality run `45277620881` passed, but it is not interchangeable with PR #70 and must not be merged alongside overlapping callers without reconciliation.
@@ -1457,7 +1457,7 @@ This is the governing direction, not a substitute for detailed handovers. No pro
 - Do not expand this into new Project APIs, data models, migrations or infrastructure. The product objective is to route the existing Connect workflow through the already implemented GHM API, preserving UI behavior and existing authorization.
 - No production database, migration, deployment, runtime config, customer data, payment action, or paid infrastructure changed in this reconciliation.
 
-### Cleanup — assistant-created Project authorization detour removed (2026-11-24)
+### Cleanup â€” assistant-created Project authorization detour removed (2026-11-24)
 
 - PR #307 was created by the assistant during the previous continuation without a demonstrated requirement from the Connect migration contract. The route-role change was unnecessary scope expansion.
 - Restored `src/http/app.ts` and `src/http/app.test.ts` on its branch byte-for-byte to current GHM main (verified identical at blobs `28e159f0d687d8e7133cacba5583d941ea06b689` and `4289384d68a7ee2b4bbd8df93227121fbbbed385`). No Project authorization behavior remains changed by that branch.
@@ -1467,7 +1467,7 @@ This is the governing direction, not a substitute for detailed handovers. No pro
 
 
 
-## 2026-11-25 — controlling product backend-transition baseline
+## 2026-11-25 â€” controlling product backend-transition baseline
 
 The owner has confirmed the engineering objective: transition the already-built Zaid Connect and QuoteFlow products from their previous backend to GHM while preserving existing product functionality and user experience. This is backend replacement, not product reconstruction, redesign, scope reduction, or a new approval/qualification programme. Payment activation remains outside this work and PayFast remains paused. Do not make legal/counsel work, paid entitlements, checkout, AI, or unrelated GHM subsystems prerequisites to migrating workflows that do not depend on them.
 
@@ -1490,7 +1490,7 @@ This section supersedes historical September/October construction handovers wher
 No application source, production database, role/ACL, credential, secret, runtime configuration, deployment, product routing, customer data, or payment state changed during this documentation reconciliation.
 
 
-## 2026-11-25 — Authentication Issuer deployment feasibility confirmed
+## 2026-11-25 â€” Authentication Issuer deployment feasibility confirmed
 
 The isolated Authentication Issuer implementation is present on GHM main following merged PR #276. This does not mean a production issuer service is deployed.
 
@@ -1505,27 +1505,27 @@ Evidence checked on 2026-11-25:
 Therefore the QuoteFlow GHM-native identity source transition can be prepared and tested at contract level, but live registration/login/refresh/logout cannot be declared operational until a zero-additional-cost hosting path meets ADR-001 and preserves the Argon2id profile. This dependency does not stop independent Connect source migration work. No new Render service, Worker, database, credential, secret, environment, production role/grant, deployment or payment state was changed during this inspection.
 
 
-## 2026-12-01 — GHM mainline merge checkpoint
+## 2026-12-01 â€” GHM mainline merge checkpoint
 
 The following source integrations are now merged to `main` and have exact-head CI evidence:
 
-- **PR #303** — manual Business Capability column-level INSERT/sequence privilege cutover source and disposable-PostgreSQL qualification. Merge commit `8d993117ca2680ab95165f978c3125262ddcf552`; exact-head run `45242302305` passed `quality` and `web-quality`. The production manual cutover was not executed.
-- **PR #308** — public Directory supplier/contractor filter compatibility, protected featured ordering projection, and Business engagement analytics API. Merge commit `b387f5eb3480ba816cdf5ed5d4d0f8c2b1537dfe`; exact-head run `452` evidence and the dedicated analytics PostgreSQL qualification are recorded in `docs/06_Implementation/HANDOVER_2026-11-25_PUBLIC_DIRECTORY_FILTER_COMPATIBILITY.md`. Backend merge does not complete the Connect anonymous engagement caller fix.
-- **PR #305** — fail-closed production migration batch selector/planner, exact contiguous-prefix/checksum guard, and read-only planner. Merge commit `bdbc6af93197c26f6a34549177025c4806f51745`; exact merged source head `98722838d8211a266f944dc4d7133aedc86cf3e1`; exact-head runs `#5815` and `#5816` both passed `quality` and `web-quality`.
+- **PR #303** â€” manual Business Capability column-level INSERT/sequence privilege cutover source and disposable-PostgreSQL qualification. Merge commit `8d993117ca2680ab95165f978c3125262ddcf552`; exact-head run `45242302305` passed `quality` and `web-quality`. The production manual cutover was not executed.
+- **PR #308** â€” public Directory supplier/contractor filter compatibility, protected featured ordering projection, and Business engagement analytics API. Merge commit `b387f5eb3480ba816cdf5ed5d4d0f8c2b1537dfe`; exact-head run `452` evidence and the dedicated analytics PostgreSQL qualification are recorded in `docs/06_Implementation/HANDOVER_2026-11-25_PUBLIC_DIRECTORY_FILTER_COMPATIBILITY.md`. Backend merge does not complete the Connect anonymous engagement caller fix.
+- **PR #305** â€” fail-closed production migration batch selector/planner, exact contiguous-prefix/checksum guard, and read-only planner. Merge commit `bdbc6af93197c26f6a34549177025c4806f51745`; exact merged source head `98722838d8211a266f944dc4d7133aedc86cf3e1`; exact-head runs `#5815` and `#5816` both passed `quality` and `web-quality`.
 
 After PR #305 merged, `config/production-migration-batches.json` was re-read from `main` and remains exactly `[]`. No production migration or manual cutover was executed. No production database, role/ACL, credential, secret, Render service/configuration, deployment, restart, payment action or paid resource was changed by these merges.
 
 **Product-first next work:** continue the already-existing Connect Project/Opportunity caller cutover and the anonymous engagement caller correction against the now-merged GHM APIs. Keep QuoteFlow's Customers, catalogue/items, quotes, invoices, quote lines, preferences and reminder state local-first; do not revive PR #306's cloud operational-data model. QuoteFlow's GHM identity/session path still requires a compliant, separately deployed Authentication Issuer origin; Actor Gateway is not a substitute. Do not create paid infrastructure or weaken Argon2id/ADR-001 isolation. Preserve the existing local worktrees and use the active product PRs/handovers rather than opening overlapping work.
 
 
-## 2026-12-01 — Product source merges and Render deployment reconciliation
+## 2026-12-01 â€” Product source merges and Render deployment reconciliation
 
 **Merged and exact-head qualified source:**
-- GHM #303 — manual Business Capability column-level INSERT/sequence privilege cutover source. Merge `8d993117ca2680ab95165f978c3125262ddcf552`; exact-head Actions passed. The manual production cutover has not been executed.
-- GHM #308 — public Directory supplier/contractor filter compatibility, protected featured ordering projection and Business engagement analytics API. Merge `b387f5eb3480ba816cdf5ed5d4d0f8c2b1537dfe`; exact-head CI and dedicated disposable PostgreSQL analytics qualification passed.
-- GHM #305 — guarded contiguous production migration batch planner/selector. Merge `bdbc6af93197c26f6a34549177025c4806f51745`; exact-head `quality` and `web-quality` passed twice after the mainline/test reconciliation. The production manifest remains exactly `[]`.
-- QuoteFlow #25 — GHM identity/Business-control source merged as `79acd9e5b26bf6afd09b5551178705030daeca81`; exact-head typecheck/tests and Android preview build passed. Operational QuoteFlow data remains local-first. No production APK has been locally built, installed, or manually uploaded.
-- Connect #70 — supported Project/Opportunity/Project Quote caller cutover merged as `0a10cc4faf9a200bd53a9c35bad620a7ea920c12`; exact-head Connect quality and Vercel preview checks passed. Project deletion remains fail-closed.
+- GHM #303 â€” manual Business Capability column-level INSERT/sequence privilege cutover source. Merge `8d993117ca2680ab95165f978c3125262ddcf552`; exact-head Actions passed. The manual production cutover has not been executed.
+- GHM #308 â€” public Directory supplier/contractor filter compatibility, protected featured ordering projection and Business engagement analytics API. Merge `b387f5eb3480ba816cdf5ed5d4d0f8c2b1537dfe`; exact-head CI and dedicated disposable PostgreSQL analytics qualification passed.
+- GHM #305 â€” guarded contiguous production migration batch planner/selector. Merge `bdbc6af93197c26f6a34549177025c4806f51745`; exact-head `quality` and `web-quality` passed twice after the mainline/test reconciliation. The production manifest remains exactly `[]`.
+- QuoteFlow #25 â€” GHM identity/Business-control source merged as `79acd9e5b26bf6afd09b5551178705030daeca81`; exact-head typecheck/tests and Android preview build passed. Operational QuoteFlow data remains local-first. No production APK has been locally built, installed, or manually uploaded.
+- Connect #70 â€” supported Project/Opportunity/Project Quote caller cutover merged as `0a10cc4faf9a200bd53a9c35bad620a7ea920c12`; exact-head Connect quality and Vercel preview checks passed. Project deletion remains fail-closed.
 
 **Connect follow-on:** the broader existing Connect PR #68 remains open/draft and is not to be merged wholesale. Its current exact head `61ec51cebbb2f1c21a35ba899e327afff428c780` has successful Connect quality run #380, including the anonymous engagement transport regression tests. The branch is 32 commits behind current main and overlaps the now-merged #70 Project/Opportunity work. Reconcile unique callers only; preserve its existing branch and do not duplicate #70.
 
@@ -1559,7 +1559,7 @@ The existing `ghm-auth-issuer` Render Free service's build issue was corrected w
 The process then failed closed at startup because `GHM_RUNTIME_DATABASE_URL` is missing. The deploy ended `update_failed`; `/readyz` has not passed. No DB URL, secret, signing key, issuer role, ACL, migration or TLS configuration was changed. The service must use the dedicated `ghm_auth_issuer` login and approved network/TLS topology, not Resource API `ghm_runtime` credentials. The build-only environment setting remains, and auto-deploy remains off.
 
 
-## 2026-12-01 — Superseded PR cleanup and Auth Issuer isolation fix in progress
+## 2026-12-01 â€” Superseded PR cleanup and Auth Issuer isolation fix in progress
 
 - GHM PR #244 (older separate Analytics/Engagement router/schema) is closed as superseded by merged PR #308's consolidated `business-analytics-router`, current event migration and disposable PostgreSQL qualification. Its branch is preserved.
 - GHM PR #306 (cloud Customer/Quote operational-data model) is closed under the explicit QuoteFlow local-first boundary. Customer/catalogue/quote/invoice/quote-line/Business preference/reminder state stays on-device; GHM remains identity and Business-control plane. Its branch is preserved.
@@ -1608,7 +1608,7 @@ The current mainline's guarded manual cutover is `database/cutovers/202611120100
 The two missing issuer function signatures map to migrations `20261112020000_add_token_bound_password_recovery_reset.sql` and `20261112030000_add_conditional_password_rehash.sql`. Their existence in mainline does not prove they are applied in production. A read-only attempt to inspect `ghm.ghm_schema_migrations` through Render's read-only query connection was denied (`permission denied for table ghm_schema_migrations`); therefore the live ledger state for those versions remains unverified in this session. Do not bypass this with the application login or run the manual cutover. Use the established `ghm_migrator` forensic audit path and exact approved pre-cutover qualification when continuing.
 
 
-### Production pending-migration allowlist reconciliation — 2026-12-01
+### Production pending-migration allowlist reconciliation â€” 2026-12-01
 
 The read-only production forensic reconciliation against `ghm_db` (session/current principal `ghm_migrator`, with the guarded temporary `ghm_schema_owner` role) returned `INVESTIGATE` solely because two merged PR #308 migrations were absent from `config/pending-migrations.production.json` while both were absent from the live migration ledger:
 - `20261125010000_add_protected_business_featured_directory_order.sql`
@@ -1619,7 +1619,7 @@ The comparison showed 52 expected pending entries and 54 actual missing entries;
 The production pending allowlist has now been reconciled to include those two exact migration version/name pairs (54 entries total) in commit `6c4d6b91dde7d3b00f63202e21f84954591289f6`. This is an allowlist/documentation change only. The production batch manifest remains exactly `[]`. No production migration, database object, ACL, service configuration, deployment, or product rollout was changed. **Required next check:** rerun `node scripts/forensic-migration-reconciliation.mjs --allow-pending` from the established `C:\\GHM-migration-audit` worktree after syncing this updated allowlist, and record the resulting verdict. Do not treat the earlier `INVESTIGATE` result as a pass, and do not apply either migration as part of this reconciliation.
 
 
-### Production forensic migration reconciliation — final verification 2026-12-01
+### Production forensic migration reconciliation â€” final verification 2026-12-01
 
 After reconciling the two PR #308 migrations into `config/pending-migrations.production.json`, the forensic audit was rerun from `C:\\GHM-migration-audit` against production `ghm_db` using `node scripts/forensic-migration-reconciliation.mjs --allow-pending`.
 
@@ -1633,7 +1633,7 @@ Final result: **`PASS_WITH_PENDING`**. The report confirms:
 Interpretation: repository-to-ledger forensic reconciliation is clean with 54 explicitly allowlisted pending migrations. This is not a production migration approval or execution. No migrations were applied; production schema and data were not changed; `config/production-migration-batches.json` remains exactly `[]`. Keep the pending list as an explicit record of unapplied migrations until separately reviewed and approved.
 
 
-## 2026-12-01 — PR #296 pending migration fixture reconciliation
+## 2026-12-01 â€” PR #296 pending migration fixture reconciliation
 
 PR #296's first exact-head CI run `#5821` (source head `05d2362c6029f914acd2cf2375779917131e081e`) had `web-quality` pass and `quality` fail only in two migration-audit checksum tests. The failure was a stale hard-coded `EXPECTED_PRODUCTION_PENDING_MIGRATIONS` fixture: it omitted the PR's own `20261116200000_narrow_business_identity_runtime_insert` entry. The disposable PostgreSQL qualification had already passed, including the new Business Identity column-INSERT allow/deny checks and the rest of the migration chain.
 
@@ -1642,7 +1642,7 @@ The PR branch's pending allowlist was then reconciled to the current mainline li
 The two branch updates are commits `84b1e70a7097853d679f94e907574d84caba87c6` (pending allowlist) and `88e1ff5d9f1b4495ea0f82e4742844e282bee4a3` (test fixture). PR #296 remains draft and unmerged. New exact-head CI run `#5823` (`46593287574`) was automatically triggered against `88e1ff5d9f1b4495ea0f82e4742844e282bee4a3`; at handover update time, both `quality` and `web-quality` were still running. Do not merge or apply the migration until that exact-head CI passes and the PR's mainline divergence is reconciled. No production database, role/ACL, deployment, service configuration, credential, secret, or live data was changed.
 
 
-### PR #296 — second exact-head CI failure and fixture correction (2026-12-01 06:52Z)
+### PR #296 â€” second exact-head CI failure and fixture correction (2026-12-01 06:52Z)
 
 Exact-head CI run `#5823` (`46593287574`) completed with `web-quality=success` and `quality=failure`. The only failed step was `Migration audit policy tests`; both failures were the duplicated test named `production pending allowance is pinned to the reviewed pending migration set` (test locations around lines 304 and 344 in `scripts/migration-audit-checksum.test.mjs`). The actual production pending list had two additional current-main entries not represented in the branch's hard-coded `EXPECTED_PRODUCTION_PENDING_MIGRATIONS` fixture:
 - `20261125010000_add_protected_business_featured_directory_order`
@@ -1651,7 +1651,7 @@ Exact-head CI run `#5823` (`46593287574`) completed with `web-quality=success` a
 Added both exact version/name pairs to the expected fixture. Commit: `50fbe778aea1238e585bdfce2104c55529adf2a7`. Branch pending allowlist remains 55 entries: current main's 54 plus this PR's `20261116200000_narrow_business_identity_runtime_insert`. PR #296 remains draft. The new head has been confirmed as `50fbe778aea1238e585bdfce2104c55529adf2a7`; a CI run for that head was not yet visible at the time of this handover update, so do not claim it has passed or merge. The production pending allowlist on main remains 54 entries until merge, and `config/production-migration-batches.json` remains exactly `[]`. No production DB, ACL, deployment, service setting, credential, secret, or live data was changed.
 
 
-## 2026-12-01 — PR #296 CI pass and mainline reconciliation
+## 2026-12-01 â€” PR #296 CI pass and mainline reconciliation
 
 PR #296's corrected exact-head CI run #5824 passed both `quality` and `web-quality` on commit `50fbe778aea1238e585bdfce2104c55529adf2a7`. The branch was reconciled with current `main` using merge commit `d2d6264126140f5b2f391c9e36658392bd7a0093`, with parents `46058fe29d786169e5e99013e3380810977f3756` (current main) and `50fbe778aea1238e585bdfce2104c55529adf2a7` (PR head). Comparison confirms the branch is 14 commits ahead and 0 behind main; the PR diff remains the seven intended files. The PR branch pending allowlist is 55 exact entries (main's 54 plus its migration), while main's production pending allowlist remains 54 until merge. New exact-head CI run #5825 (`46594386467`) was queued against merge commit `d2d6264126140f5b2f391c9e36658392bd7a0093`; its result is pending. PR #296 remains draft. Production batch manifest remains exactly `[]`; no production migration, ACL/grant, deployment, service configuration, credential, secret, or live data was changed.
 
@@ -1659,7 +1659,7 @@ PR #296's corrected exact-head CI run #5824 passed both `quality` and `web-quali
 PR #296 merge-head CI run #5825 follow-up: `web-quality=success`; `quality=in_progress` as of 2026-12-01 06:55Z, executing the disposable PostgreSQL Business Capability lifecycle/two-session assertion replacement qualification. No failed steps were reported at this check. Keep PR draft and do not merge until the complete `quality` job succeeds.
 
 
-### PR #296 — merge-head CI #5825 passed; latest mainline delta identified (2026-12-01 08:59 +02:00)
+### PR #296 â€” merge-head CI #5825 passed; latest mainline delta identified (2026-12-01 08:59 +02:00)
 
 Exact merge-head Actions run #5825 (46594386467) completed successfully on PR head d2d6264126140f5b2f391c9e36658392bd7a0093: both quality and web-quality passed. The full quality job completed all steps, including disposable PostgreSQL migration application, Business Analytics qualification, Business Identity supplier/column-INSERT allow/deny qualification, the complete test suite, and migration audit policy tests. The web build, tests, dependency audit and toolchain checks also passed.
 
@@ -1667,7 +1667,7 @@ A fresh comparison against current main shows the PR head is 14 commits ahead an
 
 Production remains untouched: main's production pending allowlist remains 54 entries (PR branch has 55 including its migration), config/production-migration-batches.json remains exactly [], and no production migration, ACL/grant, deployment, service configuration, credential, secret, or live data was changed.
 
-### GHM Windows worktree inventory and preservation rules — 2026-12-01
+### GHM Windows worktree inventory and preservation rules â€” 2026-12-01
 
 A dedicated PR #296 reconciliation worktree was created at `C:\GHM-pr296-reconcile` because the existing `C:\GHM-main` and `C:\GHM` worktrees contain unrelated in-progress work. The PR #296 branch was reconciled with `origin/main` using merge commit `887e09bacd2b922f0f8788c1a22b60836a86de51`, with parents `a09b4703f5d51d316420d0d1e34227a6bda7fde8` and `183252d2eaf49a4e9ca7aa49795af525a6f753cf`. The merge completed cleanly. The resulting PR diff is seven files: the production pending allowlist, the Business Identity INSERT migration, the Actor Gateway hosting/credentials handover, `package.json`, the migration checksum test, the PostgreSQL supplier-classification qualification, and the Business Identity migration contract test. The branch was 16 commits ahead and zero behind `origin/main` immediately after the merge. Exact-head CI for this merge commit has not yet been observed; push the branch and verify both required jobs before considering the PR ready.
 
@@ -1692,7 +1692,7 @@ Before any future GHM task, inspect `git worktree list` and the target worktree'
 
 
 
-### Local main checkout synchronization — 2026-12-01
+### Local main checkout synchronization â€” 2026-12-01
 
 The existing checkout at `C:\\GHM-pr296-reconcile` is the clean local-main checkout. The latest read-only inventory at 2026-12-01 07:29:31Z verified:
 - Branch: `main`
@@ -1705,7 +1705,7 @@ This is a Git checkout synchronization only. It did not run migrations, change p
 The 2026-12-01 07:29:31Z inventory refreshed every registered worktree. It confirms `C:\\GHM-main` remains dirty with its unfinished merge and behind its own remote by six commits; `C:\\GHM` and `C:\\GHM-migration-audit` also contain preserved changes. The PR #303 checkout is clean and synchronized with its own remote. No worktree was modified, removed, switched, stashed, reset or cleaned during this inventory. Treat the table above as the current observed snapshot, and refresh it again before any future branch/worktree operation.
 
 
-### PR #303 local branch reconciliation — 2026-12-01
+### PR #303 local branch reconciliation â€” 2026-12-01
 
 After confirming PR #303 was merged into `main` at `8d993117ca2680ab95165f978c3125262ddcf552` and its exact-head CI run `45242302305` passed both `quality` and `web-quality`, the existing Windows worktree `C:\GHM-pr303` was reconciled against its own remote branch, not against `main`.
 
@@ -1716,19 +1716,19 @@ This is a local Git checkout reconciliation only. It did not merge/rebase the br
 The broader Windows worktree inventory above remains a historical snapshot except for the updated `C:\GHM-pr303` row and the separately recorded local-main synchronization. Refresh `git worktree list` and every worktree's branch/status before any further branch or worktree operation. Preserve the in-progress merge and all staged, unstaged, and untracked work in `C:\GHM-main`.
 
 
-## Open GHM PR reconciliation snapshot — 2026-12-01
+## Open GHM PR reconciliation snapshot â€” 2026-12-01
 
 Compared the seven currently open GHM pull requests against current `main` at `551eec95dd21a7f829b3321c548913743870ce54`. This is a source/PR disposition snapshot; no PR was merged, closed, rebased, marked ready, or otherwise mutated by this review.
 
 | PR | Current head | State / CI evidence | Current disposition |
 |---|---|---|---|
-| #304 — five-product early-access readiness audit | `273792177458803b7626497b9b079913344c428f` | Draft; docs-only (two files); no Actions run associated with this head. 18 ahead / 162 behind current main. | Keep draft while its older 24-Nov free owner-led early-access framing is reconciled with the controlling 25-Nov owner correction in its own handover: the actual objective is full existing Connect + QuoteFlow backend replacement, not a reduced pilot/directory-only release or new gates. |
-| #286 — storage metadata runtime ACL cutover model | `a1981c15e56ebbc8f5ddc61de38749f33ccd6d6a` | Draft; exact-head CI run `43851565492` / #5113 passed. Eight changed files; 42 ahead / 312 behind current main. | Selected as the next focused branch reconciliation because it adds the five-function `storageMetadata` manual cutover/rollback and runtime ACL stage. Integration must preserve current main's separate `registrationIdentityWrite` and `registrationIdentityRead` groups, add storage as an eleventh group (2,048 modeled combinations), and retain the exact current 43-function baseline. Do not replace main's newer ACL model with the older PR file. Manual production cutover remains unauthorized. |
-| #285 — bounded incremental production migration execution | `1bde56b93b00408b3bd18093390ec221fd2f72fe` | Draft; CI completed successfully on the current PR head. 19 changed files; 152 ahead / 312 behind. | Keep draft; do not merge wholesale. PR #305 has since merged the current guarded contiguous-batch planner/selector and current pending inventory/manifest boundary. #285 has unique preflight, drift-classifier and qualification files that require individual comparison against current main before reuse. |
-| #264 — gateway registration identity milestone | `b2f7f1d514dd380db1579c907cf06efa9ff48fa1` | Open, non-draft; docs-only (three files); CI successful on its head; 3 ahead / 852 behind. | Historical documentation checkpoint. Do not merge stale docs wholesale or use it as an implementation source; current mainline and current-state handover supersede its old next-step sequence. |
-| #243 — supplier classification / Marketplace integration | `1246ed74a81b3fc607e6f65f3cd8036bc081ab1b` | Draft; CI run #2362 passed on the recorded head; broad/old branch (38 ahead / 864 behind). | Keep open/draft and preserve. Supplier schema/update route and current Directory/engagement slices are already merged through later mainline PRs (#308 and Connect #68). The original branch also carries unrelated storage, Business Identity and commercial work; do not merge wholesale or activate paid workflows. |
-| #233 — PayFast ITN payment-date timezone | `ea028a20967b686e90ea0fbe451a8e4b9dee57ef` | Draft; CI successful on its head; two changed files; 2 ahead / 881 behind. | Parked under the owner's payment-scope direction. No payment activation or provider callback changes as part of current backend replacement. |
-| #201 — QuoteFlow legal acceptance | `dd0cfb5bb5564b0d7fb560530533fd77a4573d5a` | Draft; CI successful on its recorded head; six changed files; 13 ahead / 1,109 behind. | Parked/deferred by owner direction; not a GHM backend-replacement prerequisite. Preserve the recorded database actor-binding concern; do not merge, deploy, seed or activate. |
+| #304 â€” five-product early-access readiness audit | `273792177458803b7626497b9b079913344c428f` | Draft; docs-only (two files); no Actions run associated with this head. 18 ahead / 162 behind current main. | Keep draft while its older 24-Nov free owner-led early-access framing is reconciled with the controlling 25-Nov owner correction in its own handover: the actual objective is full existing Connect + QuoteFlow backend replacement, not a reduced pilot/directory-only release or new gates. |
+| #286 â€” storage metadata runtime ACL cutover model | `a1981c15e56ebbc8f5ddc61de38749f33ccd6d6a` | Draft; exact-head CI run `43851565492` / #5113 passed. Eight changed files; 42 ahead / 312 behind current main. | Selected as the next focused branch reconciliation because it adds the five-function `storageMetadata` manual cutover/rollback and runtime ACL stage. Integration must preserve current main's separate `registrationIdentityWrite` and `registrationIdentityRead` groups, add storage as an eleventh group (2,048 modeled combinations), and retain the exact current 43-function baseline. Do not replace main's newer ACL model with the older PR file. Manual production cutover remains unauthorized. |
+| #285 â€” bounded incremental production migration execution | `1bde56b93b00408b3bd18093390ec221fd2f72fe` | Draft; CI completed successfully on the current PR head. 19 changed files; 152 ahead / 312 behind. | Keep draft; do not merge wholesale. PR #305 has since merged the current guarded contiguous-batch planner/selector and current pending inventory/manifest boundary. #285 has unique preflight, drift-classifier and qualification files that require individual comparison against current main before reuse. |
+| #264 â€” gateway registration identity milestone | `b2f7f1d514dd380db1579c907cf06efa9ff48fa1` | Open, non-draft; docs-only (three files); CI successful on its head; 3 ahead / 852 behind. | Historical documentation checkpoint. Do not merge stale docs wholesale or use it as an implementation source; current mainline and current-state handover supersede its old next-step sequence. |
+| #243 â€” supplier classification / Marketplace integration | `1246ed74a81b3fc607e6f65f3cd8036bc081ab1b` | Draft; CI run #2362 passed on the recorded head; broad/old branch (38 ahead / 864 behind). | Keep open/draft and preserve. Supplier schema/update route and current Directory/engagement slices are already merged through later mainline PRs (#308 and Connect #68). The original branch also carries unrelated storage, Business Identity and commercial work; do not merge wholesale or activate paid workflows. |
+| #233 â€” PayFast ITN payment-date timezone | `ea028a20967b686e90ea0fbe451a8e4b9dee57ef` | Draft; CI successful on its head; two changed files; 2 ahead / 881 behind. | Parked under the owner's payment-scope direction. No payment activation or provider callback changes as part of current backend replacement. |
+| #201 â€” QuoteFlow legal acceptance | `dd0cfb5bb5564b0d7fb560530533fd77a4573d5a` | Draft; CI successful on its recorded head; six changed files; 13 ahead / 1,109 behind. | Parked/deferred by owner direction; not a GHM backend-replacement prerequisite. Preserve the recorded database actor-binding concern; do not merge, deploy, seed or activate. |
 
 Closed PR #298 remains closed/unmerged (closed 2026-11-23); its old migration-batch workstream is not an open PR. PR #305 is merged at `bdbc6af93197c26f6a34549177025c4806f51745`; PRs #303, #308 and #309 are also merged as recorded above. Do not revive closed/superseded PRs merely to synchronize their historical worktrees.
 
@@ -1737,7 +1737,7 @@ Closed PR #298 remains closed/unmerged (closed 2026-11-23); its old migration-ba
 Reconcile PR #286's storage metadata runtime ACL stage against current main in an existing clean historical worktree, without touching the unfinished `C:\\GHM-main` merge or other preserved dirty worktrees. The PR's historical CI pass is not a current-main integration pass. Preserve all current main ACL groups and qualify the integrated 11-group/2,048-stage model plus the exact storage cutover/rollback SQL on disposable PostgreSQL only. Keep the production cutover, migration, service deployment and live ACL changes out of scope absent separate explicit authorization.
 
 
-## PR #310 storage metadata ACL integration merged — 2026-12-01
+## PR #310 storage metadata ACL integration merged â€” 2026-12-01
 
 PR #310 (`fix(db): integrate storage metadata ACL cutover stage on current main`) was merged by squash to `main` at `ead0872b2d074c3860c962c302fe7fa1739d5522`. The merged PR head was `dbed6624a719c0d533b75f2e9f4b4bc47a96fbbc`; the PR is closed and merged. Exact-head CI run `46606257902` completed successfully: both `quality` and `web-quality` passed. The preceding exact-head run `46599834587` also passed both jobs. No reviews or unresolved inline review threads were present at merge time; GitHub reported the PR mergeable.
 
@@ -1748,7 +1748,7 @@ The integration preserves the current 43-function baseline and all existing manu
 The PR #286 historical branch remains unchanged and open/draft; its storage-specific work has been integrated through PR #310 on current main. Refresh the full Windows worktree inventory before any subsequent branch/worktree operation. Preserve the unfinished merge and all staged, unstaged, and untracked work in `C:\\GHM-main`.
 
 
-## PR #285 production migration execution branch disposition — 2026-12-01
+## PR #285 production migration execution branch disposition â€” 2026-12-01
 
 PR #285 (`feat: add bounded incremental production migration execution`) was reviewed after PR #310 merged. It remains open/draft at head `1bde56b93b00408b3bd18093390ec221fd2f72fe`, 152 commits ahead and 315 behind current main; its branch diverges from main at `61cd1121a1fb30e3b28c250b7b6812707f1c9109`. It is not safe to merge or rebase wholesale.
 
@@ -1759,18 +1759,18 @@ PR #285's remaining unique files include a read-only preflight hard-coded to the
 **Disposition:** preserve PR #285 open/draft as historical source for now; do not rebase, merge, cherry-pick or revive its first-four migration assumptions. Any later reuse of an isolated helper must first be justified against the current live ledger, pending queue and current main migration/qualification contracts. Keep the production batch manifest exactly empty and do not run production migrations. No production database, role, ACL, secret, Render setting, deployment or migration state was changed.
 
 
-## PR #304 product-readiness audit disposition — 2026-12-01
+## PR #304 product-readiness audit disposition â€” 2026-12-01
 
 PR #304 (`docs: audit five products for early-access readiness`) was reconciled against its controlling source handover, `docs/HANDOVER_2026-11-22_PRODUCT_EARLY_ACCESS_READINESS_AUDIT.md`, and current main. The PR is documentation-only (two files: this current-state index and the five-product audit), 18 commits ahead / 166 behind main, and diverged from main at `93ff3c774ce225760b0e3e2cf99a770b38e8a097`. It is not a safe candidate for wholesale merge; its current-state index addition duplicates existing product-audit references and has become stale.
 
-The audit's 25-November section `SUPERSEDING OWNER SCOPE: GHM BACKEND REPLACEMENT ONLY` is the controlling owner instruction. It explicitly supersedes the earlier 22–24 November audit recommendations and the earlier 25-November process-incident wording where those describe owner-led pilot/free-only/directory-only phases or add release gates. The binding objective is to replace the previous backend with GHM for the existing full Zaid Connect and QuoteFlow products while preserving their intended functionality. Do not redesign, reduce, disable or defer existing non-payment product workflows to fit a pilot. Payment activation remains outside the immediate backend-replacement task; the owner will arrange legal documents after the GHM migration and then proceed to full release with the payment architecture. No counsel review or PR #201 legal acceptance is an engineering prerequisite.
+The audit's 25-November section `SUPERSEDING OWNER SCOPE: GHM BACKEND REPLACEMENT ONLY` is the controlling owner instruction. It explicitly supersedes the earlier 22â€“24 November audit recommendations and the earlier 25-November process-incident wording where those describe owner-led pilot/free-only/directory-only phases or add release gates. The binding objective is to replace the previous backend with GHM for the existing full Zaid Connect and QuoteFlow products while preserving their intended functionality. Do not redesign, reduce, disable or defer existing non-payment product workflows to fit a pilot. Payment activation remains outside the immediate backend-replacement task; the owner will arrange legal documents after the GHM migration and then proceed to full release with the payment architecture. No counsel review or PR #201 legal acceptance is an engineering prerequisite.
 
 **Duplicate-work decision:** do not merge PR #304. Its only proposed changes are documentation; the current-state index duplicates information already present on main, while its audit includes historical portfolio conclusions and superseded recommendations. Preserve the complete audit and its provenance on its existing branch for historical reference, but close PR #304 unmerged as superseded. Do not cherry-pick its stale index update or copy the historical audit wholesale into main. The controlling 25-November owner scope remains recorded in the branch's audit and must be applied in all Connect/QuoteFlow work.
 
 No product source, GHM backend, production database, deployment, payment configuration, legal package or service setting was changed in this reconciliation. No production action was taken. Next engineering work remains the actual Connect and QuoteFlow GHM backend replacement and parity, not another readiness programme.
 
 
-## PR #264 gateway registration identity documentation disposition — 2026-12-01
+## PR #264 gateway registration identity documentation disposition â€” 2026-12-01
 
 PR #264 (`docs: record gateway registration identity milestone`) was checked against current main. It is documentation-only (three files, 32 insertions), with three commits ahead / 857 behind main and merge base `d521fab2030e20176541e0709245a5aedb52236e`. Its changes are historical checkpoint notes describing PR #263 and the then-next API-client cutover step.
 
@@ -1779,23 +1779,23 @@ Those facts are already recorded in the mainline core release handover and ADR-0
 **Disposition:** close PR #264 unmerged as superseded documentation. Do not cherry-pick or copy its three documentation changes. The underlying gateway registration identity implementation was already merged through PRs #263 and #266 and remains on main; this close does not revert or alter that implementation. No source code, production database, ACL, credentials, deployment, or service configuration changed.
 
 
-## Remaining legacy PR reconciliation — 2026-12-01 (#243, #233, #201)
+## Remaining legacy PR reconciliation â€” 2026-12-01 (#243, #233, #201)
 
-### PR #243 — supplier classification / broad Marketplace integration
+### PR #243 â€” supplier classification / broad Marketplace integration
 
 Keep open/draft and do not merge wholesale. The PR head is `1246ed74a81b3fc607e6f65f3cd8036bc081ab1b`, 44 commits / 52 files, based on an old mainline checkpoint. Its supplier-classification implementation and public Directory filtering are superseded by mainline supplier classification, PR #308 protected featured ordering/analytics, and Connect PR #68 Directory integration. Its onboarding-progress migration/repository and business-relationship outcome read-model migration/repository are already byte-identical to current main (verified exact blob SHAs for migrations and repositories). The old storage cleanup migration differs from current main and must not be copied over the newer mainline version. Remaining Business Identity, Commercial, storage service and other qualification differences are substantial and not demonstrated to be needed for current Connect/QuoteFlow backend replacement; some contain older commercial workflows which must remain frozen. Preserve branch and handover for provenance; any useful unique capability must be evaluated individually against current main, product scope and current security boundary before reuse. No wholesale merge or cherry-pick.
 
-### PR #233 — PayFast ITN payment-date timezone
+### PR #233 â€” PayFast ITN payment-date timezone
 
 Keep open/draft and parked; do not merge or cherry-pick during the current backend replacement. The branch is 2 commits ahead / 887 behind main and diverged at `0e2c7c2181d457265a671a6f857140dd17faee97`. Its only two changes are `src/resources/commercial/payfast.ts` and its unit test. This is a payment-processing behavior change, and the branch itself explicitly says the provider's timezone convention must be confirmed before live payment activation. Payment activation remains frozen during Connect/QuoteFlow GHM backend replacement. Revisit only when payment activation is explicitly in scope and PayFast timestamp semantics have been confirmed. No code copied.
 
-### PR #201 — QuoteFlow legal document acceptance
+### PR #201 â€” QuoteFlow legal document acceptance
 
 Keep open/draft and parked; do not merge, deploy or seed. It remains an optional future capability for the later paid-service legal-document release. Owner instruction defers paid-service agreements, software licensing, subscriptions, checkout, provider activation and counsel review until paid release preparation; this capability is not a prerequisite to current GHM backend replacement or early-access testing. The empty legal catalogue's fail-closed behavior must not be imposed as a current engineering gate. The branch is 13 commits ahead / 1,115 behind main and diverged at `22602ee26f3f79c3e93e76486adc8bf96af998b2`. Preserve the draft and source for later legal/owner review; do not import its migration, route or acceptance gate into current products now.
 
 **Cross-PR duplicate protection:** no code from #243, #233 or #201 was merged or cherry-picked in this reconciliation. Existing merged source remains intact. Their open/draft status reflects deferred or individually unqualified work, not a request to integrate. The immediate product objective remains full GHM backend replacement for existing Connect and QuoteFlow functionality; preserve QuoteFlow local-first data boundaries. No production migration, database/ACL change, deployment, payment activation, legal seed, or service configuration was performed.
 
-## 2026-12-01 � local merged-branch cleanup
+## 2026-12-01 — local merged-branch cleanup
 
 A read-only local inventory was completed before cleanup. The following local-only branch references were verified as ancestors of `origin/main` and safely deleted with `git branch -d`:
 - `ci/pr305-trigger-20261123`
@@ -1808,7 +1808,7 @@ All worktrees containing dirty, staged, untracked, active-merge, qualification, 
 
 The remaining clean historical worktrees require individual provenance review before any removal. No production migration, database, ACL, credential, secret, Render service, deployment, payment, or paid resource was changed.
 
-## Local branch and worktree cleanup � 2026-12-01 (final disposition)
+## Local branch and worktree cleanup — 2026-12-01 (final disposition)
 
 The verified cleanup removed only the three local branches whose commits were
 already reachable from origin/main:
@@ -1817,15 +1817,15 @@ already reachable from origin/main:
 - hardening/business-identity-insert-column-acl
 
 The following local-only branches were inspected and retained:
-- construction/ghm-dependency-security-refresh � unique package.json and
+- construction/ghm-dependency-security-refresh — unique package.json and
   package-lock.json security dependency update; no upstream configured.
-- feat/production-migration-batch-execution-20261115 � historical PR #285;
+- feat/production-migration-batch-execution-20261115 — historical PR #285;
   superseded by merged PR #305; preserve as evidence, do not merge.
-- feat/project-detail-update-api � distinct Project API implementation and
+- feat/project-detail-update-api — distinct Project API implementation and
   qualification history; preserve pending separate review.
-- fix/payfast-payment-date-timezone-20261108 � parked PR #233; preserve for
+- fix/payfast-payment-date-timezone-20261108 — parked PR #233; preserve for
   later PayFast provider timestamp review.
-- test/actor-gateway-assertion-replay-boundaries-20261115 � preserve pending
+- test/actor-gateway-assertion-replay-boundaries-20261115 — preserve pending
   separate PR/handover disposition.
 
 All other registered worktrees were retained, including active or dirty
@@ -1835,3 +1835,11 @@ database objects, or deployment settings were deleted or changed.
 
 `git worktree prune --dry-run` reported no stale registrations. No further
 branch or worktree deletion is authorized by this cleanup record.
+
+## PR #233 PayFast timestamp follow-up — 2026-12-01
+
+PR #233 remains open and draft at exact head `ea028a20967b686e90ea0fbe451a8e4b9dee57ef`. It is two commits ahead / 891 behind current `main`, with merge base `0e2c7c2181d457265a671a6f857140dd17faee97`. Its only changed files are `src/resources/commercial/payfast.ts` and `src/resources/commercial/payfast.test.ts` (33 additions, one deletion). Exact-head GitHub Actions CI run #2136 completed successfully.
+
+The branch normalizes a timezone-less `payment_date` by appending `Z` (UTC), while preserving explicit offsets. The unit tests prove the implementation is deterministic, not that UTC is PayFast's actual convention for this ITN field. Current official PayFast ITN documentation does not specify a timezone convention for `payment_date` (and the documented ITN payload field list does not establish this field's semantics). The separate PayFast API request-timestamp documentation says an omitted offset defaults to GMT+2, but that is a different field and must not be extrapolated to ITN `payment_date`.
+
+**Disposition:** keep PR #233 open/draft and parked. Do not merge, cherry-pick, deploy, change callbacks, or activate payments as part of the Connect/QuoteFlow GHM backend replacement. The timestamp behavior remains unverified with the provider. Revisit only when payment work is explicitly in scope and PayFast confirms the ITN `payment_date` timezone semantics (or authoritative provider documentation establishes them). A successful CI run does not qualify the provider-specific behavior. No source code, payment configuration, credentials, production service, or live payment flow was changed in this review.
