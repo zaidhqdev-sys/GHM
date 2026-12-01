@@ -1001,10 +1001,11 @@ try {
        AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
      ORDER BY 1
   `);
-  assert.equal(runtimeAfterEnablementRollback.rowCount,18,
-    'stage-one rollback must restore the exact 18-function post-prerequisite baseline');
-  assert.ok(runtimeAfterEnablementRollback.rows.some(row => row.signature === 'ghm.auth_read_account_email(bigint)'));
-  assert.ok(runtimeAfterEnablementRollback.rows.some(row => row.signature === 'ghm.auth_read_connect_identity_authority(bigint)'));
+  assert.deepEqual(
+    runtimeAfterEnablementRollback.rows.map(row => row.signature),
+    preStageOneRuntimeFunctions.rows[0].expected,
+    'stage-one rollback must restore the exact 18-function post-prerequisite baseline',
+  );
   const restoreFinalStages = await migratorPool.connect();
   try {
     await restoreFinalStages.query('SET ROLE ghm_schema_owner');
