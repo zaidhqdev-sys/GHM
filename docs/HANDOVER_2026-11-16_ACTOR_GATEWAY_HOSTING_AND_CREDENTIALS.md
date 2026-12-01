@@ -2419,3 +2419,16 @@ The first run's `web-quality` passed. The `quality` failure is confined to this 
 The corrected run `46621624298` passed `web-quality` but failed the disposable issuer lifecycle qualification at the post-cutover startup ACL verifier. The exact diagnostic was `issuer_function_allow_list_mismatch`. Its state showed the same 10 executable issuer functions on both sides, but the expected list used `auth_issue_recovery(bigint,bytea,timestamptz)` while PostgreSQL's catalog-derived `regprocedure::text` canonical form is `auth_issue_recovery(bigint,bytea,timestamp with time zone)`. The old regprocedure input cast had silently canonicalized this alias; after removing that cast, the text allow-list must use the catalog's canonical type name.
 
 Correction: replace the expected allow-list alias with `timestamp with time zone` and add a source contract test to prevent reintroducing `timestamptz` in that expected signature. The pre-cutover fixture correction remains in place. This is source/test/docs only; no production DB state, grants, roles, migrations, secrets, or Render deployments changed. Production migration batch manifest remains exactly `[]`. Exact-head CI must be rerun.
+
+
+## 2026-12-01 — PR #311 merged after exact-head qualification passed
+
+PR #311, `fix(auth): make issuer ACL verifier schema-usage independent`, passed both exact-head GitHub Actions jobs on head `3d593fabeb82cb47ef409143e29e4a2cb89996d9`:
+- `quality`: SUCCESS, including disposable PostgreSQL Auth Issuer lifecycle and pre-cutover/post-cutover ACL qualification.
+- `web-quality`: SUCCESS.
+
+PR #311 was marked ready for review and squash-merged to `main`. Merge commit: `f61366972b5ed5c97c307adf7d0994bd1fd3f63a`. Main was verified at that exact commit after merge. The merged change normalizes the two fixed function-signature allow-lists as text, compares against catalog-derived canonical signatures, removes expected-signature `regprocedure` input casts, and tests the isolated pre-cutover issuer ACL state. The canonical recovery signature is `timestamp with time zone`.
+
+This resolves the verifier implementation defect reproduced in disposable PostgreSQL. It does not prove that this was the only cause of the production Render startup SQLSTATE `42501`; production logs still do not identify the failing statement. Re-check the next Auth Issuer startup log before making a production permission change.
+
+No production database grants/roles/schema, migration ledger, secrets, Render settings, service deployment, or product routes were changed by this PR. The production migration batch manifest was re-read after merge and remains exactly `[]`. The two missing Auth Issuer migrations remain pending; do not run the manual issuer privilege cutover or deploy Auth Issuer until the separately documented production prerequisites and owner approval are satisfied.
