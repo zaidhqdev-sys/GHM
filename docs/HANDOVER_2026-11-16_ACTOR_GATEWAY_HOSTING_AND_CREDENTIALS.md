@@ -2319,3 +2319,32 @@ GitHub Actions run `46599834587` completed successfully. Both required jobs pass
 The storage qualification ran against disposable PostgreSQL only. It executed the exact guarded manual cutover SQL, verified effective privilege removal and actual direct-call denial for `ghm_runtime`, `ghm_migrator`, and `ghm_actor_gateway` across the five legacy storage metadata functions, verified Actor Gateway wrapper execution, then executed the exact rollback SQL and verified restoration of the reviewed pre-cutover ACL snapshot. The public Business Logo lookup remains outside the cutover and retained by the 2,048-stage model.
 
 PR #310 remains open and is now ready for review; no submitted reviews or unresolved inline review threads were present at the time of this check. This is source and disposable-CI qualification only. No production migration, grant, ACL, role, credential, secret, Render setting, service, deployment, bucket, object or traffic was changed. Do not execute either manual SQL artifact against production `ghm_db` without the separately approved deployed-gateway, provider lifecycle, isolated-principal, administrator, backup/recovery and owner-authorization gates.
+
+
+## 2026-12-01 — Render manual deployment follow-up
+
+A fresh read-only inventory was taken in the ZAID Technologies Render workspace. The existing Frankfurt services are retained; no new service or paid plan was created.
+
+### Existing service state
+
+- `GHM-Internal-Runtime` (`srv-damupsek1f9s73eq8kkg`): Free Web Service, branch `main`, auto-deploy OFF, health path `/healthz`. Render reports an older deployment from 10-Nov as live; later deployment attempts on 15-Nov failed. Its production Resource API database URL was supplied by the owner directly to the existing service; do not copy it to either isolated service.
+- `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`): existing Free Web Service, branch `main`, auto-deploy OFF, health path `/healthz`. It is not qualified live. Historical attempts failed during startup; the 25-Nov handover records the prior `PORT must be a valid TCP port` error. The production gateway function/ACL chain remains uninstalled according to the controlling production migration handover. Do not deploy it as a substitute for the missing DB installation or treat a listening process as qualified.
+- `ghm-auth-issuer` (`srv-dc3nfr59el5s73923deg`): existing Free Web Service, branch `main`, auto-deploy OFF, health path `/readyz`. The build-only `NPM_CONFIG_PRODUCTION=false` setting remains. It must use the dedicated `GHM_AUTH_ISSUER_DATABASE_URL` / `ghm_auth_issuer` principal and explicit issuer TLS mode; never set `GHM_RUNTIME_DATABASE_URL` or reuse the Resource API credentials on this service.
+- `ghm-db` remains available in Frankfurt on the existing PostgreSQL 18 plan.
+
+### Manual Auth Issuer deployment attempt
+
+After PR #309's dedicated-pool isolation fix was merged to `main` (merge commit `1f052bfd6e2ea2db48a1cfbcee44057809a24ff0`), a controlled manual deploy was triggered because auto-deploy is OFF:
+
+- Render deploy: `dep-dc7916k9v7es73ap5bag`
+- Source commit: `600f0d6b616d4990470c48d1b1bcbff1cdb91486`
+- Build: succeeded.
+- Startup: failed closed with PostgreSQL SQLSTATE `42501`; Render marked the deployment `update_failed`.
+- The earlier missing `GHM_RUNTIME_DATABASE_URL` failure is no longer the observed startup error. PR #309 correctly removed the unwanted Resource API pool/config import.
+- The current sanitized issuer startup log records only the error class and SQLSTATE, not the exact failing statement/stage. Do not guess which grant or catalogue access caused it. Do not work around it by copying the Resource API URL, broadening role membership, granting direct table access, or weakening the issuer allow-list.
+
+The next issuer step is to diagnose the exact failing startup statement using an administrator-authorized, read-only inspection and compare it with the dedicated `ghm_auth_issuer` role and the exact ten-function issuer allow-list. Any production role, membership, grant, secret, TLS/network, migration or credential change remains separately gated and must follow Amanda's administrator route and the fresh-backup/owner-authorization process. The Render connector's read-only database session is `ghm_app_user` / `ghm_db_user`, not the database administrator; it cannot be used to bypass that boundary.
+
+### Scope and deployment decision
+
+No Actor Gateway or Resource API deployment was triggered in this follow-up. Their current production schema/ACL dependencies are not yet reconciled with the live ledger, and `config/production-migration-batches.json` remains exactly `[]`. No production migration, role, membership, grant, credential, secret, database setting, product routing, or paid resource was changed. Auto-deploy remains OFF on all three services. Continue with the existing services only; preserve the user's no-additional-paid-infrastructure constraint.
