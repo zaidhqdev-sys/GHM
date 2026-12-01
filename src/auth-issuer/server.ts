@@ -136,9 +136,10 @@ const start = async (): Promise<void> => {
            ) AS no_untrusted_role_memberships
       FROM pg_roles r
      WHERE r.rolname = session_user
-  `));  const databaseIdentity = identity.rows[0];
+  `));
+  const databaseIdentity = identity.rows[0];
   if (!databaseIdentity) throw new Error('Authentication Issuer database identity could not be resolved');
-  assertAuthIssuerDatabaseIdentity(databaseIdentity);
+  await runStartupCheck('database_identity_assertion', async () => assertAuthIssuerDatabaseIdentity(databaseIdentity));
   const databasePrivileges = await runStartupCheck('database_privileges', () => readAuthIssuerDatabasePrivileges(pool));
   await runStartupCheck('database_privilege_assertion', async () => assertAuthIssuerDatabasePrivileges(databasePrivileges));
   server.listen(port, () => {
