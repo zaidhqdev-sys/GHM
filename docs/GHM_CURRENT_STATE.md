@@ -1684,7 +1684,7 @@ The following is the observed Windows worktree snapshot. It is an inventory, not
 | `C:\GHM-pr296-reconcile` | `19366859`, `main` | Clean local-main checkout, synchronized with `origin/main` on 2026-12-01 after PR #296 merge. Former PR #296 reconciliation worktree; do not treat it as the PR branch checkout. |
 | `C:\GHM-pr298-github-continuation` | `b6b96c44`, `feat/pr298-github-continuation-20261122` | PR #298 continuation checkout. |
 | `C:\GHM-pr298-validation` | `5d090283`, detached | PR #298 validation checkout. |
-| `C:\GHM-pr303` | `3af71a78`, `fix/business-capability-column-privilege-audit` | PR #303 checkout. |
+| `C:\GHM-pr303` | `d74ce848`, `fix/business-capability-column-privilege-audit` | PR #303 merged checkout; fast-forwarded to its own remote branch on 2026-12-01, clean and synchronized. |
 | `C:\GHM-pr305-ci-20261123` | `a0aa50b5`, detached | PR #305 CI checkout. |
 | `C:\GHM-prod-migration-audit` | `63db9dde`, detached | Production migration audit checkout. |
 
@@ -1710,3 +1710,14 @@ The fast-forward brought the local main branch from `ae0017ea` (360 commits behi
 Preservation: all other worktrees were left untouched. The inventory observed immediately before this sync remains the latest available snapshot for those paths; in particular, preserve the dirty/in-progress work in `C:\\GHM-main`, `C:\\GHM`, and `C:\\GHM-migration-audit`. Do not assume their state has been synchronized with main. The former `C:\\GHM-pr296-reconcile` branch checkout is now the local `main` checkout; update this inventory row accordingly. Refresh the complete inventory with `git worktree list` and per-worktree status before any further branch/worktree operation.
 
 Next actionable step: reconcile the remaining active PR worktrees individually against their own remote branches and current PR state. Do not fast-forward feature/PR branches to main indiscriminately, and do not disturb the preserved dirty worktrees.
+
+
+### PR #303 local branch reconciliation — 2026-12-01
+
+After confirming PR #303 was merged into `main` at `8d993117ca2680ab95165f978c3125262ddcf552` and its exact-head CI run `45242302305` passed both `quality` and `web-quality`, the existing Windows worktree `C:\GHM-pr303` was reconciled against its own remote branch, not against `main`.
+
+Before the fast-forward, the worktree was clean at `3af71a78`, one commit behind `origin/fix/business-capability-column-privilege-audit`. The local HEAD was verified as an ancestor of that remote branch. A fast-forward-only update completed successfully to `d74ce8488a0be8d5f243eff1ed0d88b738b85f08` (`docs: record column privilege cutover CI qualification`). The resulting worktree is clean and synchronized with its own remote branch (`0 0` ahead/behind). The update contained only an eight-line addition to `docs/HANDOVER_2026-11-20_SIGNED_BUSINESS_CAPABILITY_CREATE.md`.
+
+This is a local Git checkout reconciliation only. It did not merge/rebase the branch onto current `main`, execute PR #303's manual production ACL cutover, apply migrations, alter production database state, deploy services, or change product routing. PR #303's merge does not authorize its manual cutover.
+
+The broader Windows worktree inventory above remains a historical snapshot except for the updated `C:\GHM-pr303` row and the separately recorded local-main synchronization. Refresh `git worktree list` and every worktree's branch/status before any further branch or worktree operation. Preserve the in-progress merge and all staged, unstaged, and untracked work in `C:\GHM-main`.
