@@ -82,18 +82,18 @@ try {
 
   const acl = await migratorPool.query(`
     SELECT
-      has_table_privilege('ghm_runtime','ghm.business_engagement_event','SELECT') AS event_select,
-      has_table_privilege('ghm_runtime','ghm.business_engagement_event','INSERT') AS event_insert,
-      has_table_privilege('ghm_runtime','ghm.business_engagement_event','UPDATE') AS event_update,
-      has_table_privilege('ghm_runtime','ghm.business_engagement_event','DELETE') AS event_delete,
-      has_sequence_privilege('ghm_runtime','ghm.business_engagement_event_id_seq','USAGE') AS event_sequence_usage,
-      has_table_privilege('ghm_runtime','ghm.business_profile_view_visitor','SELECT') AS visitor_select,
-      has_table_privilege('ghm_runtime','ghm.business_profile_view_visitor','INSERT') AS visitor_insert,
-      has_table_privilege('ghm_runtime','ghm.business_profile_view_visitor','UPDATE') AS visitor_update,
-      has_column_privilege('ghm_runtime','ghm.business','profile_views','UPDATE') AS profile_views_update,
-      has_column_privilege('ghm_runtime','ghm.business','updated_at','UPDATE') AS updated_at_update,
-      has_column_privilege('ghm_runtime','ghm.business','is_featured','UPDATE') AS featured_update,
-      has_schema_privilege('ghm_runtime','ghm','CREATE') AS schema_create
+      has_table_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_engagement_event'), 'SELECT') AS event_select,
+      has_table_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_engagement_event'), 'INSERT') AS event_insert,
+      has_table_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_engagement_event'), 'UPDATE') AS event_update,
+      has_table_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_engagement_event'), 'DELETE') AS event_delete,
+      has_sequence_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_engagement_event_id_seq'), 'USAGE') AS event_sequence_usage,
+      has_table_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_profile_view_visitor'), 'SELECT') AS visitor_select,
+      has_table_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_profile_view_visitor'), 'INSERT') AS visitor_insert,
+      has_table_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business_profile_view_visitor'), 'UPDATE') AS visitor_update,
+      has_column_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business'), (SELECT a.attnum FROM pg_attribute a WHERE a.attrelid=(SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business') AND a.attname='profile_views'), 'UPDATE') AS profile_views_update,
+      has_column_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business'), (SELECT a.attnum FROM pg_attribute a WHERE a.attrelid=(SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business') AND a.attname='updated_at'), 'UPDATE') AS updated_at_update,
+      has_column_privilege('ghm_runtime', (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business'), (SELECT a.attnum FROM pg_attribute a WHERE a.attrelid=(SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='ghm' AND c.relname='business') AND a.attname='is_featured'), 'UPDATE') AS featured_update,
+      has_schema_privilege('ghm_runtime', (SELECT oid FROM pg_namespace WHERE nspname='ghm'), 'CREATE') AS schema_create
   `);
   const privileges = acl.rows[0];
   for (const key of ['event_select','event_insert','event_sequence_usage','visitor_select','visitor_insert','visitor_update','profile_views_update','updated_at_update']) {
