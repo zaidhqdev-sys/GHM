@@ -272,3 +272,21 @@ Owner confirmed the Actions allowance hold is lifted; merge readiness is now bas
 - The preceding run #5813 (`46580631060`) failed in the newly added migration-cutover contract test because the test regex was double-escaped and therefore matched literal backslashes. Corrected the regex in the current head; #5814 is the confirming green run.
 - GitHub currently reports PR #305 `mergeable=false`, `mergeable_state=dirty`, despite the PR branch containing the current mainline commit and exact-head CI passing. Do not merge while GitHub reports this state. Reconcile the PR mergeability/conflict state first, then rerun exact-head CI if the head changes.
 - No production migrations were applied; `config/production-migration-batches.json` remains `[]`. No Render service, production role, secret, credential, deployment, restart, or paid resource was changed.
+
+
+## 2026-12-01 — PR #305 synchronized, fully qualified and merged
+
+PR #305, **Gate production migrations behind reviewed contiguous batches**, was synchronized with current `main`, exact-head qualified, marked ready for review, and merged.
+
+- Pre-merge PR head: `98722838d8211a266f944dc4d7133aedc86cf3e1`.
+- Merge commit on `main`: `bdbc6af93197c26f6a34549177025c4806f51745`.
+- Merge completed: 2026-12-01 05:22:49 UTC.
+- The branch had been 2 commits behind current `main`; the reconciliation used a non-force two-parent merge. Only two paths overlapped between the PR work and the intervening mainline changes: `.github/workflows/ci.yml` and `package.json`. Both were manually reconciled to preserve the PR's migration-batch tests/planner and Worker startup-stage qualification while also preserving mainline Business Analytics qualification and tests.
+- PR branch after synchronization: 103 commits ahead, 0 behind; GitHub reported `mergeable=true`.
+- Exact-head Actions runs `#5815` (`46581967114`) and `#5816` (`46581973198`) both completed successfully on the same exact head. Both `quality` and `web-quality` passed in both runs. The run included the disposable PostgreSQL 18 migration chain, Actor Gateway qualification, Business Analytics qualification, and full test suite.
+- Cloudflare Pages check for the exact head completed successfully.
+- Post-merge verification confirms PR #305 is closed/merged and `config/production-migration-batches.json` on `main` remains exactly `[]`.
+
+**Production boundary unchanged:** merging PR #305 merges the guarded migration-batch selector/planner implementation only. It does not authorize or execute any production migration. No production SQL, ledger, database role/ACL, secret, credential, Render service/configuration, deployment, restart, payment action, or paid resource was changed. No production batch is selected; the execution manifest remains empty. The read-only planner's historical production audit evidence remains as recorded above and must not be misrepresented as a fresh production execution or deployment check.
+
+PR #303 remains a separate manual Business Capability column-privilege cutover and was not merged or modified by this action. Its own source, operational preconditions, and qualification remain separate.
