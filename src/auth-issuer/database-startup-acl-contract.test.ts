@@ -90,3 +90,11 @@ test('issuer ACL verifier resolves expected signatures without requiring schema 
   assert.doesNotMatch(privilegeSource, /signature::regprocedure/);
   assert.match(privilegeSource, /SELECT signature\s+FROM expected_signatures/);
 });
+
+
+test('pre-cutover issuer qualification explicitly removes and restores schema USAGE grants', () => {
+  assert.match(qualificationSource, /REVOKE USAGE ON SCHEMA ghm FROM PUBLIC, ghm_auth_issuer/);
+  assert.match(qualificationSource, /GRANT USAGE ON SCHEMA ghm TO PUBLIC/);
+  assert.match(qualificationSource, /GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer/);
+  assert.match(qualificationSource, /pre-cutover issuer principal must have no schema USAGE/);
+});
