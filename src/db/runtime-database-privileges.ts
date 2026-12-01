@@ -114,6 +114,14 @@ const BUSINESS_LOGO_LEGACY_FUNCTIONS = [
   'ghm.set_business_logo_object(bigint, bigint, bigint)',
 ] as const;
 
+const STORAGE_METADATA_LEGACY_FUNCTIONS = [
+  'ghm.storage_create_pending(bigint, text, bigint, text, text, text, bigint, text, text)',
+  'ghm.storage_get_object(bigint, bigint)',
+  'ghm.storage_mark_available(bigint, text)',
+  'ghm.storage_mark_deleted(bigint)',
+  'ghm.storage_mark_deletion_pending(bigint)',
+] as const;
+
 // Every independently qualified runtime privilege transition is represented here.
 // Registration write is revoked by the automatic 2026-11-17 migration; registration
 // read is revoked only by the separate manual gateway cutover. Keep them independent.
@@ -128,6 +136,7 @@ export const RUNTIME_MANUAL_CUTOVER_FUNCTION_GROUPS = {
   businessHours: BUSINESS_HOURS_LEGACY_FUNCTIONS,
   trustScore: TRUST_SCORE_LEGACY_FUNCTIONS,
   businessLogo: BUSINESS_LOGO_LEGACY_FUNCTIONS,
+  storageMetadata: STORAGE_METADATA_LEGACY_FUNCTIONS,
 } as const;
 
 const normalizeSignature = (signature: string): string => signature.replace(/,\s+/g, ',');
@@ -171,7 +180,7 @@ if (duplicateCutoverSignatures.length > 0 || cutoverSignaturesOutsideBaseline.le
   throw new Error('Runtime manual cutover groups overlap or contain signatures outside the reviewed baseline');
 }
 
-// There are 2^10 independently qualified runtime privilege-transition combinations.
+// There are 2^11 independently qualified runtime privilege-transition combinations.
 // The guard accepts only an exact combination of these reviewed revocations.
 const REVIEWED_RUNTIME_FUNCTION_STAGES = Array.from(
   { length: 2 ** cutoverGroups.length },
@@ -205,8 +214,8 @@ export const assertRuntimeDatabaseFunctionPrivileges = (
     stage.map(normalizeSignature).sort(),
   );
   if (RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS.length !== 43
-      || RUNTIME_POST_ALL_MANUAL_CUTOVERS_FUNCTIONS.length !== 13
-      || stages.length !== 1024) {
+      || RUNTIME_POST_ALL_MANUAL_CUTOVERS_FUNCTIONS.length !== 8
+      || stages.length !== 2048) {
     throw new Error('Runtime database function cutover stage inventory is incomplete');
   }
   if (!stages.some(expected => JSON.stringify(actual) === JSON.stringify(expected))) {

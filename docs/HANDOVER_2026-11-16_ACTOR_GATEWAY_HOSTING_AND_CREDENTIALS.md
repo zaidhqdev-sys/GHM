@@ -2306,3 +2306,16 @@ The staged Business Identity INSERT hardening has been synchronized to current m
 - The static migration contract test is included in `npm test`.
 - The existing disposable PostgreSQL supplier-classification qualification now checks actual `ghm_runtime` table/column INSERT privileges, performs allowed Business and owner-membership inserts (including identity-sequence use), and verifies unapproved `is_supplier`/`created_at` column inserts are denied. Cleanup removes both test Businesses and memberships.
 - No production role, grant, migration, credential, secret, Render setting, service deployment, or live data was changed. Exact-head CI and the full disposable PostgreSQL qualification must pass before source merge; production application remains separately gated by the migration ledger/prefix and owner authorization.
+
+
+### 2026-12-01 — PR #310 exact-head storage ACL qualification passed
+
+PR #310, `fix(db): integrate storage metadata ACL cutover stage on current main`, is based on current main and carries the storage metadata stage without altering the historical PR #286 branch. Exact PR head: `25d0ef4a46df4733a2ed685588e301306066a4bd`.
+
+GitHub Actions run `46599834587` completed successfully. Both required jobs passed:
+- `quality`: passed the build, full test suite, full disposable migration chain, isolated database-principal qualifications, and the exact storage metadata cutover/rollback qualification.
+- `web-quality`: passed web build, tests, dependency audit, and security-sensitive toolchain checks.
+
+The storage qualification ran against disposable PostgreSQL only. It executed the exact guarded manual cutover SQL, verified effective privilege removal and actual direct-call denial for `ghm_runtime`, `ghm_migrator`, and `ghm_actor_gateway` across the five legacy storage metadata functions, verified Actor Gateway wrapper execution, then executed the exact rollback SQL and verified restoration of the reviewed pre-cutover ACL snapshot. The public Business Logo lookup remains outside the cutover and retained by the 2,048-stage model.
+
+PR #310 remains open and is now ready for review; no submitted reviews or unresolved inline review threads were present at the time of this check. This is source and disposable-CI qualification only. No production migration, grant, ACL, role, credential, secret, Render setting, service, deployment, bucket, object or traffic was changed. Do not execute either manual SQL artifact against production `ghm_db` without the separately approved deployed-gateway, provider lifecycle, isolated-principal, administrator, backup/recovery and owner-authorization gates.
