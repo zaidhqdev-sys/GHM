@@ -2412,3 +2412,10 @@ Exact-head Actions run `46619403643` failed only in job `quality`, step `Qualify
 Correction on PR #311: the qualification now captures the disposable schema's explicit PUBLIC and issuer USAGE ACL sources, temporarily revokes those sources as `ghm_schema_owner`, executes the verifier through the dedicated issuer connection, asserts a structured `schema_usage_missing` result (not SQLSTATE `42501`), and restores the captured ACL sources in a `finally` block before the guarded cutover is reapplied. This isolates the exact pre-cutover condition instead of relying on incidental grants in the migration fixture.
 
 The first run's `web-quality` passed. The `quality` failure is confined to this new regression setup; no production database, roles, grants, migration ledger, secrets, or Render deployment changed. The production migration batch manifest remains exactly `[]`. Re-run exact-head CI is required before any merge decision.
+
+
+## 2026-12-01 — PR #311 second quality failure: canonical signature alias
+
+The corrected run `46621624298` passed `web-quality` but failed the disposable issuer lifecycle qualification at the post-cutover startup ACL verifier. The exact diagnostic was `issuer_function_allow_list_mismatch`. Its state showed the same 10 executable issuer functions on both sides, but the expected list used `auth_issue_recovery(bigint,bytea,timestamptz)` while PostgreSQL's catalog-derived `regprocedure::text` canonical form is `auth_issue_recovery(bigint,bytea,timestamp with time zone)`. The old regprocedure input cast had silently canonicalized this alias; after removing that cast, the text allow-list must use the catalog's canonical type name.
+
+Correction: replace the expected allow-list alias with `timestamp with time zone` and add a source contract test to prevent reintroducing `timestamptz` in that expected signature. The pre-cutover fixture correction remains in place. This is source/test/docs only; no production DB state, grants, roles, migrations, secrets, or Render deployments changed. Production migration batch manifest remains exactly `[]`. Exact-head CI must be rerun.
