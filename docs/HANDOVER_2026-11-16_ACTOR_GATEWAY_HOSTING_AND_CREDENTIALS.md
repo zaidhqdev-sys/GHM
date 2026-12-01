@@ -2230,3 +2230,10 @@ Read-only review against the current Render workspace inventory and service logs
 4. Continue the two product migrations independently wherever their required GHM APIs are already available; do not let an unrelated Actor Gateway startup defect block independent product workflows.
 
 No production DB query or mutation, role/ACL change, credential access, environment update, deployment/restart, payment action, paid service creation, or product cutover occurred in this review.
+
+
+## 2026-12-01 — PR #303 source merge recorded; manual production cutover remains separate
+
+PR #303, `fix(actor-gateway): revoke column-level Business Capability INSERT`, was marked ready and squash-merged into `main` at `8d993117ca2680ab95165f978c3125262ddcf552` (2026-12-01 04:37:12 UTC). Its exact-head CI run `45242302305` passed `quality` and `web-quality`; Cloudflare Pages preview succeeded.
+
+The merged source includes the manual Business Capability column-level INSERT/sequence privilege revocation and its PostgreSQL qualification. This is source integration only. The manual production cutover has **not** been executed or authorized by the PR merge. Keep its production preconditions and verification procedure separate; do not infer that production ACLs changed.
