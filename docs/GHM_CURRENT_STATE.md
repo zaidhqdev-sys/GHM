@@ -1617,3 +1617,17 @@ The read-only production forensic reconciliation against `ghm_db` (session/curre
 The comparison showed 52 expected pending entries and 54 actual missing entries; the other 52 matched exactly. `unexplained_mismatches` and `name_mismatches` were both zero, and the 10 retained historical ledger entries were verified against registered history. PR #308 is merged to `main` as `b387f5eb3480ba816cdf5ed5d4d0f8c2b1537dfe`; its exact-head CI and disposable PostgreSQL analytics qualification passed. The two migration source files were inspected: the first adds the protected featured-order projection; the second adds Business engagement event/dedupe storage, profile-view counting and the bounded runtime grants described in PR #308.
 
 The production pending allowlist has now been reconciled to include those two exact migration version/name pairs (54 entries total) in commit `6c4d6b91dde7d3b00f63202e21f84954591289f6`. This is an allowlist/documentation change only. The production batch manifest remains exactly `[]`. No production migration, database object, ACL, service configuration, deployment, or product rollout was changed. **Required next check:** rerun `node scripts/forensic-migration-reconciliation.mjs --allow-pending` from the established `C:\\GHM-migration-audit` worktree after syncing this updated allowlist, and record the resulting verdict. Do not treat the earlier `INVESTIGATE` result as a pass, and do not apply either migration as part of this reconciliation.
+
+
+### Production forensic migration reconciliation — final verification 2026-12-01
+
+After reconciling the two PR #308 migrations into `config/pending-migrations.production.json`, the forensic audit was rerun from `C:\\GHM-migration-audit` against production `ghm_db` using `node scripts/forensic-migration-reconciliation.mjs --allow-pending`.
+
+Final result: **`PASS_WITH_PENDING`**. The report confirms:
+- Authority check passed; `expected_database=ghm_db`; `read_only_transaction=true`; initial principal `ghm_migrator`; guarded role transition to `ghm_schema_owner` succeeded.
+- `pending_allowlist_mismatch_count=0`.
+- `unexplained_mismatches=[]`; `name_mismatches=[]`; `unrecognized_extra=[]`.
+- All 10 retained historical ledger entries are `VERIFIED_RETAINED_HISTORY`.
+- The 54 pending migration entries match the production allowlist exactly, including PR #308 migrations `20261125010000` and `20261125020000`.
+
+Interpretation: repository-to-ledger forensic reconciliation is clean with 54 explicitly allowlisted pending migrations. This is not a production migration approval or execution. No migrations were applied; production schema and data were not changed; `config/production-migration-batches.json` remains exactly `[]`. Keep the pending list as an explicit record of unapplied migrations until separately reviewed and approved.
