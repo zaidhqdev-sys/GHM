@@ -1,6 +1,7 @@
 -- MANUAL STAGE 2 ONLY — Resource API auth authority retirement.
 -- Requires stage 1 issuer enablement, successful issuer lifecycle qualification,
--- completed product route cutover, rollback readiness and explicit owner approval.
+-- completed Connect and QuoteFlow route cutovers, existing-token compatibility,
+-- rollback readiness, fresh restore-verified backup and explicit owner approval.
 -- This file is intentionally separate from issuer enablement. Never run first.
 BEGIN;
 DO $operator_guard$
