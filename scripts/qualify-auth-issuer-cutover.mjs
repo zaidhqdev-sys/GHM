@@ -93,7 +93,7 @@ try {
         createdLegacyAuthorityFixtures.push(fixture.signature);
       }
       await legacyFixtureClient.query(
-        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_auth_issuer, ghm_payment_provider`,
+        `REVOKE ALL ON FUNCTION ${fixture.signature} FROM PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
       );
     }
     await legacyFixtureClient.query('COMMIT');
@@ -433,16 +433,16 @@ try {
     ['connect', `issuer-overlap-${randomUUID()}`],
   );
 
-  // Reintroduce the legacy Actor Gateway grant only after its baseline verifier
-  // and negative-grant probes have passed. Stage two must remove this historical
-  // grant together with the Resource API legacy authority.
+  // Seed legacy grants only after the clean pre-cutover verifier baseline and
+  // the stage-one overlap checks. Actor Gateway can now observe these functions,
+  // and its verifier must identify every non-allowlisted grantee before stage two.
   const legacyGatewayGrantClient = await migratorPool.connect();
   try {
     await legacyGatewayGrantClient.query('BEGIN');
     await legacyGatewayGrantClient.query('SET LOCAL ROLE ghm_schema_owner');
     for (const fixture of legacyAuthorityFixtures) {
       await legacyGatewayGrantClient.query(
-        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_actor_gateway`,
+        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
       );
     }
     await legacyGatewayGrantClient.query('COMMIT');
@@ -455,8 +455,8 @@ try {
   const actorGatewayWithLegacyAuth = await readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.equal(
     actorGatewayWithLegacyAuth.unsafe_function_grantees.length,
-    6,
-    'Actor Gateway verifier must detect all three legacy authority grants before stage-two retirement',
+    12,
+    'Actor Gateway verifier must detect four non-allowlisted grantees across all three legacy authority functions before stage-two retirement',
   );
 
   // Stage two is deliberately applied only after the overlap state has passed
