@@ -1550,3 +1550,10 @@ Connect PR #68 was narrowed to the supported Marketplace Directory and Business 
 The Analytics dashboard UI/read switch was deliberately excluded because historical Supabase analytics have not been imported. Trust Score, Business logo, Capability/admin-commercial, Notifications and Relationships/Outcomes were also excluded pending their distinct runtime/data/authority requirements. The prior broad PR #68 branch history is preserved; only the narrowed diff was merged.
 
 The Connect Marketplace/engagement source is not yet live: GHM PR #308's new schema/API migrations are not applied and the Resource API is not deployed at the merged source head. Do not roll out Connect against the older Resource API. Complete the separately approved GHM production migration/credential/network and deployment process first, then verify the live Directory/engagement routes before Connect rollout.
+
+
+### Auth Issuer Render deployment qualification update (2026-12-01)
+
+The existing `ghm-auth-issuer` Render Free service's build issue was corrected with the non-secret build setting `NPM_CONFIG_PRODUCTION=false`. Deploy `dep-dc75tdh5efls73fc8llg` on GHM main commit `b3ef6481f51367ff2a34eb9b28952733d6774632` completed `npm ci` (167 packages) and `npm run build`/TypeScript successfully. Render reported one high-severity npm audit finding that still needs exact advisory identification; do not run `npm audit fix` blindly.
+
+The process then failed closed at startup because `GHM_RUNTIME_DATABASE_URL` is missing. The deploy ended `update_failed`; `/readyz` has not passed. No DB URL, secret, signing key, issuer role, ACL, migration or TLS configuration was changed. The service must use the dedicated `ghm_auth_issuer` login and approved network/TLS topology, not Resource API `ghm_runtime` credentials. The build-only environment setting remains, and auto-deploy remains off.
