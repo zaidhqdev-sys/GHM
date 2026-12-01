@@ -75,13 +75,32 @@ test('issuer default ACL verifier requires the global default ACL row, not merel
 
 test('issuer qualification restores the guarded cutover after rollback before post-cutover inventory', () => {
   const rollback = qualificationSource.indexOf('const rollbackSql = fs.readFileSync');
-  const finalCutover = qualificationSource.lastIndexOf('await finalCutoverClient.query(issuerCutoverSql)');
+  const finalEnablement = qualificationSource.lastIndexOf('await restoreFinalStages.query(issuerCutoverSql)');
+  const finalRetirement = qualificationSource.lastIndexOf('await restoreFinalStages.query(runtimeRetirementSql)');
   const inventoryOutput = qualificationSource.indexOf('finalDisposableState:');
-  assert.ok(rollback >= 0 && finalCutover > rollback && inventoryOutput > finalCutover,
-    'the disposable database must finish in issuer-cutover state before CI captures the post-cutover inventory');
+  assert.ok(rollback >= 0 && finalEnablement > rollback && finalRetirement > finalEnablement && inventoryOutput > finalRetirement,
+    'the disposable database must finish both staged cutover steps before CI captures the post-cutover inventory');
   assert.match(qualificationSource, /assertRuntimeDatabaseFunctionPrivileges\(finalRuntimePrivileges\)/);
   assert.match(qualificationSource, /assertAuthIssuerDatabasePrivileges\(finalIssuerPrivileges\)/);
   assert.match(qualificationSource, /final disposable state must retain only the two reviewed runtime identity lookups/);
+  assert.match(qualificationSource, /stage-two rollback must restore exactly the 16-function runtime overlap state/);
+  assert.match(qualificationSource, /stage-one rollback must remove all issuer function grants/);
+});
+
+test('staged SQL preserves runtime overlap during issuer enablement and guards retirement', () => {
+  const enablement = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201010000_authentication_issuer_enablement.sql'), 'utf8');
+  const retirement = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201020000_authentication_runtime_auth_retirement.sql'), 'utf8');
+  const enablementRollback = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql'), 'utf8');
+  const retirementRollback = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201040000_authentication_runtime_auth_retirement_rollback.sql'), 'utf8');
+  assert.match(enablement, /GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer/);
+  assert.doesNotMatch(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_create_account[\s\S]{0,250}ghm_runtime/);
+  assert.match(retirement, /runtime_functions <> 16/);
+  assert.match(retirement, /issuer_functions <> 10/);
+  assert.match(retirement, /session_user IS DISTINCT FROM 'ghm_migrator'/);
+  assert.match(enablementRollback, /REVOKE USAGE ON SCHEMA ghm FROM ghm_auth_issuer/);
+  assert.match(retirementRollback, /GRANT EXECUTE ON FUNCTION ghm\.auth_create_account/);
+  assert.match(qualificationSource, /stagedEnablementOverlap: 'passed'/);
+  assert.match(qualificationSource, /stagedRuntimeRetirement: 'passed'/);
 });
 
 
