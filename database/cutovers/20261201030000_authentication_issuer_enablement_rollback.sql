@@ -1,5 +1,6 @@
 -- MANUAL STAGE 1 ROLLBACK — issuer must first be removed from traffic.
--- Preserves the Resource API's 16-function pre-cutover auth authority.
+-- Restores the exact 18-function post-prerequisite/pre-stage-one baseline:
+-- the 16-function Resource API overlap plus its two legacy account-ID readers.
 BEGIN;
 DO $overlap_guard$
 DECLARE
@@ -24,4 +25,6 @@ END;
 $operator_guard$;
 REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA ghm FROM ghm_auth_issuer;
 REVOKE USAGE ON SCHEMA ghm FROM ghm_auth_issuer;
+GRANT EXECUTE ON FUNCTION ghm.auth_read_account_email(bigint) TO ghm_runtime;
+GRANT EXECUTE ON FUNCTION ghm.auth_read_connect_identity_authority(bigint) TO ghm_runtime;
 COMMIT;
