@@ -264,3 +264,35 @@ Audited existing Connect PR #68 GHM clients against GHM main routes/resources to
 - Source commit: `ad05f92b9d38e6133e9626fbcd9a4dde04be3a89`.
 - Exact-head CI must now qualify this correction. No merge, production migration, deployment, Render configuration, secret, paid infrastructure or Connect caller change was performed.
 - PR #308 remains draft. The separate local PostgreSQL/runtime-role qualification and anonymous Connect caller correction remain outstanding; this test-compile fix does not close them.
+
+
+### 2026-12-01 — exact-head qualification completed after Actions allowance restored
+
+Owner confirmed that the previous merge hold was solely due to GitHub Actions allowance limits and that those limits are now lifted. Qualification and merge readiness are therefore determined by source review and exact-head evidence, not the old hold.
+
+#### CI diagnosis and test corrections
+- Exact-head run #5797 was cancelled during runner/container initialization; it provided no source validation.
+- Run #5800 passed web quality, build, the full disposable PostgreSQL migration chain and the existing Actor Gateway/Auth Issuer/Business provisioning/storage qualification steps. Its full test suite exposed a test-only source-path issue in the new Business Analytics migration contract test.
+- Corrected the migration contract to inspect the actual TypeScript repository source. Run #5801 then passed both `quality` and `web-quality`, including all 1,101 tests and the full disposable PostgreSQL migration/role qualification. This established the full-suite baseline but did not yet prove the analytics-specific runtime role/trigger behavior.
+- Added `scripts/qualify-business-analytics-postgres.mjs` and integrated its syntax check and execution into `.github/workflows/ci.yml`. It uses the isolated `ghm_runtime` and `ghm_migrator` connections on disposable PostgreSQL only.
+- The first dedicated run #5803 identified a qualification-script issue: the migrator cannot resolve `ghm.*` relation names for ACL inspection because it intentionally lacks schema USAGE. Corrected the ACL inspection to resolve relation/column/schema OIDs through PostgreSQL catalogs. No production privileges were widened.
+- Exact-head run #5804 at `f486b7cfae83ea862a247d017ff1f7c133e1bd68` passed both `quality` and `web-quality`. The workflow's pull-request merge ref included current main commit `8d993117ca2680ab95165f978c3125262ddcf552` (PR #303), so the combined source tree was qualified.
+
+#### Business Analytics PostgreSQL qualification evidence
+The dedicated step completed successfully and verified:
+- Exact disposable runtime/migrator identities.
+- Required runtime SELECT/INSERT/sequence and visitor-table privileges, limited Business counter-column UPDATE, and absence of event UPDATE/DELETE, featured-column UPDATE and schema CREATE.
+- Anonymous profile-view recording, same-Business visitor dedupe, independent dedupe across Businesses, and acceptance again after the 24-hour window.
+- The profile-view counter trigger executes successfully under the actual `ghm_runtime` role and increments exactly once for accepted deduplicated views.
+- Dashboard projection maps GHM Enquiries to leads, Project Quotes to quotes, and accepted Project Quotes to `projects_won`; owner access succeeds while ordinary member and cross-Business access are denied.
+
+#### Compatibility clarification
+- The inspected legacy Connect migration defines the canonical engagement vocabulary and dashboard projection, but does not contain the claimed 24-hour visitor-deduplication table/rule. GHM's 24-hour visitor dedupe is an additional bounded behaviour, not represented as verified legacy parity.
+- Active Connect PR #68's event source values are `web` and `mobile`; the GHM bounded source vocabulary matches those active caller values.
+- Analytics remains free-access for active owner/administrator membership; no paid entitlement, subscription, PayFast or promotion authority was introduced.
+- The anonymous Connect caller regression remains a separate Connect-client correction: the existing PR #68 service short-circuits unauthenticated visitors. GHM's endpoint is ready to accept anonymous events, but the client transport must be corrected before anonymous Marketplace engagement is restored end-to-end.
+
+#### Readiness and boundaries
+- PR #308 exact head `f486b7cfae83ea862a247d017ff1f7c133e1bd68` passed exact-head CI run #5804: `quality` and `web-quality` both successful.
+- This qualifies source and disposable PostgreSQL behavior. It does not authorize production migration, production cutover, Render deployment/configuration, payment activation or paid infrastructure.
+- No production database or Render service was changed. The production migration manifest remains `[]`.
