@@ -379,3 +379,20 @@ test('production exception manifest excludes checksums already represented by cu
       `production exception ${version} duplicates the legacy CRLF source checksum`);
   }
 });
+
+
+test('manual Business Capability create cutover revokes column and table INSERT but remains outside automatic production batches', () => {
+  const cutover = readFileSync(new URL('../database/cutovers/20261120012000_revoke_legacy_business_capability_runtime_create.sql', import.meta.url), 'utf8');
+  assert.match(cutover, /REVOKE INSERT\\s*\\(\\s*business_id,[\\s\\S]*?created_by\\s*\\)\\s*ON TABLE ghm\\.business_capability/i);
+  assert.match(cutover, /REVOKE INSERT ON TABLE ghm\\.business_capability/i);
+
+  const migrationsDir = fileURLToPath(new URL('../database/migrations/', import.meta.url));
+  assert.equal(
+    readdirSync(migrationsDir).some(name => name.startsWith('20261120012000_')),
+    false,
+    'manual cutover must never be discovered as an automatic migration',
+  );
+
+  const batches = JSON.parse(readFileSync(new URL('../config/production-migration-batches.json', import.meta.url), 'utf8'));
+  assert.deepEqual(batches, [], 'no production migration batch is authorized by this PR');
+});
