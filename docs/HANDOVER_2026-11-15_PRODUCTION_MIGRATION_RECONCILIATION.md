@@ -290,3 +290,16 @@ PR #305, **Gate production migrations behind reviewed contiguous batches**, was 
 **Production boundary unchanged:** merging PR #305 merges the guarded migration-batch selector/planner implementation only. It does not authorize or execute any production migration. No production SQL, ledger, database role/ACL, secret, credential, Render service/configuration, deployment, restart, payment action, or paid resource was changed. No production batch is selected; the execution manifest remains empty. The read-only planner's historical production audit evidence remains as recorded above and must not be misrepresented as a fresh production execution or deployment check.
 
 PR #303 remains a separate manual Business Capability column-privilege cutover and was not merged or modified by this action. Its own source, operational preconditions, and qualification remain separate.
+
+
+### Correction — PR #303 had already merged before PR #305
+
+The preceding paragraph saying PR #303 remained separate/unmerged is superseded. PR #303 was already merged into `main` on 2026-12-01 at 04:37:12 UTC:
+
+- PR #303 exact head: `d74ce8488a0be8d5f243eff1ed0d88b738b85f08`.
+- Merge commit: `8d993117ca2680ab95165f978c3125262ddcf552`.
+- Exact-head Actions run `45242302305` passed both `quality` and `web-quality`; Cloudflare Pages check also succeeded.
+- PR #303 installs the guarded manual Business Capability column-level INSERT/sequence privilege cutover and its qualification code. It did **not** execute that cutover in production.
+- PR #303's manual cutover remains a separately authorized operational action with its own preconditions. Its merge is not production execution authorization.
+
+PR #305 was subsequently synchronized with that mainline merge, qualified at its own exact head, and merged as recorded above. Neither merge altered production state.
