@@ -1,3 +1,8 @@
+-- DEPRECATED COMBINED CUTOVER — DO NOT USE FOR NEW CUTOVERS.
+-- Replaced by 20261201010000_authentication_issuer_enablement.sql followed,
+-- only after explicit approval and full qualification, by
+-- 20261201020000_authentication_runtime_auth_retirement.sql.
+-- Retained as historical qualification reference only; do not apply to production.
 -- MANUAL CUTOVER ONLY — do not place this file in database/migrations.
 -- Apply only after all auth routes have moved to the isolated Authentication Issuer,
 -- its separate service and private routing/public ingress have passed end-to-end
