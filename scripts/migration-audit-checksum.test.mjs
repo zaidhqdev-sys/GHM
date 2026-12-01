@@ -225,6 +225,14 @@ const EXPECTED_PRODUCTION_PENDING_MIGRATIONS = Object.freeze([
   {
     "version": "20261120011000",
     "name": "allow_signed_business_capability_create_assertion"
+  },
+  {
+    "version": "20261125010000",
+    "name": "add_protected_business_featured_directory_order"
+  },
+  {
+    "version": "20261125020000",
+    "name": "add_business_engagement_analytics"
   }
 ]);
 
