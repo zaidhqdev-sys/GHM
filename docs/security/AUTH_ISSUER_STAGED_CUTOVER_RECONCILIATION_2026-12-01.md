@@ -1,0 +1,39 @@
+# Auth Issuer staged cutover reconciliation — 2026-12-01
+
+**Status:** source/runbook engineering follow-up; no production action authorized.
+
+## Finding
+
+The current Auth Issuer verifier enforces the final runtime auth ACL (two external-identity lookup functions) before the issuer starts listening. The existing manual SQL combines issuer grants with revocation of the Resource API runtime's lifecycle grants. This conflicts with the documented requirement to bring up and smoke-test the issuer while preserving the old auth path. It creates a cutover ordering problem: either the issuer cannot start under the pre-cutover ACL, or the old runtime authority is removed before the issuer and clients are proven ready.
+
+The 1-Dec Render deploy built but failed at database_privilege_assertion; the preceding identity and privilege-inventory stages passed. Production evidence records no issuer schema USAGE, no issuer function EXECUTE, and two missing functions supplied by migrations 20261112020000 and 20261112030000.
+
+## Client route audit
+
+- QuoteFlow has separate issuer and Resource API origins. The GHM auth client sends registration/login/refresh/logout to the issuer origin; the issuer origin remains unconfigured and auth fails closed.
+- Connect's native bearer facade currently targets the Resource API origin for /api/v1/auth/*. Its optional browser-cookie BFF proxies /api/v1/auth/web/* to the Resource API URL. No source evidence establishes either path as routed to the isolated issuer. Connect requires a focused issuer-origin and BFF upstream reconciliation while preserving native bearer and optional same-origin cookie contracts.
+- GHM Resource API production entry point disables its own auth routes. Do not assume those routes provide a working fallback.
+- Issuer password-recovery delivery is not implemented; recovery request returns 503 until an approved delivery adapter exists.
+
+## Required design
+
+Split the combined manual cutover into two independently guarded manual stages:
+
+1. **Issuer enablement:** grant issuer schema USAGE and exactly ten reviewed auth functions; retain runtime's exact 16-function pre-cutover auth allow-list.
+2. **Runtime retirement:** after issuer readiness, full lifecycle smoke tests, client routing and rollback compatibility pass, revoke runtime lifecycle functions, retaining exactly the two approved external-identity lookup functions.
+
+Update issuer startup verification to accept only the two exact runtime states (16-function overlap or two-function final) while always requiring the exact issuer ten-function allow-list and all other existing least-privilege constraints. Reject every other ACL state. Add stage-specific rollback artifacts and exact disposable PostgreSQL qualification for pre-cutover, overlap, final and rollback states using the actual guarded SQL artifacts and restricted principals.
+
+## Required gates
+
+- Authoritative production ledger/checksum reconciliation through ghm_migrator; production manifest remains [].
+- Two required issuer migrations present and verified before stage one.
+- Fresh backup and independently verified restore. The 23-Nov export record (65 .dat, zero zero-byte files) is not restore proof; recorded Render PITR is 3 days on Hobby / 7 days on Pro.
+- Approved DB network/TLS topology, issuer-only DB credential/signing-key/pepper custody, exact-lockfile npm advisory disposition.
+- Manual issuer deploy with auto-deploy OFF; /readyz and positive/negative auth lifecycle qualification.
+- Separate QuoteFlow and Connect route cutover, including Connect native and browser BFF paths.
+- Explicit owner approval for each production migration, manual SQL stage, secrets, service settings, deploy and routing change.
+
+## Current disposition
+
+No production SQL, migration, grant, role, membership, secret, Render configuration, deployment, product route, APK or user data changed. No action is authorized by this note. The existing combined production cutover must not be executed as a first step.
