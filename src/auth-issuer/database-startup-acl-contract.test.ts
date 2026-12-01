@@ -156,7 +156,7 @@ test('pre-Stage-1 qualification models the exact 18-function production baseline
   assert.ok(fixtureStart >= 0 && fixtureReset > fixtureStart && legacyReaderGrant > fixtureReset);
   assert.ok(baseline > legacyReaderGrant && preStageOne > baseline && stageOneOverlap > preStageOne);
   assert.ok(legacyGrant > stageOneOverlap && stageTwo > legacyGrant);
-  assert.match(qualificationSource, /unsafe_function_grantees\.length,\\s*6/);
+  assert.match(qualificationSource, /unsafe_function_grantees\.length,\s*6/);
   assert.match(qualificationSource, /stage-one rollback must restore the exact 18-function post-prerequisite baseline/);
-  assert.match(qualificationSource, /actorGatewayLegacyAuthAfterRetirement\.rows\\[0\\]\.remaining, 0/);
+  assert.match(qualificationSource, /actorGatewayLegacyAuthAfterRetirement\.rows\[0\]\.remaining, 0/);
 });
