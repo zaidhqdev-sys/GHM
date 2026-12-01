@@ -296,3 +296,13 @@ The dedicated step completed successfully and verified:
 - PR #308 exact head `f486b7cfae83ea862a247d017ff1f7c133e1bd68` passed exact-head CI run #5804: `quality` and `web-quality` both successful.
 - This qualifies source and disposable PostgreSQL behavior. It does not authorize production migration, production cutover, Render deployment/configuration, payment activation or paid infrastructure.
 - No production database or Render service was changed. The production migration manifest remains `[]`.
+
+
+### PR #308 merged — 2026-12-01
+
+- PR #308 was marked ready and squash-merged after exact-head qualification.
+- Merge commit: `b387f5eb3480ba816cdf5ed5d4d0f8c2b1537dfe`.
+- Qualified source head: `f486b7cfae83ea862a247d017ff1f7c133e1bd68`; docs-only readiness/qualification handover commit `d54888955c51fc41fcb9de54b361b38ae8609192` was included in the merge.
+- Exact-head CI run #5804 passed `quality` and `web-quality`; the dedicated Business Analytics PostgreSQL qualification passed all runtime ACL, visitor dedupe, 24-hour expiry, trigger, dashboard mapping and authorization checks.
+- Merge contains source, tests, CI qualification and documentation only. It did not apply production migrations, change production database state, deploy or reconfigure Render, activate payments, or authorize a production cutover. `config/production-migration-batches.json` remains `[]`.
+- Separate follow-up remains: correct the Connect PR #68 anonymous engagement caller so anonymous visitors actually invoke the GHM public engagement endpoint. Do not treat the backend merge alone as end-to-end anonymous engagement parity.
