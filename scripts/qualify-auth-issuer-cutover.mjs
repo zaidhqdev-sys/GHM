@@ -93,7 +93,7 @@ try {
         createdLegacyAuthorityFixtures.push(fixture.signature);
       }
       await legacyFixtureClient.query(
-        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
+        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
       );
     }
     await legacyFixtureClient.query('COMMIT');
