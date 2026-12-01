@@ -2269,3 +2269,18 @@ After the GHM/Connect/QuoteFlow source merges, the existing `ghm-auth-issuer` se
 - The `NPM_CONFIG_PRODUCTION=false` build-only setting remains on the existing issuer service. Auto-deploy remains OFF. No further deploy was triggered after the fail-closed startup.
 
 This confirms the previous build-only issue is corrected. The next runtime gate is not a code build: the dedicated issuer DB identity/connection string and approved network/TLS path must be provisioned under the existing production authorization process. Do not paste credentials into chat or reuse a different service's DB URL.
+
+
+## 2026-12-01 — Auth Issuer dedicated-pool import isolation correction
+
+The first successful Auth Issuer build (Render deploy `dep-dc75tdh5efls73fc8llg`) failed closed at startup with `Missing required environment variable: GHM_RUNTIME_DATABASE_URL`, even though the issuer server itself is written to require the separate `GHM_AUTH_ISSUER_DATABASE_URL`.
+
+Source tracing identified the cause: `src/auth/foundation/persistence.ts` imports `withTransaction`; `src/db/transaction.ts` statically imported the Resource API's global `db/pool`; and `db/pool` eagerly imports shared `config`, which requires `GHM_RUNTIME_DATABASE_URL`. The Auth Issuer already passes its dedicated `ghm_auth_issuer` pool into `PostgresAuthPersistence`, so loading the Resource API pool/config is unnecessary and violates the intended process/credential isolation.
+
+Focused fix on branch `fix/auth-issuer-dedicated-pool-isolation-20261201`:
+- `withTransaction` now resolves the shared Resource API pool lazily only when no pool is supplied.
+- Services that pass an explicit pool (including Auth Issuer) no longer import or require `GHM_RUNTIME_DATABASE_URL`.
+- Existing Resource API callers that omit a pool retain the prior shared-pool behavior.
+- A child-process regression test instantiates `PostgresAuthPersistence` with a fake dedicated pool while explicitly removing both `GHM_RUNTIME_DATABASE_URL` and `DATABASE_URL`; it verifies the transaction completes using only the supplied pool.
+
+This is a code-isolation fix, not permission to set `GHM_RUNTIME_DATABASE_URL` on the issuer. Do not work around the failure by copying the Resource API's database URL or credentials. Exact-head CI must pass before merge. After merge, a further Render deploy remains subject to the issuer's separate DB identity, exact ACL allow-list, TLS/network topology and security advisory gates. No secret, database role, grant, production migration, or new Render service was created by this fix.
