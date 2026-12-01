@@ -263,3 +263,12 @@ Owner confirmed the Actions allowance hold is lifted; merge readiness is now bas
 - Added a regression test asserting the manual Business Capability cutover contains both column-level and table-level INSERT revocations, remains outside `database/migrations`, and the production batch manifest remains exactly `[]`.
 - PR #305 exact source head for the combined code/test change: `75ee3750ea3f726716e1ed06145c3c949061b4b7`. Exact-head CI run #5809 is pending; do not mark ready or merge until both quality jobs pass and GitHub reports the PR mergeable after conflict recalculation.
 - Production planner remains read-only. Production manifest remains `[]`; no production SQL, migration, role, grant, credential, secret, Render setting, deployment, restart, payment state or paid resource was changed.
+
+
+## 2026-12-01 — PR #305 exact-head CI result and remaining mergeability check
+
+- PR #305 current head: `23b47e1bd87daf5083c83a85d6e3931331137da9`.
+- Exact-head Actions run #5814 (`46581087994`) completed successfully: both `web-quality` and `quality` passed. The quality job completed its disposable PostgreSQL migration chain, Actor Gateway checks, and full test suite.
+- The preceding run #5813 (`46580631060`) failed in the newly added migration-cutover contract test because the test regex was double-escaped and therefore matched literal backslashes. Corrected the regex in the current head; #5814 is the confirming green run.
+- GitHub currently reports PR #305 `mergeable=false`, `mergeable_state=dirty`, despite the PR branch containing the current mainline commit and exact-head CI passing. Do not merge while GitHub reports this state. Reconcile the PR mergeability/conflict state first, then rerun exact-head CI if the head changes.
+- No production migrations were applied; `config/production-migration-batches.json` remains `[]`. No Render service, production role, secret, credential, deployment, restart, or paid resource was changed.
