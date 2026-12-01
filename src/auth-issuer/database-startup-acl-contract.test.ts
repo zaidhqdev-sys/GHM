@@ -104,6 +104,8 @@ test('staged SQL preserves runtime overlap during issuer enablement and guards r
   assert.match(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_read_connect_identity_authority\(bigint\) FROM PUBLIC, ghm_runtime, ghm_auth_issuer/);
   assert.match(enablementRollback, /GRANT EXECUTE ON FUNCTION ghm\.auth_read_account_email\(bigint\) TO ghm_runtime/);
   assert.match(enablementRollback, /GRANT EXECUTE ON FUNCTION ghm\.auth_read_connect_identity_authority\(bigint\) TO ghm_runtime/);
+  assert.match(enablementRollback, /exact 16-function runtime overlap/);
+  assert.match(enablementRollback, /issuer must retain exactly ten auth function grants/);
   assert.match(retirement, /runtime_functions <> 16/);
   assert.match(retirement, /issuer_functions <> 10/);
   assert.match(retirement, /session_user IS DISTINCT FROM 'ghm_migrator'/);
