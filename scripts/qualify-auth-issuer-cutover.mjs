@@ -197,6 +197,45 @@ try {
     process.cwd(),
     'database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql',
   ), 'utf8');
+  const preStageOneRuntimeFunctions = await issuerPool.query(`
+    WITH expected(signature) AS (
+      SELECT unnest(ARRAY[
+        'ghm.auth_create_account(text,text,text,text,text,integer,integer,integer)',
+        'ghm.auth_lookup_password_by_normalized_email(text)',
+        'ghm.auth_set_password(bigint,text,text,text,integer,integer,integer)',
+        'ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)',
+        'ghm.auth_create_session_with_refresh(bigint,bytea)',
+        'ghm.auth_validate_session(bigint)',
+        'ghm.auth_rotate_refresh(bytea,bytea)',
+        'ghm.auth_revoke_by_refresh_hash(bytea,text)',
+        'ghm.auth_issue_recovery(bigint,bytea,timestamp with time zone)',
+        'ghm.auth_redeem_recovery(bytea)',
+        'ghm.auth_redeem_recovery_with_count(bytea)',
+        'ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)',
+        'ghm.auth_lookup_quoteflow_migration_reset_enrollment(text)',
+        'ghm.auth_complete_quoteflow_migration_reset(bytea,text,integer,integer,integer)',
+        'ghm.auth_lookup_external_identity(text,text)',
+        'ghm.auth_lookup_business_external_mapping(text,text)',
+        'ghm.auth_read_account_email(bigint)',
+        'ghm.auth_read_connect_identity_authority(bigint)'
+      ]::text[])
+    )
+    SELECT
+      ARRAY(
+        SELECT p.oid::regprocedure::text
+          FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+         WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+           AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
+         ORDER BY 1
+      ) AS actual,
+      ARRAY(SELECT signature::regprocedure::text FROM expected ORDER BY 1) AS expected
+  `);
+  assert.deepEqual(
+    preStageOneRuntimeFunctions.rows[0].actual,
+    preStageOneRuntimeFunctions.rows[0].expected,
+    'post-prerequisite pre-Stage-1 baseline must contain exactly the 16 overlap functions plus two legacy readers',
+  );
+
   const reapplyIssuerCutoverClient = await migratorPool.connect();
   try {
     await reapplyIssuerCutoverClient.query('SET ROLE ghm_schema_owner');
@@ -262,8 +301,8 @@ try {
   // to an unexpected non-owner role, not just PUBLIC or known application roles.
   const baselineIssuerAcl = await readAuthIssuerDatabasePrivileges(issuerPool);
   const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool);
-  assert.equal(baselineIssuerAcl.schema_usage, false, 'issuer must remain disabled before Stage 1');
-  assert.equal(baselineIssuerAcl.executable_functions.length, 0, 'issuer must have no auth function grants before Stage 1');
+  assertAuthIssuerDatabasePrivileges(baselineIssuerAcl);
+  assertActorGatewayDatabasePrivileges(baselineActorAcl);
   assert.equal(baselineIssuerAcl.unsafe_function_defaults, false, 'issuer default function ACL baseline must be safe');
   assert.equal(baselineActorAcl.unsafe_function_defaults, false, 'Actor Gateway default function ACL baseline must be safe');
   assert.deepEqual(baselineIssuerAcl.unsafe_security_definer_functions, [], 'every GHM SECURITY DEFINER function must be schema-owner-owned with the pinned pg_temp-last search_path');
@@ -271,44 +310,7 @@ try {
   assert.deepEqual(baselineIssuerAcl.public_executable_security_definer_functions, [], 'PUBLIC must not execute any GHM SECURITY DEFINER function before Stage 1');
   assert.deepEqual(baselineIssuerAcl.unsafe_function_grantees, [], 'issuer-only functions may be executable by ghm_runtime only within the separately asserted issuer function boundary; all other non-owner grantees are rejected');
   assert.deepEqual(baselineActorAcl.unsafe_function_grantees, [], 'Actor Gateway functions must not be executable by any non-owner principal except ghm_actor_gateway');
-  const preStageOneRuntimeFunctions = await issuerPool.query(`
-    WITH expected(signature) AS (
-      SELECT unnest(ARRAY[
-        'ghm.auth_create_account(text,text,text,text,text,integer,integer,integer)',
-        'ghm.auth_lookup_password_by_normalized_email(text)',
-        'ghm.auth_set_password(bigint,text,text,text,integer,integer,integer)',
-        'ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)',
-        'ghm.auth_create_session_with_refresh(bigint,bytea)',
-        'ghm.auth_validate_session(bigint)',
-        'ghm.auth_rotate_refresh(bytea,bytea)',
-        'ghm.auth_revoke_by_refresh_hash(bytea,text)',
-        'ghm.auth_issue_recovery(bigint,bytea,timestamp with time zone)',
-        'ghm.auth_redeem_recovery(bytea)',
-        'ghm.auth_redeem_recovery_with_count(bytea)',
-        'ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)',
-        'ghm.auth_lookup_quoteflow_migration_reset_enrollment(text)',
-        'ghm.auth_complete_quoteflow_migration_reset(bytea,text,integer,integer,integer)',
-        'ghm.auth_lookup_external_identity(text,text)',
-        'ghm.auth_lookup_business_external_mapping(text,text)',
-        'ghm.auth_read_account_email(bigint)',
-        'ghm.auth_read_connect_identity_authority(bigint)'
-      ]::text[])
-    )
-    SELECT
-      ARRAY(
-        SELECT p.oid::regprocedure::text
-          FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-         WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
-           AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
-         ORDER BY 1
-      ) AS actual,
-      ARRAY(SELECT signature::regprocedure::text FROM expected ORDER BY 1) AS expected
-  `);
-  assert.deepEqual(
-    preStageOneRuntimeFunctions.rows[0].actual,
-    preStageOneRuntimeFunctions.rows[0].expected,
-    'post-prerequisite pre-Stage-1 baseline must contain exactly the 16 overlap functions plus two legacy readers',
-  );
+
 
   const schemaDefaultAclProbe = await migratorPool.connect();
   let schemaDefaultAclProbeInstalled = false;
