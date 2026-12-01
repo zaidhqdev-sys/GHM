@@ -12,6 +12,7 @@ $operator_guard$;
 DO $issuer_guard$
 DECLARE
   issuer_functions integer;
+  runtime_functions integer;
 BEGIN
   IF NOT has_schema_privilege('ghm_auth_issuer', 'ghm', 'USAGE')
      OR has_schema_privilege('ghm_auth_issuer', 'ghm', 'CREATE') THEN
@@ -23,6 +24,13 @@ BEGIN
      AND has_function_privilege('ghm_auth_issuer',p.oid,'EXECUTE');
   IF issuer_functions <> 10 THEN
     RAISE EXCEPTION 'issuer must retain exactly ten auth function grants';
+  END IF;
+  SELECT count(*) INTO runtime_functions
+    FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+     AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE');
+  IF runtime_functions <> 2 THEN
+    RAISE EXCEPTION 'runtime retirement rollback requires the exact two-function final state';
   END IF;
 END;
 $issuer_guard$;
