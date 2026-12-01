@@ -1807,3 +1807,31 @@ No remote branches were deleted. No worktree directories or files were removed.
 All worktrees containing dirty, staged, untracked, active-merge, qualification, or forensic material remain preserved. In particular, `C:\GHM-main`, `C:\GHM`, `C:\GHM-migration-audit`, `C:\GHM-checksum-validation`, `C:\GHM-audit-pr140`, and `C:\GHM-pr305-ci-20261123` were not modified or removed. The PR #305 validation checkout is retained because it was used for the recorded production read-only planner run.
 
 The remaining clean historical worktrees require individual provenance review before any removal. No production migration, database, ACL, credential, secret, Render service, deployment, payment, or paid resource was changed.
+
+## Local branch and worktree cleanup — 2026-12-01 (final disposition)
+
+The verified cleanup removed only the three local branches whose commits were
+already reachable from origin/main:
+- ci/pr305-trigger-20261123
+- feat/signed-business-capability-create
+- hardening/business-identity-insert-column-acl
+
+The following local-only branches were inspected and retained:
+- construction/ghm-dependency-security-refresh — unique package.json and
+  package-lock.json security dependency update; no upstream configured.
+- feat/production-migration-batch-execution-20261115 — historical PR #285;
+  superseded by merged PR #305; preserve as evidence, do not merge.
+- feat/project-detail-update-api — distinct Project API implementation and
+  qualification history; preserve pending separate review.
+- fix/payfast-payment-date-timezone-20261108 — parked PR #233; preserve for
+  later PayFast provider timestamp review.
+- test/actor-gateway-assertion-replay-boundaries-20261115 — preserve pending
+  separate PR/handover disposition.
+
+All other registered worktrees were retained, including active or dirty
+worktrees, detached production/audit/validation evidence, and historical PR
+continuations. No worktree directories, user files, remote branches, production
+database objects, or deployment settings were deleted or changed.
+
+`git worktree prune --dry-run` reported no stale registrations. No further
+branch or worktree deletion is authorized by this cleanup record.
