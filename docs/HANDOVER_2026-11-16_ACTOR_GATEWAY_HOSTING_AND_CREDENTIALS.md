@@ -2269,3 +2269,15 @@ After the GHM/Connect/QuoteFlow source merges, the existing `ghm-auth-issuer` se
 - The `NPM_CONFIG_PRODUCTION=false` build-only setting remains on the existing issuer service. Auto-deploy remains OFF. No further deploy was triggered after the fail-closed startup.
 
 This confirms the previous build-only issue is corrected. The next runtime gate is not a code build: the dedicated issuer DB identity/connection string and approved network/TLS path must be provisioned under the existing production authorization process. Do not paste credentials into chat or reuse a different service's DB URL.
+
+
+## 2026-12-01 — Auth Issuer ACL verifier schema-usage bootstrap correction
+
+The Auth Issuer startup failure was traced further into its privilege verifier. Its expected-signature CTE converted hard-coded names with `signature::regprocedure`. PostgreSQL resolves that type through schema visibility; the dedicated issuer principal is intentionally denied `USAGE` on schema `ghm` before cutover. That can cause the verifier query itself to fail with SQLSTATE `42501` before it returns the intended `schema_usage_missing` diagnosis.
+
+A focused source correction is in progress on `fix/auth-issuer-acl-verifier-no-schema-usage-20261201`:
+- Normalize both fixed expected-signature allow-lists as text and compare them with catalog-derived canonical `p.oid::regprocedure::text` values. No expected signature is resolved through a `regprocedure` input cast.
+- Add a disposable PostgreSQL regression to run the exact verifier as the pre-cutover issuer principal, assert schema USAGE is absent, and assert the verifier returns structured privilege state and fails closed with `schema_usage_missing` rather than SQLSTATE `42501`.
+- Keep the existing post-cutover verifier and full issuer cutover qualification unchanged.
+
+This is source/test-only. It does not grant schema USAGE, apply either missing auth migration, run the manual issuer cutover, set secrets, alter roles, or deploy Render. The production migration manifest remains exactly `[]`. Exact-head CI is required before merge; this source correction does not itself authorize production ACL changes or issuer deployment.
