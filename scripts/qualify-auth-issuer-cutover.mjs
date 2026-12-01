@@ -93,7 +93,7 @@ try {
         createdLegacyAuthorityFixtures.push(fixture.signature);
       }
       await legacyFixtureClient.query(
-        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
+        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_auth_issuer, ghm_payment_provider`,
       );
     }
     await legacyFixtureClient.query('COMMIT');
@@ -433,6 +433,32 @@ try {
     ['connect', `issuer-overlap-${randomUUID()}`],
   );
 
+  // Reintroduce the legacy Actor Gateway grant only after its baseline verifier
+  // and negative-grant probes have passed. Stage two must remove this historical
+  // grant together with the Resource API legacy authority.
+  const legacyGatewayGrantClient = await migratorPool.connect();
+  try {
+    await legacyGatewayGrantClient.query('BEGIN');
+    await legacyGatewayGrantClient.query('SET LOCAL ROLE ghm_schema_owner');
+    for (const fixture of legacyAuthorityFixtures) {
+      await legacyGatewayGrantClient.query(
+        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_actor_gateway`,
+      );
+    }
+    await legacyGatewayGrantClient.query('COMMIT');
+  } catch (error) {
+    await legacyGatewayGrantClient.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    legacyGatewayGrantClient.release();
+  }
+  const actorGatewayWithLegacyAuth = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  assert.equal(
+    actorGatewayWithLegacyAuth.unsafe_function_grantees.length,
+    6,
+    'Actor Gateway verifier must detect all three legacy authority grants before stage-two retirement',
+  );
+
   // Stage two is deliberately applied only after the overlap state has passed
   // the exact issuer startup verifier and runtime positive lookup probe.
   const retireRuntimeClient = await migratorPool.connect();
@@ -463,6 +489,23 @@ try {
   `);
   assert.deepEqual(runtimeAuthFunctions.rows[0].actual,runtimeAuthFunctions.rows[0].expected,
     'stage two must leave runtime exactly the two reviewed external identity lookups');
+  const actorGatewayLegacyAuthAfterRetirement = await actorGatewayPool.query(`
+    SELECT count(*)::integer AS remaining
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'ghm'
+       AND p.oid::regprocedure::text IN (
+         'ghm.auth_read_account_email(bigint)',
+         'ghm.auth_read_connect_identity_authority(bigint)',
+         'ghm.auth_revoke_all_sessions_for_account(bigint,text)'
+       )
+       AND has_function_privilege('ghm_actor_gateway', p.oid, 'EXECUTE')
+  `);
+  assert.equal(actorGatewayLegacyAuthAfterRetirement.rows[0].remaining, 0,
+    'stage two must remove all three legacy authority grants from Actor Gateway');
+  const actorGatewayPrivilegesAfterRetirement = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  assert.deepEqual(actorGatewayPrivilegesAfterRetirement.unsafe_function_grantees, [],
+    'Actor Gateway ACL verifier must pass after stage-two legacy authority retirement');
 
   const runtimePrivilegesAfterIssuerCutover = await readRuntimeDatabaseFunctionPrivileges(runtimePool);
   try {
