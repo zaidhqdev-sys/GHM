@@ -1746,3 +1746,14 @@ The integration preserves the current 43-function baseline and all existing manu
 **Scope boundary:** this merge changes source, tests, manual SQL artifacts and handover documentation only. It does not authorize or perform the production storage ACL cutover. No production migration, grant/ACL, role, credential, secret, Render setting, deployment, bucket, object, or traffic was changed. The production cutover remains separately gated on deployed and qualified Resource API/Actor Gateway, isolated principal checks, provider lifecycle dual-proof, role administration, fresh verified backup/recovery, and explicit owner authorization.
 
 The PR #286 historical branch remains unchanged and open/draft; its storage-specific work has been integrated through PR #310 on current main. Refresh the full Windows worktree inventory before any subsequent branch/worktree operation. Preserve the unfinished merge and all staged, unstaged, and untracked work in `C:\\GHM-main`.
+
+
+## PR #285 production migration execution branch disposition — 2026-12-01
+
+PR #285 (`feat: add bounded incremental production migration execution`) was reviewed after PR #310 merged. It remains open/draft at head `1bde56b93b00408b3bd18093390ec221fd2f72fe`, 152 commits ahead and 315 behind current main; its branch diverges from main at `61cd1121a1fb30e3b28c250b7b6812707f1c9109`. It is not safe to merge or rebase wholesale.
+
+The bounded production migration batch selector/runner work from this historical branch was superseded and integrated through PR #305, merged at `bdbc6af93197c26f6a34549177025c4806f51745`. Current main has the guarded contiguous-prefix runner; `config/production-migration-batches.json` was verified as exactly `[]`. No production execution is authorized.
+
+PR #285's remaining unique files include a read-only preflight hard-coded to the historical first four pending migrations, a disposable qualification for that same old prefix, an earlier batch-guard qualification, and a storage migration drift classifier. The first-four scripts are tied to an obsolete queue and are not candidates for wholesale reuse against the current pending inventory. The drift classifier is an isolated historical artifact not present on main; it has not been shown to be required by the current production audit or migration runner. No unique PR #285 code was copied or merged during this review.
+
+**Disposition:** preserve PR #285 open/draft as historical source for now; do not rebase, merge, cherry-pick or revive its first-four migration assumptions. Any later reuse of an isolated helper must first be justified against the current live ledger, pending queue and current main migration/qualification contracts. Keep the production batch manifest exactly empty and do not run production migrations. No production database, role, ACL, secret, Render setting, deployment or migration state was changed.
