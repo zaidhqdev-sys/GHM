@@ -251,3 +251,15 @@ Correction to the earlier synchronization note: the documentation synchronizatio
 - Post-merge reads confirm `config/production-migration-batches.json` is exactly `[]`, the current-state/objectives blobs remain the synchronized versions, and the hosting handover retains both the PR historical section and the mainline Render section.
 
 This was a Git-history reconciliation using the existing reviewed tree, not a migration implementation change. No migration SQL, pending allowlist, production manifest, production database, roles/ACLs, credentials, secrets, Render configuration, services, deployments, payments, or paid resources were changed. No CI was manually triggered as part of this merge; any automatically triggered check status must be read from the merge commit before relying on qualification.
+
+
+## 2026-12-01 — PR #303 integration and migration-gate requalification
+
+Owner confirmed the Actions allowance hold is lifted; merge readiness is now based on exact-head CI and source review.
+
+- PR #303 was merged to GHM main as `8d993117ca2680ab95165f978c3125262ddcf552`. It adds the signed Business Capability manual cutover, including revocation of the historical column-level INSERT grant as well as table-level INSERT.
+- PR #305 was based on the pre-#303 main commit `8be9deaa8e007cdc1bbed0bbce95838fa45571a4`. The merge conflict was confined to `src/actor-gateway/database-privileges.ts` and `src/actor-gateway/database-privileges.test.ts`; both files have now been reconciled on the existing PR #305 branch, preserving PR #303's `runtime_column_insert_privileges` inspection and PR #305's staged startup contract. No other overlapping source files were reported by the base/main/PR-head comparison.
+- The combined Gateway privilege assertion retains the staged `pre_business_capability_create` default and explicit `full` mode, while preserving the three reviewed Campaign pre/post-migration function-set allowance. The informational runtime column-INSERT result is surfaced without incorrectly blocking the pre-cutover stage.
+- Added a regression test asserting the manual Business Capability cutover contains both column-level and table-level INSERT revocations, remains outside `database/migrations`, and the production batch manifest remains exactly `[]`.
+- PR #305 exact source head for the combined code/test change: `75ee3750ea3f726716e1ed06145c3c949061b4b7`. Exact-head CI run #5809 is pending; do not mark ready or merge until both quality jobs pass and GitHub reports the PR mergeable after conflict recalculation.
+- Production planner remains read-only. Production manifest remains `[]`; no production SQL, migration, role, grant, credential, secret, Render setting, deployment, restart, payment state or paid resource was changed.
