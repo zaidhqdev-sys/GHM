@@ -1,13 +1,11 @@
 -- MANUAL CUTOVER ONLY — do not place this file in database/migrations.
--- Apply only after all auth routes have moved to the isolated Authentication Issuer,
--- its separate service and private routing/public ingress have passed end-to-end
--- qualification, GHM web/Connect/QuoteFlow issuer URLs are configured, and the
--- issuer has its own verified ghm_auth_issuer database login and secrets.
---
--- This cutover deliberately disables auth lifecycle calls through ghm_runtime.
--- Applying it before route cutover will break registration/login/refresh/logout
--- and password reset on the Resource API. Never apply it to production until the
--- documented service/client/backup/approval gates are satisfied.
+-- STAGE 1 — MANUAL ISSUER ENABLEMENT / OVERLAP ONLY.
+-- Apply only after required auth functions exist, migration ledger/checksums are
+-- reconciled, issuer-specific credentials and DB network/TLS are approved, and
+-- the operator/backup gates are satisfied. Product routes may remain on Resource API.
+-- This stage grants the exact issuer allow-list while retaining runtime's exact
+-- 16-function pre-cutover auth allow-list. It does not retire Resource API authority.
+-- Run stage 2 only after issuer and product-route qualification and explicit approval.
 --
 -- Issuer functions are SECURITY DEFINER and owned by ghm_schema_owner. The issuer
 -- receives EXECUTE only; it receives no direct table/sequence privileges.
