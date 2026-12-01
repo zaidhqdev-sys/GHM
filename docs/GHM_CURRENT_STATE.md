@@ -1631,3 +1631,12 @@ Final result: **`PASS_WITH_PENDING`**. The report confirms:
 - The 54 pending migration entries match the production allowlist exactly, including PR #308 migrations `20261125010000` and `20261125020000`.
 
 Interpretation: repository-to-ledger forensic reconciliation is clean with 54 explicitly allowlisted pending migrations. This is not a production migration approval or execution. No migrations were applied; production schema and data were not changed; `config/production-migration-batches.json` remains exactly `[]`. Keep the pending list as an explicit record of unapplied migrations until separately reviewed and approved.
+
+
+## 2026-12-01 — PR #296 pending migration fixture reconciliation
+
+PR #296's first exact-head CI run `#5821` (source head `05d2362c6029f914acd2cf2375779917131e081e`) had `web-quality` pass and `quality` fail only in two migration-audit checksum tests. The failure was a stale hard-coded `EXPECTED_PRODUCTION_PENDING_MIGRATIONS` fixture: it omitted the PR's own `20261116200000_narrow_business_identity_runtime_insert` entry. The disposable PostgreSQL qualification had already passed, including the new Business Identity column-INSERT allow/deny checks and the rest of the migration chain.
+
+The PR branch's pending allowlist was then reconciled to the current mainline list (54 entries) plus its own migration, for 55 exact pending entries. The hard-coded migration-audit fixture was updated with the same exact version/name pair. The production pending allowlist on main remains 54 entries until this PR is merged; the production batch manifest remains exactly `[]`.
+
+The two branch updates are commits `84b1e70a7097853d679f94e907574d84caba87c6` (pending allowlist) and `88e1ff5d9f1b4495ea0f82e4742844e282bee4a3` (test fixture). PR #296 remains draft and unmerged. New exact-head CI run `#5823` (`46593287574`) was automatically triggered against `88e1ff5d9f1b4495ea0f82e4742844e282bee4a3`; at handover update time, both `quality` and `web-quality` were still running. Do not merge or apply the migration until that exact-head CI passes and the PR's mainline divergence is reconciled. No production database, role/ACL, deployment, service configuration, credential, secret, or live data was changed.
