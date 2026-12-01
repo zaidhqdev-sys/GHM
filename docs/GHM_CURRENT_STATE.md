@@ -1768,3 +1768,12 @@ The audit's 25-November section `SUPERSEDING OWNER SCOPE: GHM BACKEND REPLACEMEN
 **Duplicate-work decision:** do not merge PR #304. Its only proposed changes are documentation; the current-state index duplicates information already present on main, while its audit includes historical portfolio conclusions and superseded recommendations. Preserve the complete audit and its provenance on its existing branch for historical reference, but close PR #304 unmerged as superseded. Do not cherry-pick its stale index update or copy the historical audit wholesale into main. The controlling 25-November owner scope remains recorded in the branch's audit and must be applied in all Connect/QuoteFlow work.
 
 No product source, GHM backend, production database, deployment, payment configuration, legal package or service setting was changed in this reconciliation. No production action was taken. Next engineering work remains the actual Connect and QuoteFlow GHM backend replacement and parity, not another readiness programme.
+
+
+## PR #264 gateway registration identity documentation disposition — 2026-12-01
+
+PR #264 (`docs: record gateway registration identity milestone`) was checked against current main. It is documentation-only (three files, 32 insertions), with three commits ahead / 857 behind main and merge base `d521fab2030e20176541e0709245a5aedb52236e`. Its changes are historical checkpoint notes describing PR #263 and the then-next API-client cutover step.
+
+Those facts are already recorded in the mainline core release handover and ADR-001, including subsequent registration identity GET/PUT integration (PR #266), Actor Gateway and Auth Issuer integration history, later production-readiness constraints and current migration status. The proposed additions do not contribute a unique current implementation or required decision; merging the old current-state index and stale next-step text would duplicate and potentially misstate current status.
+
+**Disposition:** close PR #264 unmerged as superseded documentation. Do not cherry-pick or copy its three documentation changes. The underlying gateway registration identity implementation was already merged through PRs #263 and #266 and remains on main; this close does not revert or alter that implementation. No source code, production database, ACL, credentials, deployment, or service configuration changed.
