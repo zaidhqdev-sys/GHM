@@ -1541,3 +1541,12 @@ No production migration, manual cutover, role/ACL, credential/secret, Render env
 Connect PR #71 is now merged to Connect main as `ecf59e16f7f3d1ca133cf4cdc0ae529c81aae9db`. Its reconciled exact head `8b6da6b2a87bf8044a46084a570f28bcb54b8101` passed Connect Actions run #384 (all 24 quality steps) and Vercel Preview Comments. The existing OnboardingPanel now uses the authenticated GHM onboarding read/start/complete/dismiss routes without changing its UX. The matching GHM migration `20261110100000_create_account_onboarding_progress.sql` remains pending in production, so the source merge is not a live runtime cutover.
 
 Connect PR #70 Project/Opportunity and PR #71 onboarding are both merged. Broad PR #68 remains open/draft and must be reconciled caller-by-caller; do not merge it wholesale or reintroduce those already-merged callers.
+
+
+### Connect Marketplace and Business Engagement caller source merged (2026-12-01)
+
+Connect PR #68 was narrowed to the supported Marketplace Directory and Business Engagement slice and squash-merged to Connect main as `41a1f1e6ac6253b5040b6ed849c7997e94b82147`. Its exact source head `68e6a1e08576c1b8c1d6447bc6e772b0d81b2a57` passed Connect Actions #388 (27 quality steps) and Vercel Preview Comments. Marketplace now uses GHM public Directory with supplier/contractor filters and featured-first projection. The anonymous engagement client is restricted to the one public event POST, sends no credentials/bearer or actor ID, and signed-in calls retain authenticated GHM transport.
+
+The Analytics dashboard UI/read switch was deliberately excluded because historical Supabase analytics have not been imported. Trust Score, Business logo, Capability/admin-commercial, Notifications and Relationships/Outcomes were also excluded pending their distinct runtime/data/authority requirements. The prior broad PR #68 branch history is preserved; only the narrowed diff was merged.
+
+The Connect Marketplace/engagement source is not yet live: GHM PR #308's new schema/API migrations are not applied and the Resource API is not deployed at the merged source head. Do not roll out Connect against the older Resource API. Complete the separately approved GHM production migration/credential/network and deployment process first, then verify the live Directory/engagement routes before Connect rollout.
