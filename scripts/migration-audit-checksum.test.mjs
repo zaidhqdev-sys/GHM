@@ -383,8 +383,8 @@ test('production exception manifest excludes checksums already represented by cu
 
 test('manual Business Capability create cutover revokes column and table INSERT but remains outside automatic production batches', () => {
   const cutover = readFileSync(new URL('../database/cutovers/20261120012000_revoke_legacy_business_capability_runtime_create.sql', import.meta.url), 'utf8');
-  assert.match(cutover, /REVOKE INSERT\\s*\\(\\s*business_id,[\\s\\S]*?created_by\\s*\\)\\s*ON TABLE ghm\\.business_capability/i);
-  assert.match(cutover, /REVOKE INSERT ON TABLE ghm\\.business_capability/i);
+  assert.match(cutover, /REVOKE INSERT\s*\(\s*business_id,[\s\S]*?created_by\s*\)\s*ON TABLE ghm\.business_capability/i);
+  assert.match(cutover, /REVOKE INSERT ON TABLE ghm\.business_capability/i);
 
   const migrationsDir = fileURLToPath(new URL('../database/migrations/', import.meta.url));
   assert.equal(
