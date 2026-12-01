@@ -1534,3 +1534,10 @@ After PR #305 merged, `config/production-migration-batches.json` was re-read fro
 **Deployment and production boundary:** source merges do not execute production migrations, the manual issuer cutover, or PR #303's manual ACL cutover. The production manifest is `[]`; the live ledger handover still records 52 pending migrations, and the new PR #308 migrations are additional to that older snapshot until reconciled. Do not deploy API/gateway/issuer code against an assumed schema or credentials. The issuer still requires the separately qualified `ghm_auth_issuer` principal, exact ACL allow-list, approved TLS/network topology, fresh verified backup, secret custody and separate operational approval. The Actor Gateway needs its own exact production DB ACL preflight and corrected startup port. Render Free's cold-start/private-network constraints remain relevant; do not add paid services or weaken TLS/ADR-001.
 
 No production migration, manual cutover, role/ACL, credential/secret, Render environment, service setting, deployment, restart, payment action, paid infrastructure, or customer/device data was changed during these source merges and inventory reconciliation.
+
+
+### Connect onboarding caller source merged (2026-12-01)
+
+Connect PR #71 is now merged to Connect main as `ecf59e16f7f3d1ca133cf4cdc0ae529c81aae9db`. Its reconciled exact head `8b6da6b2a87bf8044a46084a570f28bcb54b8101` passed Connect Actions run #384 (all 24 quality steps) and Vercel Preview Comments. The existing OnboardingPanel now uses the authenticated GHM onboarding read/start/complete/dismiss routes without changing its UX. The matching GHM migration `20261110100000_create_account_onboarding_progress.sql` remains pending in production, so the source merge is not a live runtime cutover.
+
+Connect PR #70 Project/Opportunity and PR #71 onboarding are both merged. Broad PR #68 remains open/draft and must be reconciled caller-by-caller; do not merge it wholesale or reintroduce those already-merged callers.
