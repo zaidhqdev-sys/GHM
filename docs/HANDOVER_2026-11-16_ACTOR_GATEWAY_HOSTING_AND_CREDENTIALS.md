@@ -2391,3 +2391,15 @@ The latest build log for `dep-dc7916k9v7es73ap5bag` confirms build success but r
 ### Change record
 
 Only Render log retrieval, GitHub source reads and read-only PostgreSQL catalogue/privilege queries were performed. No production SQL, migration, ACL, role, membership, secret, environment variable, TLS/network setting, deployment, restart, product route, or paid resource was changed.
+
+
+## 2026-12-01 — Auth Issuer ACL verifier schema-usage bootstrap correction
+
+The Auth Issuer startup failure has a plausible verifier-level cause requiring disposable reproduction. Its expected-signature CTE converted hard-coded names with `signature::regprocedure`. PostgreSQL resolves that input type through schema visibility; the dedicated issuer principal is intentionally denied `USAGE` on schema `ghm` before cutover. This can cause the verifier query itself to fail with SQLSTATE `42501` before it returns the intended `schema_usage_missing` diagnosis. The sanitized Render log does not identify the failing statement, so this remains a source-backed hypothesis until the regression passes.
+
+A focused correction is under construction on `fix/auth-issuer-acl-verifier-no-schema-usage-mainline-20261201`:
+- Normalize both fixed expected-signature allow-lists as text and compare them with catalog-derived canonical `p.oid::regprocedure::text` values. No expected signature is resolved through a `regprocedure` input cast.
+- Add a disposable PostgreSQL regression to run the exact verifier as the pre-cutover issuer principal, assert schema USAGE is absent, and assert the verifier returns structured privilege state and fails closed with `schema_usage_missing` rather than SQLSTATE `42501`.
+- Keep the existing post-cutover verifier and full issuer cutover qualification unchanged.
+
+This is source/test-only. It does not grant schema USAGE, apply either missing auth migration, run the manual issuer cutover, set secrets, alter roles, or deploy Render. The production migration manifest remains exactly `[]`. Exact-head CI is required before merge; this source correction does not itself authorize production ACL changes or issuer deployment.
