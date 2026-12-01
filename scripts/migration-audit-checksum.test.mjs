@@ -207,6 +207,10 @@ const EXPECTED_PRODUCTION_PENDING_MIGRATIONS = Object.freeze([
     "name": "add_commercial_consent_payment_prepare_gateway"
   },
   {
+    "version": "20261116200000",
+    "name": "narrow_business_identity_runtime_insert"
+  },
+  {
     "version": "20261117010000",
     "name": "revoke_runtime_business_registration_identity_write"
   },
@@ -221,6 +225,14 @@ const EXPECTED_PRODUCTION_PENDING_MIGRATIONS = Object.freeze([
   {
     "version": "20261120011000",
     "name": "allow_signed_business_capability_create_assertion"
+  },
+  {
+    "version": "20261125010000",
+    "name": "add_protected_business_featured_directory_order"
+  },
+  {
+    "version": "20261125020000",
+    "name": "add_business_engagement_analytics"
   }
 ]);
 
