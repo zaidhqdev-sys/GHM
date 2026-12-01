@@ -1671,18 +1671,18 @@ Production remains untouched: main's production pending allowlist remains 54 ent
 
 A dedicated PR #296 reconciliation worktree was created at `C:\GHM-pr296-reconcile` because the existing `C:\GHM-main` and `C:\GHM` worktrees contain unrelated in-progress work. The PR #296 branch was reconciled with `origin/main` using merge commit `887e09bacd2b922f0f8788c1a22b60836a86de51`, with parents `a09b4703f5d51d316420d0d1e34227a6bda7fde8` and `183252d2eaf49a4e9ca7aa49795af525a6f753cf`. The merge completed cleanly. The resulting PR diff is seven files: the production pending allowlist, the Business Identity INSERT migration, the Actor Gateway hosting/credentials handover, `package.json`, the migration checksum test, the PostgreSQL supplier-classification qualification, and the Business Identity migration contract test. The branch was 16 commits ahead and zero behind `origin/main` immediately after the merge. Exact-head CI for this merge commit has not yet been observed; push the branch and verify both required jobs before considering the PR ready.
 
-The following is the observed Windows worktree snapshot. It is an inventory, not authorization to clean, reset, switch, remove, or repurpose any worktree:
+The following Windows worktree inventory was refreshed from `git worktree list --porcelain` and per-worktree read-only status checks at 2026-12-01 07:29:31Z. It is an inventory, not authorization to clean, reset, switch, remove, or repurpose any worktree:
 
 | Path | Observed HEAD / branch | Observed purpose or preservation note |
 |---|---|---|
-| `C:\GHM` | `2f74aa7e`, detached | Existing audit/qualification checkout. Preserve modifications to business-capability contracts/service/tests and untracked audit scripts, backups and production audit artifacts. |
+| `C:\GHM` | `2f74aa7e`, detached | Dirty: three tracked business-capability contract/service/test files modified; six untracked files (two `.env` backups, two read-only audit scripts, production ledger CSV and migration-audit TXT). Preserve all. |
 | `C:\GHM-audit-pr140` | `607d2e76`, detached | PR #140 audit checkout. |
-| `C:\GHM-checksum-validation` | `1da850d2`, `integration/ghm-dependency-security-refresh` | Dependency/checksum validation checkout. |
+| `C:\GHM-checksum-validation` | `1da850d2`, `integration/ghm-dependency-security-refresh` | One untracked `npm-audit-fix-dry-run.json`; preserve. |
 | `C:\GHM-identity-qualification` | `284972b3`, detached | Identity qualification checkout. |
-| `C:\GHM-main` | `69e1e03b`, `feat/actor-gateway-production-migration-batches` | Active Actor Gateway migration work. Preserve all staged, unstaged and untracked files. An unfinished merge state was present with `MERGE_HEAD=93ff3c774ce225760b0e3e2cf99a770b38e8a097`; its merge message references `package.json` and `src/db/revoke-runtime-capability-governance-migration-contract.test.ts`. Do not abort, quit, reset, switch, stash or commit this work as part of another PR. |
-| `C:\GHM-migration-audit` | `9a77bddc`, detached | Production forensic migration audit checkout. |
-| `C:\GHM-pr296-reconcile` | `19366859`, `main` | Clean local-main checkout, synchronized with `origin/main` on 2026-12-01 after PR #296 merge. Former PR #296 reconciliation worktree; do not treat it as the PR branch checkout. |
-| `C:\GHM-pr298-github-continuation` | `b6b96c44`, `feat/pr298-github-continuation-20261122` | PR #298 continuation checkout. |
+| `C:\GHM-main` | `69e1e03b`, `feat/actor-gateway-production-migration-batches` (behind own remote by 6) | Dirty staged/unstaged changes across Actor Gateway, migrations, qualification scripts, enquiry repository and handovers; untracked storage migration backup, scan output and `scripts/lib/` qualification guard files. Unfinished merge `MERGE_HEAD=93ff3c774ce225760b0e3e2cf99a770b38e8a097`. Preserve everything; do not abort, quit, reset, switch, stash or commit. |
+| `C:\GHM-migration-audit` | `9a77bddc`, detached | Staged modification to `config/pending-migrations.production.json` (8 insertions) and untracked `.env.before-target-correction.bak`; preserve. |
+| `C:\GHM-pr296-reconcile` | `05bc0593`, `main` | Clean and synchronized with `origin/main` (`0 0`). |
+| `C:\GHM-pr298-github-continuation` | `b6b96c44`, `feat/pr298-github-continuation-20261122` (behind own remote by 128) | Clean; historical PR #298 continuation checkout. Do not update without reviewing PR/branch intent. |
 | `C:\GHM-pr298-validation` | `5d090283`, detached | PR #298 validation checkout. |
 | `C:\GHM-pr303` | `d74ce848`, `fix/business-capability-column-privilege-audit` | PR #303 merged checkout; fast-forwarded to its own remote branch on 2026-12-01, clean and synchronized. |
 | `C:\GHM-pr305-ci-20261123` | `a0aa50b5`, detached | PR #305 CI checkout. |
@@ -1694,22 +1694,15 @@ Before any future GHM task, inspect `git worktree list` and the target worktree'
 
 ### Local main checkout synchronization — 2026-12-01
 
-The Windows local checkout has been synchronized after the recent mainline merges. The existing dedicated checkout at `C:\\GHM-pr296-reconcile` was clean before switching and its existing local `main` branch was verified as an ancestor of `origin/main`. It was safely repurposed as the clean local-main checkout; no new worktree was created.
-
-Verified result:
-- Worktree: `C:\\GHM-pr296-reconcile`
+The existing checkout at `C:\\GHM-pr296-reconcile` is the clean local-main checkout. The latest read-only inventory at 2026-12-01 07:29:31Z verified:
 - Branch: `main`
-- HEAD: `193668598084200a61eb0a55427e2749d4b69d7a`
-- `origin/main`: same commit
-- `git rev-list --left-right --count main...origin/main`: `0 0`
+- HEAD: `05bc0593ce6a5abd943ec5c08f4687e25905d910`
 - `git status --short --branch`: `## main...origin/main` (clean)
-- PR #296 merge commit and its Business Identity runtime INSERT privilege migration/tests are present.
+- `git rev-list --left-right --count main...origin/main`: previously verified `0 0`; current inventory still shows synchronized branch status.
 
-The fast-forward brought the local main branch from `ae0017ea` (360 commits behind at the time of inspection) to the current remote main. This was a Git checkout synchronization only. It did not run migrations, change production database state, change service configuration, deploy services, or alter product routing. The production migration batch manifest remains exactly `[]`.
+This is a Git checkout synchronization only. It did not run migrations, change production database state, change service configuration, deploy services, or alter product routing. The production migration batch manifest remains exactly `[]`.
 
-Preservation: all other worktrees were left untouched. The inventory observed immediately before this sync remains the latest available snapshot for those paths; in particular, preserve the dirty/in-progress work in `C:\\GHM-main`, `C:\\GHM`, and `C:\\GHM-migration-audit`. Do not assume their state has been synchronized with main. The former `C:\\GHM-pr296-reconcile` branch checkout is now the local `main` checkout; update this inventory row accordingly. Refresh the complete inventory with `git worktree list` and per-worktree status before any further branch/worktree operation.
-
-Next actionable step: reconcile the remaining active PR worktrees individually against their own remote branches and current PR state. Do not fast-forward feature/PR branches to main indiscriminately, and do not disturb the preserved dirty worktrees.
+The 2026-12-01 07:29:31Z inventory refreshed every registered worktree. It confirms `C:\\GHM-main` remains dirty with its unfinished merge and behind its own remote by six commits; `C:\\GHM` and `C:\\GHM-migration-audit` also contain preserved changes. The PR #303 checkout is clean and synchronized with its own remote. No worktree was modified, removed, switched, stashed, reset or cleaned during this inventory. Treat the table above as the current observed snapshot, and refresh it again before any future branch/worktree operation.
 
 
 ### PR #303 local branch reconciliation — 2026-12-01
