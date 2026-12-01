@@ -1883,3 +1883,57 @@ The branch added explicit database-boundary rejection checks for reusing the sam
 ### No-action record
 
 No production migration, SQL, ACL/grant, role, membership, secret, Render/Vercel environment variable, service setting, deployment, restart, DNS/origin, app build, APK upload or product release was changed during this route-integration source work. The current changes establish source routing and handover accuracy only; they do not constitute production cutover authorization.
+
+## 2026-12-01 — live production Auth Issuer ACL and migration-prerequisite recheck
+
+A fresh Render SQL connector inspection was performed in a read-only transaction against `ghm_db`. The connection identity was `session_user=ghm_app_user`, `current_user=ghm_db_user`, with `transaction_read_only=on`. This connector can inspect PostgreSQL catalogs but does **not** have SELECT on `ghm.ghm_schema_migrations`; do not treat it as an authoritative migration-ledger reader. The established forensic reconciliation through `C:\GHM-migration-audit` remains the ledger/checksum authority.
+
+### Auth Issuer principal and function state
+
+- `ghm_auth_issuer` still has no `ghm` schema USAGE or CREATE privilege. `ghm_runtime` has schema USAGE and no CREATE.
+- Of the exact ten Auth Issuer functions in `src/auth-issuer/database-privileges.ts`, eight exist and zero are executable by `ghm_auth_issuer`. The two absent functions are:
+  - `ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)` — migration `20261112030000_add_conditional_password_rehash.sql`.
+  - `ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)` — migration `20261112020000_add_token_bound_password_recovery_reset.sql`.
+- The token-bound Resource API recovery-count function `ghm.auth_redeem_recovery_with_count(bytea)` is also absent; it is created by migration `20261111230000_add_token_bound_recovery_revocation_result.sql` and is part of the documented 16-function runtime overlap allow-list.
+
+### Runtime overlap mismatch — do not execute either staged cutover
+
+The live catalog reports **24** functions executable by `ghm_runtime`, whereas PR #314 Stage 1 and Stage 2 require the exact **16-function** overlap allow-list. The live comparison shows 11 extra executable functions and three missing expected functions.
+
+Extra runtime functions observed:
+- `auth_bootstrap_external_identity(text,text,text,text)`
+- `auth_change_password(bigint,bigint,text,text,text,integer,integer,integer)`
+- `auth_disable_account(bigint)`
+- `auth_link_business_external_mapping(text,text,bigint)`
+- `auth_link_external_identity(text,text,bigint)`
+- `auth_provision_migration_account(text,text,text,text)`
+- `auth_read_account_email(bigint)`
+- `auth_read_connect_identity_authority(bigint)`
+- `auth_register_quoteflow_migration_reset_enrollment(bigint,text,text,text,text,text)`
+- `auth_revoke_all_sessions_for_account(bigint,text)`
+- `auth_revoke_session(bigint,text)`
+
+Missing expected runtime functions:
+- `auth_redeem_recovery_with_count(bytea)`
+- `auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)`
+- `auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)`
+
+The observed extra grants align with pending least-privilege migrations `20261111220000`, `20261111230000`, `20261111240000`, `20261111250000`, `20261111260000`, `20261112040000`, and `20261112080000`. Read-only object checks also show the signed Connect Business gateway function from `20261112080000` is absent and the runtime can still execute QuoteFlow reset-enrollment registration from `20261112040000`.
+
+**Additional staged-cutover design mismatch:** after those migrations create the three missing functions and revoke the nine extra functions they cover, the two legacy readers `auth_read_account_email(bigint)` and `auth_read_connect_identity_authority(bigint)` remain executable by `ghm_runtime`. PR #314 Stage 1's precondition requires exactly 16 runtime functions before it runs, while its Stage 1 SQL does not revoke runtime execution on those two readers; Stage 2 revokes them only after its own exact-16 precondition. Therefore the current merged Stage 1/Stage 2 artifacts cannot pass against the observed production ACL state without a separately qualified reconciliation of those two grants and matching rollback/qualification updates. Do not execute the current cutover scripts on production.
+
+### Other issuer prerequisites observed
+
+- `ghm_schema_owner` has no global function default-privilege ACL row. The only observed default ACL entry is a schema-scoped sequence USAGE grant. Migration `20261112050000_revoke_public_default_function_execution.sql` remains required before relying on safe future-function defaults.
+- There are 63 GHM SECURITY DEFINER functions; all 63 are owned by `ghm_schema_owner`, but 58 do not have the required pinned `search_path=pg_catalog, ghm, pg_temp`. Migration `20261112090000_pin_security_definer_search_path.sql` remains required before issuer/Actor Gateway cutover.
+- The unsigned `ghm.assert_actor_gateway(bigint)` overload is absent. The signed Connect Business gateway function is absent.
+- The Auth Issuer Render service remains on Free, auto-deploy off. Its latest recorded deploy is `dep-dc7ap540916s73f4bf80` on pre-PR #314 commit `f231830a027e40c475efc1a62eb84a10bdffb9d8`, status `update_failed`. No deployment of merged PR #314 was triggered or performed.
+
+### Required next engineering work
+
+1. Reconcile the full exact pending migration set through the established `ghm_migrator` forensic path; do not infer the ledger from the restricted Render connector.
+2. Build and qualify the exact prerequisite migration batch for the issuer and the existing Connect/QuoteFlow runtime boundary; do not run all 54 pending migrations.
+3. Correct Stage 1/Stage 2 and both rollback artifacts to account for the two observed legacy reader grants, with disposable PostgreSQL qualification of the exact 18-function post-prerequisite pre-stage-one state, the 16-function issuer/runtime overlap state, final state and both rollback paths.
+4. Re-run exact-head CI and a fresh authoritative ledger/backup preflight. `config/production-migration-batches.json` remains exactly `[]`.
+
+No production migration, SQL, grant, ACL, role, membership, secret, Render setting, deployment, route, app build or user data was changed during this inspection.
