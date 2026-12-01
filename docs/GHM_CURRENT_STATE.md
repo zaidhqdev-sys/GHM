@@ -1,6 +1,6 @@
 # GHM Current State — Authoritative Documentation Reconciliation
 
-**Status:** CURRENT / AUTHORITATIVE DOCUMENTATION INDEX — mainline reconciliation baseline 2026-10-13; Actor Gateway consolidation is under review in unmerged PR #272 (2026-11-11).
+**Status:** CURRENT / AUTHORITATIVE DOCUMENTATION INDEX — mainline verified through merge commit `193668598084200a61eb0a55427e2749d4b69d7a` (PR #296, 2026-12-01). Historical status sections below are retained as provenance; later dated reconciliation entries supersede earlier status claims.
 **Repository authority:** consolidated `main`
 **Reconciliation history:** the PR #125 baseline (`01bd40dabe0b0f02bb30d2f78267a0414d3d8356`) was followed by PR #126 (`aef8ecdeee241d31827f6fc42730f9a61f1ddea4`), PR #127 (`6afb428d452012d9860ca50c2b0066f0768b184c`), PR #128 (`671c41be0b2446dd5c56c709c4aa3cb2e15e7d81`), PR #129 (`9af7901b0baecbdc4b307f3a0a93e1643f006ca6`), and PR #130 (`14c805cfd749ed50493523972fdd0a7c359bbfce`), all merged on 2026-10-13. These SHAs identify historical reconciliation milestones, not live pointers to deployed Render code or database state. The earlier `1f2b10d0850095311614c5b5f9531eb8b7cce860` checksum-normalization commit is historical provenance. PR #130 subsequently merged into `main` as `14c805cfd749ed50493523972fdd0a7c359bbfce`; pre-merge checkpoint language retained below is historical only.
 
@@ -1690,3 +1690,23 @@ The following is the observed Windows worktree snapshot. It is an inventory, not
 
 Before any future GHM task, inspect `git worktree list` and the target worktree's status before creating or switching worktrees. This snapshot must be refreshed when worktrees are intentionally added or removed. Do not remove a worktree merely because its branch is detached or its task appears complete; first verify its purpose, status, untracked files and handover references. No existing worktree was cleaned or removed during PR #296 reconciliation.
 
+
+
+### Local main checkout synchronization — 2026-12-01
+
+The Windows local checkout has been synchronized after the recent mainline merges. The existing dedicated checkout at `C:\\GHM-pr296-reconcile` was clean before switching and its existing local `main` branch was verified as an ancestor of `origin/main`. It was safely repurposed as the clean local-main checkout; no new worktree was created.
+
+Verified result:
+- Worktree: `C:\\GHM-pr296-reconcile`
+- Branch: `main`
+- HEAD: `193668598084200a61eb0a55427e2749d4b69d7a`
+- `origin/main`: same commit
+- `git rev-list --left-right --count main...origin/main`: `0 0`
+- `git status --short --branch`: `## main...origin/main` (clean)
+- PR #296 merge commit and its Business Identity runtime INSERT privilege migration/tests are present.
+
+The fast-forward brought the local main branch from `ae0017ea` (360 commits behind at the time of inspection) to the current remote main. This was a Git checkout synchronization only. It did not run migrations, change production database state, change service configuration, deploy services, or alter product routing. The production migration batch manifest remains exactly `[]`.
+
+Preservation: all other worktrees were left untouched. The inventory observed immediately before this sync remains the latest available snapshot for those paths; in particular, preserve the dirty/in-progress work in `C:\\GHM-main`, `C:\\GHM`, and `C:\\GHM-migration-audit`. Do not assume their state has been synchronized with main. The former `C:\\GHM-pr296-reconcile` branch checkout is now the local `main` checkout; update this inventory row accordingly. Refresh the complete inventory with `git worktree list` and per-worktree status before any further branch/worktree operation.
+
+Next actionable step: reconcile the remaining active PR worktrees individually against their own remote branches and current PR state. Do not fast-forward feature/PR branches to main indiscriminately, and do not disturb the preserved dirty worktrees.
