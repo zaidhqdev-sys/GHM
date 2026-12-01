@@ -258,7 +258,7 @@ try {
   assert.equal(baselineActorAcl.unsafe_function_defaults, false, 'Actor Gateway default function ACL baseline must be safe');
   assert.deepEqual(baselineIssuerAcl.unsafe_security_definer_functions, [], 'every GHM SECURITY DEFINER function must be schema-owner-owned with the pinned pg_temp-last search_path');
   assert.deepEqual(baselineActorAcl.unsafe_security_definer_functions, [], 'Actor Gateway verifier must reject unsafe GHM SECURITY DEFINER ownership or search_path');
-  assert.deepEqual(baselineIssuerAcl.unsafe_function_grantees, [], 'issuer-only functions must not be executable by any non-owner principal except ghm_auth_issuer');
+  assert.deepEqual(baselineIssuerAcl.unsafe_function_grantees, [], 'issuer-only functions may be executable by ghm_runtime only within the separately asserted exact pre-cutover overlap allow-list; all other non-owner grantees are rejected');
   assert.deepEqual(baselineActorAcl.unsafe_function_grantees, [], 'Actor Gateway functions must not be executable by any non-owner principal except ghm_actor_gateway');
 
   const schemaDefaultAclProbe = await migratorPool.connect();
