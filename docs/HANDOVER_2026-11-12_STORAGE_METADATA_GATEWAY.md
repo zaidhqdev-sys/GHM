@@ -413,3 +413,27 @@ The broader whole-database audit discovered a separate runtime function allow-li
 - The latest documentation head at the time of this entry is `4d9a75b52a41f218fc117064dc8db403c3539e5d`; it also requires exact-head CI confirmation.
 
 No storage production grants, roles, secrets, provider credentials, buckets, objects, deployments, traffic or data were changed. No PR was merged.
+
+
+---
+
+## Current-main integration of storage metadata runtime ACL stage — 2026-12-01
+
+The historical PR #286 branch was 312 commits behind current `main` and its ACL model predates the separately represented registration identity write/read transitions now on main. Its branch was not merged, rebased, or force-updated. The storage-specific change has instead been carried onto a focused branch created from current main: `reconcile/storage-metadata-acl-cutover-mainline-20261201`, based on `fdeb02708433fb3edf1402069feaf11b02fb4639`.
+
+The integration preserves the current mainline baseline and all ten existing groups, including separate `registrationIdentityWrite` and `registrationIdentityRead` groups. It adds `storageMetadata` as the eleventh independent group containing exactly:
+- `ghm.storage_create_pending(bigint, text, bigint, text, text, text, bigint, text, text)`
+- `ghm.storage_get_object(bigint, bigint)`
+- `ghm.storage_mark_available(bigint, text)`
+- `ghm.storage_mark_deleted(bigint)`
+- `ghm.storage_mark_deletion_pending(bigint)`
+
+The expected model is now 43 baseline SECURITY DEFINER functions, 11 independently modeled groups, 2,048 exact combinations, and 8 retained functions after all modeled cutovers. The distinct `ghm.storage_get_public_business_logo(bigint)` lookup remains retained in every state. The tests explicitly assert the five-signature storage group, all 2,048 combinations, the eight-function fully cut-over state, and public-logo retention.
+
+The branch carries the guarded manual transactional SQL pair under `database/cutovers/` (not migrations). The cutover requires `session_user=ghm_migrator` and `current_user=ghm_schema_owner`, validates the five legacy functions' owner, SECURITY DEFINER status and pinned search path, rejects PUBLIC EXECUTE, verifies all five Actor Gateway wrappers exist and are executable by `ghm_actor_gateway`, and revokes direct EXECUTE from PUBLIC, `ghm_runtime`, `ghm_migrator` and `ghm_actor_gateway`. The rollback accepts only the fully cut-over state and restores only `ghm_runtime` EXECUTE; PUBLIC, migrator and Actor Gateway remain denied. The public Business Logo lookup is not revoked.
+
+The disposable qualification script now reads and executes the exact SQL artifacts rather than reimplementing their grants. It requires three distinct localhost disposable PostgreSQL URLs, an explicit `GHM_STORAGE_QUALIFICATION_ALLOW_MUTATIONS=true` opt-in, verifies the role identities and exact pre-cutover function ACL/ownership/security/search-path state, applies the cutover, verifies effective privilege removal and actual direct-call denial for all three principals, verifies gateway wrapper access, applies rollback, and compares the restored ACL snapshot. The existing mainline CI workflow already invokes this script after applying the full migration chain to disposable PostgreSQL and supplies the explicit mutation opt-in; no workflow or package script change was needed.
+
+**Validation status at this handover update:** source and test changes plus both SQL artifacts and the revised qualification script have been committed on the focused current-main branch. Exact-head CI has not yet been observed for this integration branch. Do not claim current-main qualification until both required CI jobs and the storage disposable PostgreSQL cutover/rollback step pass on the exact PR head.
+
+This remains source/CI work only. The SQL files are manual cutover/rollback artifacts, never migrations. No production migration, ACL/grant, role, secret, Render setting, deployment, bucket, object, or traffic was changed. Do not apply either SQL artifact to `ghm_db`; all previously recorded operational gates remain. The original PR #286 remains open/draft and unchanged as historical source.
