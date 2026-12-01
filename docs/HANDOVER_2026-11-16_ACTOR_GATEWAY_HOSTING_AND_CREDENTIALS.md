@@ -2348,3 +2348,46 @@ The next issuer step is to diagnose the exact failing startup statement using an
 ### Scope and deployment decision
 
 No Actor Gateway or Resource API deployment was triggered in this follow-up. Their current production schema/ACL dependencies are not yet reconciled with the live ledger, and `config/production-migration-batches.json` remains exactly `[]`. No production migration, role, membership, grant, credential, secret, database setting, product routing, or paid resource was changed. Auto-deploy remains OFF on all three services. Continue with the existing services only; preserve the user's no-additional-paid-infrastructure constraint.
+
+
+## 2026-12-01 — Auth Issuer startup SQLSTATE 42501 diagnosed to missing production cutover
+
+Follow-up read-only investigation after manual Render deploy `dep-dc7916k9v7es73ap5bag` (source `600f0d6b616d4990470c48d1b1bcbff1cdb91486`):
+
+### Exact live database findings
+
+The Render Postgres connector session was `session_user=ghm_app_user`, `current_user=ghm_db_user`, database `ghm_db`, PostgreSQL `18.6`. All queries were read-only.
+
+- `ghm_auth_issuer` exists and is LOGIN / NOINHERIT, with SUPERUSER, CREATEDB, CREATEROLE, REPLICATION and BYPASSRLS all false.
+- The only role membership involving `ghm_auth_issuer` is the intended bounded administrator membership: `ghm_db_user` → `ghm_auth_issuer`, ADMIN=true, INHERIT=false, SET=false. The issuer role has no outgoing memberships.
+- `has_schema_privilege('ghm_auth_issuer','ghm','USAGE') = false`; CREATE = false.
+- No direct table/view/materialized-view/foreign-table privileges and no sequence privileges were found for `ghm_auth_issuer`.
+- Of the exact ten issuer function signatures required by current mainline `src/auth-issuer/database-privileges.ts`, eight exist and zero are executable by `ghm_auth_issuer`.
+- Missing signatures are:
+  - `ghm.auth_rehash_password_if_unchanged(bigint, text, text, integer, integer, integer)`
+  - `ghm.auth_reset_password_with_recovery(bytea, text, text, integer, integer, integer)`
+- These are introduced by source migrations `20261112030000_add_conditional_password_rehash.sql` and `20261112020000_add_token_bound_password_recovery_reset.sql`, respectively. Their presence in main does not establish production application.
+- The existing `ghm_runtime` principal retains a broader set of auth function EXECUTE privileges than the issuer's target two-function runtime allow-list. This is intentional pre-cutover state to reconcile, not permission to partially grant issuer functions.
+- Existing auth functions are owned by `ghm_schema_owner`; no issuer function EXECUTE grants were present.
+
+### Root cause and deployment decision
+
+The SQLSTATE `42501` is consistent with the startup verifier finding the issuer has no schema USAGE and no callable issuer allow-list. This is now a specific ACL/cutover dependency, not an unexplained Render startup fault.
+
+The controlling manual SQL is `database/cutovers/20261112010000_authentication_issuer_privilege_cutover.sql`. It:
+1. Requires `session_user=ghm_migrator` and `current_user=ghm_schema_owner`.
+2. Grants `ghm` schema USAGE and exactly the reviewed issuer EXECUTE allow-list.
+3. Removes Resource API `ghm_runtime` auth lifecycle EXECUTE grants, retaining only the two external-identity lookup functions.
+4. Revokes direct issuer relation/sequence/function privileges before applying the exact function allow-list.
+
+The cutover header explicitly warns that applying it before all auth routes move to the isolated issuer will break Resource API registration/login/refresh/logout/password-reset. The two prerequisite migrations above must be verified against the authoritative production migration ledger first. The Render read-only SQL connector cannot read `ghm.ghm_schema_migrations`; it is not the `ghm_migrator` administrator route.
+
+**Do not apply the manual cutover, grant schema/function privileges, apply the two migrations, change role membership, set issuer secrets, or redeploy the issuer yet.** Those actions require the authoritative migrator/administrator ledger reconciliation, approved recovery point, verified secret/network/TLS path, completed client route cutover and explicit operational approval. The production migration manifest remains exactly `[]`.
+
+### Render build advisory
+
+The latest build log for `dep-dc7916k9v7es73ap5bag` confirms build success but reports one high-severity npm audit finding. The log does not include the package/advisory identity. Do not run `npm audit fix` blindly; identify it from the exact lockfile/build context and select a compatible remediation separately.
+
+### Change record
+
+Only Render log retrieval, GitHub source reads and read-only PostgreSQL catalogue/privilege queries were performed. No production SQL, migration, ACL, role, membership, secret, environment variable, TLS/network setting, deployment, restart, product route, or paid resource was changed.
