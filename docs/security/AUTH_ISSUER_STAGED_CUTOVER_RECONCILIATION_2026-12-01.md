@@ -37,3 +37,18 @@ Update issuer startup verification to accept only the two exact runtime states (
 ## Current disposition
 
 No production SQL, migration, grant, role, membership, secret, Render configuration, deployment, product route, APK or user data changed. No action is authorized by this note. The existing combined production cutover must not be executed as a first step.
+
+
+### 2026-12-01 implementation progress — staged ACL source added, qualification pending
+
+A first source implementation of the two-stage design is now present on the reconciliation branch:
+
+- `database/cutovers/20261201010000_authentication_issuer_enablement.sql`: enables issuer schema USAGE and exact ten-function allow-list; preserves the Resource API's 16-function auth overlap set; removes PUBLIC/issuer access from legacy account-ID/admin wrappers without retiring runtime access.
+- `database/cutovers/20261201020000_authentication_runtime_auth_retirement.sql`: separately guarded stage two; requires the issuer ten-function set and runtime 16-function overlap state before revoking the 14 runtime lifecycle grants.
+- `database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql`: removes issuer grants/schema USAGE while preserving runtime overlap.
+- `database/cutovers/20261201040000_authentication_runtime_auth_retirement_rollback.sql`: restores the runtime overlap set while leaving issuer enabled.
+- Auth Issuer startup ACL verifier now accepts only the exact 16-function overlap or exact two-function final runtime set. Issuer's own ten-function set and all other least-privilege checks remain exact.
+- Unit/contract tests and disposable qualification script were extended to exercise overlap, stage two, each rollback and final state.
+- The prior combined cutover SQL is marked deprecated and must not be used for new cutovers.
+
+**Qualification status:** source has been authored but exact-head CI and the disposable PostgreSQL run have not yet been observed passing. No SQL artifact has been executed against production or any Render database. The PR remains draft until exact-head quality/web-quality and required database qualification are green. Do not treat this implementation as approved for production use.
