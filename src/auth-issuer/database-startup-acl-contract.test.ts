@@ -137,3 +137,16 @@ test('issuer startup emits non-secret stage diagnostics for each database gate',
   assert.ok(server.includes('auth_issuer_startup_check_failed'));
   assert.ok(server.includes('auth_issuer_startup_check_passed'));
 });
+
+test('legacy auth fixtures are isolated before baseline and seeded only for guarded stage-two retirement', () => {
+  const fixtureStart = qualificationSource.indexOf('const legacyAuthorityFixtures = [');
+  const fixtureReset = qualificationSource.indexOf('REVOKE ALL ON FUNCTION ${fixture.signature} FROM PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider');
+  const baseline = qualificationSource.indexOf('const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool)');
+  const stageOneOverlap = qualificationSource.indexOf('assert.equal(overlapRuntimeFunctions.rowCount, 16');
+  const legacyGrant = qualificationSource.indexOf('GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider');
+  const stageTwo = qualificationSource.indexOf('const retireRuntimeClient = await migratorPool.connect()');
+  assert.ok(fixtureStart >= 0 && fixtureReset > fixtureStart && baseline > fixtureReset);
+  assert.ok(stageOneOverlap > baseline && legacyGrant > stageOneOverlap && stageTwo > legacyGrant);
+  assert.match(qualificationSource, /unsafe_function_grantees\.length,\s*12/);
+  assert.match(qualificationSource, /actorGatewayLegacyAuthAfterRetirement\.rows\[0\]\.remaining, 0/);
+});
