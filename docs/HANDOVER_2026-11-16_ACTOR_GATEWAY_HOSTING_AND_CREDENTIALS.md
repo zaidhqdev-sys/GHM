@@ -2284,3 +2284,15 @@ Focused fix on branch `fix/auth-issuer-dedicated-pool-isolation-20261201`:
 - A child-process regression test instantiates `PostgresAuthPersistence` with a fake dedicated pool while explicitly removing both `GHM_RUNTIME_DATABASE_URL` and `DATABASE_URL`; it verifies the transaction completes using only the supplied pool.
 
 This is a code-isolation fix, not permission to set `GHM_RUNTIME_DATABASE_URL` on the issuer. Do not work around the failure by copying the Resource API's database URL or credentials. Exact-head CI must pass before merge. After merge, a further Render deploy remains subject to the issuer's separate DB identity, exact ACL allow-list, TLS/network topology and security advisory gates. No secret, database role, grant, production migration, or new Render service was created by this fix.
+
+
+### 2026-12-01 — Auth Issuer pool-isolation fix merged
+
+GHM PR #309 `fix(auth): isolate issuer transactions from Resource API pool config` was marked ready and squash-merged to main as `1f052bfd6e2ea2db48a1cfbcee44057809a24ff0`.
+
+- Exact source head `e665f8816225777ca06d5e9c78b3aab1b3610538`.
+- Exact-head Actions run #5819 (`46586164561`) passed both `web-quality` and `quality`; the quality job completed all 75 steps, including the isolated Auth Issuer lifecycle/runtime-denial PostgreSQL qualification.
+- `withTransaction` now loads the Resource API shared pool lazily only when no pool is supplied. Auth Issuer passes its dedicated pool through `PostgresAuthPersistence`, so it no longer imports Resource API config or requires `GHM_RUNTIME_DATABASE_URL`.
+- A child-process regression test imports and exercises `PostgresAuthPersistence` with a supplied fake pool after removing `GHM_RUNTIME_DATABASE_URL` and `DATABASE_URL`; it verifies the transaction uses only the supplied pool.
+
+This fixes the code-level cause of the previous Auth Issuer startup failure. **No subsequent Render deploy was triggered.** The existing issuer service still has the build-only `NPM_CONFIG_PRODUCTION=false` setting and its last deployment remains `update_failed` from the earlier missing-shared-pool-config error. Before another deploy, the owner-approved dedicated `GHM_AUTH_ISSUER_DATABASE_URL` must be confirmed to use `ghm_auth_issuer`, the issuer's exact database ACL/readiness checks must pass, the TLS/network topology must be approved, and the outstanding high-severity npm advisory must be identified/remediated. Do not add the Resource API URL as a workaround.
