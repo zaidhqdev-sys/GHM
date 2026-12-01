@@ -2391,3 +2391,31 @@ The latest build log for `dep-dc7916k9v7es73ap5bag` confirms build success but r
 ### Change record
 
 Only Render log retrieval, GitHub source reads and read-only PostgreSQL catalogue/privilege queries were performed. No production SQL, migration, ACL, role, membership, secret, environment variable, TLS/network setting, deployment, restart, product route, or paid resource was changed.
+
+
+## 2026-12-01 — Auth Issuer ACL verifier schema-usage bootstrap correction
+
+The Auth Issuer startup failure has a plausible verifier-level cause requiring disposable reproduction. Its expected-signature CTE converted hard-coded names with `signature::regprocedure`. PostgreSQL resolves that input type through schema visibility; the dedicated issuer principal is intentionally denied `USAGE` on schema `ghm` before cutover. This can cause the verifier query itself to fail with SQLSTATE `42501` before it returns the intended `schema_usage_missing` diagnosis. The sanitized Render log does not identify the failing statement, so this remains a source-backed hypothesis until the regression passes.
+
+A focused correction is under construction on `fix/auth-issuer-acl-verifier-no-schema-usage-mainline-20261201`:
+- Normalize both fixed expected-signature allow-lists as text and compare them with catalog-derived canonical `p.oid::regprocedure::text` values. No expected signature is resolved through a `regprocedure` input cast.
+- Add a disposable PostgreSQL regression to run the exact verifier as the pre-cutover issuer principal, assert schema USAGE is absent, and assert the verifier returns structured privilege state and fails closed with `schema_usage_missing` rather than SQLSTATE `42501`.
+- Keep the existing post-cutover verifier and full issuer cutover qualification unchanged.
+
+This is source/test-only. It does not grant schema USAGE, apply either missing auth migration, run the manual issuer cutover, set secrets, alter roles, or deploy Render. The production migration manifest remains exactly `[]`. Exact-head CI is required before merge; this source correction does not itself authorize production ACL changes or issuer deployment.
+
+
+## 2026-12-01 — PR #311 quality failure and corrected pre-cutover fixture
+
+Exact-head Actions run `46619403643` failed only in job `quality`, step `Qualify isolated auth issuer lifecycle and runtime denials on disposable PostgreSQL`. The precise assertion was `pre-cutover issuer principal must not have schema USAGE`: actual `true`, expected `false`. The verifier returned a result; the failure was the disposable fixture's assumption that the migration chain had left no schema USAGE grant. The cutover itself had not yet been applied at that point in the updated script.
+
+Correction on PR #311: the qualification now captures the disposable schema's explicit PUBLIC and issuer USAGE ACL sources, temporarily revokes those sources as `ghm_schema_owner`, executes the verifier through the dedicated issuer connection, asserts a structured `schema_usage_missing` result (not SQLSTATE `42501`), and restores the captured ACL sources in a `finally` block before the guarded cutover is reapplied. This isolates the exact pre-cutover condition instead of relying on incidental grants in the migration fixture.
+
+The first run's `web-quality` passed. The `quality` failure is confined to this new regression setup; no production database, roles, grants, migration ledger, secrets, or Render deployment changed. The production migration batch manifest remains exactly `[]`. Re-run exact-head CI is required before any merge decision.
+
+
+## 2026-12-01 — PR #311 second quality failure: canonical signature alias
+
+The corrected run `46621624298` passed `web-quality` but failed the disposable issuer lifecycle qualification at the post-cutover startup ACL verifier. The exact diagnostic was `issuer_function_allow_list_mismatch`. Its state showed the same 10 executable issuer functions on both sides, but the expected list used `auth_issue_recovery(bigint,bytea,timestamptz)` while PostgreSQL's catalog-derived `regprocedure::text` canonical form is `auth_issue_recovery(bigint,bytea,timestamp with time zone)`. The old regprocedure input cast had silently canonicalized this alias; after removing that cast, the text allow-list must use the catalog's canonical type name.
+
+Correction: replace the expected allow-list alias with `timestamp with time zone` and add a source contract test to prevent reintroducing `timestamptz` in that expected signature. The pre-cutover fixture correction remains in place. This is source/test/docs only; no production DB state, grants, roles, migrations, secrets, or Render deployments changed. Production migration batch manifest remains exactly `[]`. Exact-head CI must be rerun.

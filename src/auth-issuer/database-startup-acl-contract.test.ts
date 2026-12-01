@@ -83,3 +83,24 @@ test('issuer qualification restores the guarded cutover after rollback before po
   assert.match(qualificationSource, /assertAuthIssuerDatabasePrivileges\(finalIssuerPrivileges\)/);
   assert.match(qualificationSource, /final disposable state must retain only the two reviewed runtime identity lookups/);
 });
+
+
+test('issuer ACL verifier resolves expected signatures without requiring schema USAGE', () => {
+  assert.equal((privilegeSource.match(/regexp_replace\(signature/g) ?? []).length, 2);
+  assert.doesNotMatch(privilegeSource, /signature::regprocedure/);
+  assert.match(privilegeSource, /SELECT signature\s+FROM expected_signatures/);
+});
+
+
+test('pre-cutover issuer qualification explicitly removes and restores schema USAGE grants', () => {
+  assert.match(qualificationSource, /REVOKE USAGE ON SCHEMA ghm FROM PUBLIC, ghm_auth_issuer/);
+  assert.match(qualificationSource, /GRANT USAGE ON SCHEMA ghm TO PUBLIC/);
+  assert.match(qualificationSource, /GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer/);
+  assert.match(qualificationSource, /pre-cutover issuer principal must have no schema USAGE/);
+});
+
+
+test('issuer ACL expected signatures use PostgreSQL canonical timestamp type names', () => {
+  assert.match(privilegeSource, /auth_issue_recovery\(bigint, bytea, timestamp with time zone\)/);
+  assert.doesNotMatch(privilegeSource, /auth_issue_recovery\(bigint, bytea, timestamptz\)/);
+});

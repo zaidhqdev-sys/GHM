@@ -104,6 +104,75 @@ try {
     legacyFixtureClient.release();
   }
 
+  // Explicitly construct the pre-cutover schema ACL on this disposable database.
+  // The migration chain may leave PUBLIC or a direct issuer grant in place, so
+  // capture those sources, remove them temporarily, and restore them afterward.
+  const schemaAclClient = await migratorPool.connect();
+  let originalSchemaAcl;
+  try {
+    const acl = await schemaAclClient.query(`
+      SELECT
+        EXISTS (
+          SELECT 1
+            FROM pg_namespace n
+            CROSS JOIN LATERAL aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) privilege
+           WHERE n.nspname = 'ghm'
+             AND privilege.grantee = 0
+             AND privilege.privilege_type = 'USAGE'
+        ) AS public_schema_usage,
+        EXISTS (
+          SELECT 1
+            FROM pg_namespace n
+            CROSS JOIN LATERAL aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) privilege
+           WHERE n.nspname = 'ghm'
+             AND privilege.grantee = 'ghm_auth_issuer'::regrole
+             AND privilege.privilege_type = 'USAGE'
+        ) AS issuer_schema_usage
+    `);
+    originalSchemaAcl = acl.rows[0];
+    await schemaAclClient.query('BEGIN');
+    await schemaAclClient.query('SET LOCAL ROLE ghm_schema_owner');
+    await schemaAclClient.query('REVOKE USAGE ON SCHEMA ghm FROM PUBLIC, ghm_auth_issuer');
+    await schemaAclClient.query('COMMIT');
+  } catch (error) {
+    await schemaAclClient.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    schemaAclClient.release();
+  }
+
+  try {
+    const preCutoverIssuerAcl = await readAuthIssuerDatabasePrivileges(issuerPool);
+    assert.equal(
+      preCutoverIssuerAcl.schema_usage,
+      false,
+      `pre-cutover issuer principal must have no schema USAGE after explicit disposable ACL isolation; original ACL=${JSON.stringify(originalSchemaAcl)}`,
+    );
+    assert.throws(
+      () => assertAuthIssuerDatabasePrivileges(preCutoverIssuerAcl),
+      /schema_usage_missing/,
+      'pre-cutover verifier must report the missing schema privilege without a PostgreSQL permission error',
+    );
+  } finally {
+    const restoreSchemaAclClient = await migratorPool.connect();
+    try {
+      await restoreSchemaAclClient.query('BEGIN');
+      await restoreSchemaAclClient.query('SET LOCAL ROLE ghm_schema_owner');
+      if (originalSchemaAcl?.public_schema_usage) {
+        await restoreSchemaAclClient.query('GRANT USAGE ON SCHEMA ghm TO PUBLIC');
+      }
+      if (originalSchemaAcl?.issuer_schema_usage) {
+        await restoreSchemaAclClient.query('GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer');
+      }
+      await restoreSchemaAclClient.query('COMMIT');
+    } catch (error) {
+      await restoreSchemaAclClient.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      restoreSchemaAclClient.release();
+    }
+  }
+
   const issuerCutoverSql = fs.readFileSync(path.resolve(
     process.cwd(),
     'database/cutovers/20261112010000_authentication_issuer_privilege_cutover.sql',
