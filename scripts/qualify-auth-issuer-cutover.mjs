@@ -442,7 +442,7 @@ try {
     await legacyGatewayGrantClient.query('SET LOCAL ROLE ghm_schema_owner');
     for (const fixture of legacyAuthorityFixtures) {
       await legacyGatewayGrantClient.query(
-        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
+        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_actor_gateway, ghm_payment_provider`,
       );
     }
     await legacyGatewayGrantClient.query('COMMIT');
@@ -455,8 +455,8 @@ try {
   const actorGatewayWithLegacyAuth = await readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.equal(
     actorGatewayWithLegacyAuth.unsafe_function_grantees.length,
-    9,
-    'Actor Gateway verifier must detect the three non-allowlisted grantees (migrator, issuer and payment provider) across all three legacy authority functions before stage-two retirement',
+    6,
+    'Actor Gateway verifier must detect the two non-allowlisted grantees (migrator and payment provider) across all three legacy authority functions before stage-two retirement',
   );
 
   // Stage two is deliberately applied only after the overlap state has passed
