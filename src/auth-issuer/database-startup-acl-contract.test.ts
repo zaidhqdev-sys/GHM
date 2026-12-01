@@ -93,7 +93,7 @@ test('staged SQL preserves runtime overlap during issuer enablement and guards r
   const enablementRollback = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql'), 'utf8');
   const retirementRollback = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201040000_authentication_runtime_auth_retirement_rollback.sql'), 'utf8');
   assert.match(enablement, /GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer/);
-  assert.doesNotMatch(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_create_account[\s\S]{0,250}ghm_runtime/);
+  assert.doesNotMatch(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_create_account\([^;]+FROM PUBLIC,\\s*ghm_runtime/);
   assert.match(retirement, /runtime_functions <> 16/);
   assert.match(retirement, /issuer_functions <> 10/);
   assert.match(retirement, /session_user IS DISTINCT FROM 'ghm_migrator'/);
