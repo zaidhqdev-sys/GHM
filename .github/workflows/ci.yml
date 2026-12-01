@@ -220,6 +220,9 @@ jobs:
       - name: Check storage metadata runtime grant qualification script syntax
         run: node --check scripts/qualify-storage-metadata-runtime-grant-revocation-postgres.mjs
 
+      - name: Check Business Analytics qualification script syntax
+        run: node --check scripts/qualify-business-analytics-postgres.mjs
+
       - name: Build
         run: npm run build
 
@@ -245,6 +248,9 @@ jobs:
 
       - name: Apply all migrations to disposable PostgreSQL
         run: npm run migrate
+
+      - name: Qualify Business Analytics runtime grants, deduplication, trigger and dashboard on disposable PostgreSQL
+        run: node scripts/qualify-business-analytics-postgres.mjs
 
       - name: Check whole-database SECURITY DEFINER inventory script syntax
         run: node --check scripts/audit-security-definer-authority.mjs
