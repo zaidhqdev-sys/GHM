@@ -58,7 +58,7 @@ test('issuer verifier permits only the exact runtime overlap and rejects other d
   assert.ok(privilegeSource.includes('unsafe_function_grantees'));
   assert.ok(privilegeSource.includes("acl.grantee <> 'ghm_auth_issuer'::regrole"));
   assert.ok(privilegeSource.includes("acl.grantee <> 'ghm_runtime'::regrole"));
-  assert.match(privilegeSource, /acl\\.grantee <> 'ghm_auth_issuer'::regrole[\\s\\S]{0,100}acl\\.grantee <> 'ghm_runtime'::regrole/);
+  assert.match(privilegeSource, /acl\.grantee <> 'ghm_auth_issuer'::regrole[\s\S]{0,100}acl\.grantee <> 'ghm_runtime'::regrole/);
   assert.ok(privilegeSource.includes('runtime_executable_auth_functions'));
   assert.ok(privilegeSource.includes('expected_runtime_pre_cutover_auth_functions'));
   assert.ok(privilegeSource.includes('aclexplode(COALESCE(p.proacl'));
