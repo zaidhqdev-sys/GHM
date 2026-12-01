@@ -104,6 +104,21 @@ try {
     legacyFixtureClient.release();
   }
 
+  // Before the issuer cutover, the dedicated principal deliberately has no
+  // schema USAGE. The startup ACL verifier must still inspect catalogs and
+  // report the missing privilege rather than fail while resolving regprocedure.
+  const preCutoverIssuerAcl = await readAuthIssuerDatabasePrivileges(issuerPool);
+  assert.equal(
+    preCutoverIssuerAcl.schema_usage,
+    false,
+    'pre-cutover issuer principal must not have schema USAGE',
+  );
+  assert.throws(
+    () => assertAuthIssuerDatabasePrivileges(preCutoverIssuerAcl),
+    /schema_usage_missing/,
+    'pre-cutover verifier must report the missing schema privilege without a PostgreSQL permission error',
+  );
+
   const issuerCutoverSql = fs.readFileSync(path.resolve(
     process.cwd(),
     'database/cutovers/20261112010000_authentication_issuer_privilege_cutover.sql',
