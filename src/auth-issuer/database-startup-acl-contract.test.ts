@@ -147,6 +147,6 @@ test('legacy auth fixtures are isolated before baseline and seeded only for guar
   const stageTwo = qualificationSource.indexOf('const retireRuntimeClient = await migratorPool.connect()');
   assert.ok(fixtureStart >= 0 && fixtureReset > fixtureStart && baseline > fixtureReset);
   assert.ok(stageOneOverlap > baseline && legacyGrant > stageOneOverlap && stageTwo > legacyGrant);
-  assert.match(qualificationSource, /unsafe_function_grantees\\.length,\\s*9/);
+  assert.match(qualificationSource, /unsafe_function_grantees\.length,\s*9/);
   assert.match(qualificationSource, /actorGatewayLegacyAuthAfterRetirement\.rows\[0\]\.remaining, 0/);
 });
