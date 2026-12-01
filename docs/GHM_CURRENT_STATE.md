@@ -1794,3 +1794,16 @@ Keep open/draft and parked; do not merge or cherry-pick during the current backe
 Keep open/draft and parked; do not merge, deploy or seed. It remains an optional future capability for the later paid-service legal-document release. Owner instruction defers paid-service agreements, software licensing, subscriptions, checkout, provider activation and counsel review until paid release preparation; this capability is not a prerequisite to current GHM backend replacement or early-access testing. The empty legal catalogue's fail-closed behavior must not be imposed as a current engineering gate. The branch is 13 commits ahead / 1,115 behind main and diverged at `22602ee26f3f79c3e93e76486adc8bf96af998b2`. Preserve the draft and source for later legal/owner review; do not import its migration, route or acceptance gate into current products now.
 
 **Cross-PR duplicate protection:** no code from #243, #233 or #201 was merged or cherry-picked in this reconciliation. Existing merged source remains intact. Their open/draft status reflects deferred or individually unqualified work, not a request to integrate. The immediate product objective remains full GHM backend replacement for existing Connect and QuoteFlow functionality; preserve QuoteFlow local-first data boundaries. No production migration, database/ACL change, deployment, payment activation, legal seed, or service configuration was performed.
+
+## 2026-12-01 — local merged-branch cleanup
+
+A read-only local inventory was completed before cleanup. The following local-only branch references were verified as ancestors of `origin/main` and safely deleted with `git branch -d`:
+- `ci/pr305-trigger-20261123`
+- `feat/signed-business-capability-create`
+- `hardening/business-identity-insert-column-acl`
+
+No remote branches were deleted. No worktree directories or files were removed.
+
+All worktrees containing dirty, staged, untracked, active-merge, qualification, or forensic material remain preserved. In particular, `C:\GHM-main`, `C:\GHM`, `C:\GHM-migration-audit`, `C:\GHM-checksum-validation`, `C:\GHM-audit-pr140`, and `C:\GHM-pr305-ci-20261123` were not modified or removed. The PR #305 validation checkout is retained because it was used for the recorded production read-only planner run.
+
+The remaining clean historical worktrees require individual provenance review before any removal. No production migration, database, ACL, credential, secret, Render service, deployment, payment, or paid resource was changed.
