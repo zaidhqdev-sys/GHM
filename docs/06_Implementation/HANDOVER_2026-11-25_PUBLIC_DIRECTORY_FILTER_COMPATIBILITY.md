@@ -255,3 +255,12 @@ Audited existing Connect PR #68 GHM clients against GHM main routes/resources to
 - The GHM repository increments `profile_views` only after a deduplicated profile_view event is inserted. The legacy RPC itself records every accepted event and has no visitor-dedupe table in the inspected migration. The 24-hour dedupe therefore changes metric semantics and requires explicit product parity decision/fixture tests before being described as legacy behaviour.
 - GHM dashboard response is accepted by Connect client based on `analytics.business_id` only; missing legacy metadata `version` and `generated_at` is not currently a caller blocker. The primary response fields match the legacy projection shape.
 - No code or workflow was changed in this pass. GitHub Actions restriction remains active; no CI run, production DB operation, deployment or paid infrastructure change.
+
+
+### 2026-12-01 — TypeScript CommonJS test-compile correction
+
+- Exact PR #308 source review identified `src/db/business-analytics-migration-contract.test.ts` using `import.meta.url` even though the repository TypeScript test build compiles as CommonJS. This produces TS1343 before the test suite can run.
+- Replaced the migration-file lookup with `path.resolve(__dirname, '../../database/migrations/20261125020000_add_business_engagement_analytics.sql')` and imported `node:path`. This preserves the same compiled-test relative path while remaining CommonJS-compatible.
+- Source commit: `ad05f92b9d38e6133e9626fbcd9a4dde04be3a89`.
+- Exact-head CI must now qualify this correction. No merge, production migration, deployment, Render configuration, secret, paid infrastructure or Connect caller change was performed.
+- PR #308 remains draft. The separate local PostgreSQL/runtime-role qualification and anonymous Connect caller correction remain outstanding; this test-compile fix does not close them.
