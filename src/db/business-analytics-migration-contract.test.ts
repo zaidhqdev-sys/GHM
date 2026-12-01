@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 const migration = fs.readFileSync(path.resolve(__dirname, '../../database/migrations/20261125020000_add_business_engagement_analytics.sql'), 'utf8');
+const repository = fs.readFileSync(path.resolve(__dirname, '../resources/business-analytics/repository.ts'), 'utf8');
 
 test('Business engagement migration preserves bounded canonical event vocabulary', () => {
   assert.match(migration, /CREATE TABLE ghm\.business_engagement_event/i);
@@ -16,7 +17,7 @@ test('Business engagement migration preserves bounded canonical event vocabulary
 
 test('profile view visitor deduplication is Business-scoped and 24-hour bounded', () => {
   assert.match(migration, /PRIMARY KEY \(business_id, visitor_id\)/i);
-  assert.match(migration, /last_viewed_at < now\(\) - interval '24 hours'/i);
+  assert.match(repository, /business_profile_view_visitor\.last_viewed_at < now\(\) - interval '24 hours'/i);
   assert.match(migration, /AFTER INSERT ON ghm\.business_engagement_event/i);
   assert.match(migration, /profile_views = profile_views \+ 1/i);
 });
