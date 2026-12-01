@@ -198,3 +198,12 @@ A first source implementation of the two-stage design is now present on the reco
 - The prior combined cutover SQL is marked deprecated and must not be used for new cutovers.
 
 **Qualification status:** source has been authored but exact-head CI and the disposable PostgreSQL run have not yet been observed passing. No SQL artifact has been executed against production or any Render database. The PR remains draft until exact-head quality/web-quality and required database qualification are green. Do not treat this implementation as approved for production use.
+
+
+### 2026-12-01 PR #314 CI correction — test assertion count
+
+- PR #314 head `9f4e70a93649714fc1221ebed8d249cd40b1cf00` failed its `quality` job at the full test suite: 1,140 passed, 1 failed; `web-quality` passed.
+- The sole failure was `issuer ACL verifier resolves expected signatures without requiring schema USAGE`. Its contract test expected two `regexp_replace(signature...)` occurrences, while the verifier source contains three after the overlap/final-state verifier additions. The assertion was stale; no runtime or SQL behavior was implicated by this failure.
+- Corrected the expected count from 2 to 3 in commit `ab7f99346256a6069bdc1a214e927cd003fe25ba`.
+- New exact-head CI run #5861 was queued at the time of this handover update. Do not treat PR #314 as passing until the new `quality` and `web-quality` jobs complete successfully, including the disposable PostgreSQL staged cutover/rollback qualification.
+- No production database, migration, ACL, role, Render setting, deployment, secret or client route was changed. Production manifest remains `[]`.
