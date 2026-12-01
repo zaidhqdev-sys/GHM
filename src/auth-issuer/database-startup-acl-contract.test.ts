@@ -105,7 +105,7 @@ test('staged SQL preserves runtime overlap during issuer enablement and guards r
 
 
 test('issuer ACL verifier resolves expected signatures without requiring schema USAGE', () => {
-  assert.equal((privilegeSource.match(/regexp_replace\(signature/g) ?? []).length, 2);
+  assert.equal((privilegeSource.match(/regexp_replace\(signature/g) ?? []).length, 3);
   assert.doesNotMatch(privilegeSource, /signature::regprocedure/);
   assert.match(privilegeSource, /SELECT signature\s+FROM expected_signatures/);
 });
