@@ -2432,3 +2432,20 @@ PR #311 was marked ready for review and squash-merged to `main`. Merge commit: `
 This resolves the verifier implementation defect reproduced in disposable PostgreSQL. It does not prove that this was the only cause of the production Render startup SQLSTATE `42501`; production logs still do not identify the failing statement. Re-check the next Auth Issuer startup log before making a production permission change.
 
 No production database grants/roles/schema, migration ledger, secrets, Render settings, service deployment, or product routes were changed by this PR. The production migration batch manifest was re-read after merge and remains exactly `[]`. The two missing Auth Issuer migrations remain pending; do not run the manual issuer privilege cutover or deploy Auth Issuer until the separately documented production prerequisites and owner approval are satisfied.
+
+
+## 2026-12-01 — Auth Issuer production startup failure stage isolation
+
+After PR #311 merged, a manual Render deploy was triggered for `ghm-auth-issuer` service `srv-dc3nfr59el5s73923deg` against main commit `481c8e0c09c3273216d8271b9c2560670af64a04`. The service has auto-deploy disabled, as required. The deploy is a controlled diagnostic attempt only; it does not alter database permissions or migration state.
+
+Previous deploy `dep-dc7916k9v7es73ap5bag` built successfully but failed at startup with SQLSTATE `42501`, with no stage label. A Render read-only privilege probe confirms the issuer principal can read `pg_auth_members`, `pg_roles`, `pg_namespace`, `pg_proc`, and `pg_default_acl`; it has database CONNECT and intentionally has no `ghm` schema USAGE. The service configuration confirms a separate dedicated issuer service and its manual deploy policy. The current deployment attempt is `dep-dc79tenlk1mc739vvqbg`; at the time of this entry it was still building.
+
+A diagnostic-only branch `diagnostic/auth-issuer-startup-stage-20261201` adds safe stage labels around:
+- database identity query;
+- database identity assertion;
+- database privilege inventory query;
+- database privilege assertion.
+
+Only stage names and PostgreSQL error codes are logged; no SQL, connection strings, credentials, token material or account data are logged. A source contract test requires all four stages. This will identify whether the remaining production `42501` occurs in the identity catalog query, its assertion, the ACL inventory query, or its assertion.
+
+The deployment currently in progress targets main commit `481c8e0c`, not this diagnostic branch. Do not infer a successful redeploy from that attempt. If it fails with `42501` again, merge/deploy the diagnostic branch only after exact-head CI passes, then inspect the stage label. Do not add grants, execute the manual issuer cutover, apply the two pending auth migrations, or copy `GHM_RUNTIME_DATABASE_URL` to the issuer. The dedicated service expects `GHM_AUTH_ISSUER_DATABASE_URL`; no secret value was retrieved or changed. Production migration manifest remains exactly `[]`.
