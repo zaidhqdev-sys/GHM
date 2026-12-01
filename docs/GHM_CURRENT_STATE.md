@@ -1666,3 +1666,27 @@ Exact merge-head Actions run #5825 (46594386467) completed successfully on PR he
 A fresh comparison against current main shows the PR head is 14 commits ahead and 2 commits behind, not 0 behind as the earlier handover entry stated. The two commits added to main after merge base 46058fe29d786169e5e99013e3380810977f3756 modify only docs/GHM_CURRENT_STATE.md; no source/migration/config files changed in that delta. The PR diff currently has eight changed files: the seven functional/migration/test files plus docs/HANDOVER_2026-11-16_ACTOR_GATEWAY_HOSTING_AND_CREDENTIALS.md. Preserve that existing handover update; do not discard it. Before merge, bring the PR branch forward to the latest main and rerun exact-head CI on the resulting head. PR #296 remains draft and unmerged.
 
 Production remains untouched: main's production pending allowlist remains 54 entries (PR branch has 55 including its migration), config/production-migration-batches.json remains exactly [], and no production migration, ACL/grant, deployment, service configuration, credential, secret, or live data was changed.
+
+### GHM Windows worktree inventory and preservation rules — 2026-12-01
+
+A dedicated PR #296 reconciliation worktree was created at `C:\GHM-pr296-reconcile` because the existing `C:\GHM-main` and `C:\GHM` worktrees contain unrelated in-progress work. The PR #296 branch was reconciled with `origin/main` using merge commit `887e09bacd2b922f0f8788c1a22b60836a86de51`, with parents `a09b4703f5d51d316420d0d1e34227a6bda7fde8` and `183252d2eaf49a4e9ca7aa49795af525a6f753cf`. The merge completed cleanly. The resulting PR diff is seven files: the production pending allowlist, the Business Identity INSERT migration, the Actor Gateway hosting/credentials handover, `package.json`, the migration checksum test, the PostgreSQL supplier-classification qualification, and the Business Identity migration contract test. The branch was 16 commits ahead and zero behind `origin/main` immediately after the merge. Exact-head CI for this merge commit has not yet been observed; push the branch and verify both required jobs before considering the PR ready.
+
+The following is the observed Windows worktree snapshot. It is an inventory, not authorization to clean, reset, switch, remove, or repurpose any worktree:
+
+| Path | Observed HEAD / branch | Observed purpose or preservation note |
+|---|---|---|
+| `C:\GHM` | `2f74aa7e`, detached | Existing audit/qualification checkout. Preserve modifications to business-capability contracts/service/tests and untracked audit scripts, backups and production audit artifacts. |
+| `C:\GHM-audit-pr140` | `607d2e76`, detached | PR #140 audit checkout. |
+| `C:\GHM-checksum-validation` | `1da850d2`, `integration/ghm-dependency-security-refresh` | Dependency/checksum validation checkout. |
+| `C:\GHM-identity-qualification` | `284972b3`, detached | Identity qualification checkout. |
+| `C:\GHM-main` | `69e1e03b`, `feat/actor-gateway-production-migration-batches` | Active Actor Gateway migration work. Preserve all staged, unstaged and untracked files. An unfinished merge state was present with `MERGE_HEAD=93ff3c774ce225760b0e3e2cf99a770b38e8a097`; its merge message references `package.json` and `src/db/revoke-runtime-capability-governance-migration-contract.test.ts`. Do not abort, quit, reset, switch, stash or commit this work as part of another PR. |
+| `C:\GHM-migration-audit` | `9a77bddc`, detached | Production forensic migration audit checkout. |
+| `C:\GHM-pr296-reconcile` | `887e09ba`, `hardening/business-identity-insert-column-acl` | Dedicated isolated PR #296 reconciliation checkout. Reuse this path for subsequent PR #296 work; do not create another PR #296 worktree. |
+| `C:\GHM-pr298-github-continuation` | `b6b96c44`, `feat/pr298-github-continuation-20261122` | PR #298 continuation checkout. |
+| `C:\GHM-pr298-validation` | `5d090283`, detached | PR #298 validation checkout. |
+| `C:\GHM-pr303` | `3af71a78`, `fix/business-capability-column-privilege-audit` | PR #303 checkout. |
+| `C:\GHM-pr305-ci-20261123` | `a0aa50b5`, detached | PR #305 CI checkout. |
+| `C:\GHM-prod-migration-audit` | `63db9dde`, detached | Production migration audit checkout. |
+
+Before any future GHM task, inspect `git worktree list` and the target worktree's status before creating or switching worktrees. This snapshot must be refreshed when worktrees are intentionally added or removed. Do not remove a worktree merely because its branch is detached or its task appears complete; first verify its purpose, status, untracked files and handover references. No existing worktree was cleaned or removed during PR #296 reconciliation.
+
