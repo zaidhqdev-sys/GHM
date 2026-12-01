@@ -1860,3 +1860,26 @@ The branch added explicit database-boundary rejection checks for reusing the sam
 - Corrected only the disposable fixture: legacy grants now go to migrator, Actor Gateway, and payment provider, excluding the Auth Issuer; Actor Gateway's expected unsafe non-allowlisted grantee count is six (two per each of three legacy functions). Commit `059bf6c2d877977f0b0f59a0abc65a9de2e2d203`. Issuer ACL verifier, Stage 1/2 SQL and production ACLs were not weakened or changed.
 - Fresh exact-head CI must still complete the staged disposable PostgreSQL qualification, including Stage 1, Stage 2, both stage rollbacks and final inventories. The 25-minute cancellation remains unresolved; do not increase the limit until the corrected run confirms where the time is spent.
 - No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route changed. Production migration manifest remains exactly `[]`.
+
+## 2026-12-01 — product Auth Issuer route integration follow-up
+
+### Source status
+
+- GHM PR #314 staged Auth Issuer ACL enablement/retirement and rollback artifacts are merged to `main` (merge `87d9397bd1d88e3a69a8d6ae413da0a84909d19e`). Their exact-head disposable PostgreSQL qualification passed in the final run. These are manual-only production cutover artifacts; none has been executed against production.
+- Connect PR #72 is merged to `zaidhqdev-sys/zaid-connect` `main` (merge `ae6eb6c4b8138ce3c63c865a1b504fcc2befdf69`). Native auth lifecycle now targets the separately configured `VITE_GHM_AUTH_ISSUER_BASE_URL`; its optional same-origin browser-auth BFF targets server-only `GHM_AUTH_ISSUER_URL`; governed resource requests remain on the GHM Internal Runtime. Missing issuer origin fails closed. Exact-head Connect CI run #392 and Vercel Preview completed successfully.
+- QuoteFlow PR #25 is merged. Its current client already routes auth lifecycle requests to `EXPO_PUBLIC_GHM_AUTH_ISSUER_BASE_URL` and managed-Business identity/resource requests to `EXPO_PUBLIC_GHM_RESOURCE_API_BASE_URL`. The issuer origin is intentionally unset by default, so GHM auth remains disabled until explicit app build configuration is supplied. QuoteFlow catalogue/items/invoices/customers remain device-local.
+- QuoteFlow PR #26 is a documentation-only handover correction; no source code, APK, device data or production setting is changed by it.
+- GHM PR #313 was closed unmerged as superseded by PR #314. The four staged SQL artifacts and original combined cutover file were already identical to current `main`; its differing docs and qualification script are older than the merged, corrected PR #314 versions. No unique implementation was copied from #313.
+
+### Remaining production readiness requirements
+
+- Production is still pre-cutover. The two required Auth Issuer functions introduced by migrations `20261112020000` and `20261112030000` remain absent from the previously captured production inventory. Reconcile the authoritative migration ledger and apply only the individually approved required migrations when the production migration gate is satisfied; the production batch manifest must remain exactly `[]` until separately authorized.
+- Stage 1 issuer enablement and Stage 2 runtime auth retirement remain unapplied. Preserve the exact 16-function runtime overlap until issuer startup, product routing and rollback readiness are verified.
+- The 2026-11-23 export (65 `.dat` files, no zero-byte files) is file-integrity evidence, not proof of a successful restore. Obtain a fresh backup and independently verify restore before production DDL/ACL changes.
+- Confirm Auth Issuer public HTTPS ingress, database TLS/network path and issuer-specific credentials through the existing approved Render service; do not copy the Internal Runtime database URL to the issuer.
+- Configure exact Connect/QuoteFlow issuer origins and browser-cookie origin/cookie-path settings only after production issuer prerequisites are met. No wildcard preview origins.
+- Password-recovery delivery remains unavailable and returns 503. Do not advertise end-to-end recovery readiness.
+
+### No-action record
+
+No production migration, SQL, ACL/grant, role, membership, secret, Render/Vercel environment variable, service setting, deployment, restart, DNS/origin, app build, APK upload or product release was changed during this route-integration source work. The current changes establish source routing and handover accuracy only; they do not constitute production cutover authorization.
