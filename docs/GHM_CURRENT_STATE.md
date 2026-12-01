@@ -1681,7 +1681,7 @@ The following is the observed Windows worktree snapshot. It is an inventory, not
 | `C:\GHM-identity-qualification` | `284972b3`, detached | Identity qualification checkout. |
 | `C:\GHM-main` | `69e1e03b`, `feat/actor-gateway-production-migration-batches` | Active Actor Gateway migration work. Preserve all staged, unstaged and untracked files. An unfinished merge state was present with `MERGE_HEAD=93ff3c774ce225760b0e3e2cf99a770b38e8a097`; its merge message references `package.json` and `src/db/revoke-runtime-capability-governance-migration-contract.test.ts`. Do not abort, quit, reset, switch, stash or commit this work as part of another PR. |
 | `C:\GHM-migration-audit` | `9a77bddc`, detached | Production forensic migration audit checkout. |
-| `C:\GHM-pr296-reconcile` | `887e09ba`, `hardening/business-identity-insert-column-acl` | Dedicated isolated PR #296 reconciliation checkout. Reuse this path for subsequent PR #296 work; do not create another PR #296 worktree. |
+| `C:\GHM-pr296-reconcile` | `19366859`, `main` | Clean local-main checkout, synchronized with `origin/main` on 2026-12-01 after PR #296 merge. Former PR #296 reconciliation worktree; do not treat it as the PR branch checkout. |
 | `C:\GHM-pr298-github-continuation` | `b6b96c44`, `feat/pr298-github-continuation-20261122` | PR #298 continuation checkout. |
 | `C:\GHM-pr298-validation` | `5d090283`, detached | PR #298 validation checkout. |
 | `C:\GHM-pr303` | `3af71a78`, `fix/business-capability-column-privilege-audit` | PR #303 checkout. |
