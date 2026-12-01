@@ -79,8 +79,26 @@ process.on('unhandledRejection', (reason: unknown) => {
   process.exit(1);
 });
 
+const runStartupCheck = async <T>(stage: string, check: () => Promise<T>): Promise<T> => {
+  try {
+    const result = await check();
+    console.log(JSON.stringify({ event: 'auth_issuer_startup_check_passed', stage }));
+    return result;
+  } catch (error) {
+    const code = error instanceof Error && 'code' in error && typeof error.code === 'string'
+      ? error.code
+      : undefined;
+    console.error(JSON.stringify({
+      event: 'auth_issuer_startup_check_failed',
+      stage,
+      error: code ? { name: error instanceof Error ? error.name : 'UnknownError', code } : { name: error instanceof Error ? error.name : 'UnknownError' },
+    }));
+    throw error;
+  }
+};
+
 const start = async (): Promise<void> => {
-  const identity = await pool.query<{
+  const identity = await runStartupCheck('database_identity', () => pool.query<{
     session_user: string;
     current_user: string;
     rolcanlogin: boolean;
@@ -118,12 +136,11 @@ const start = async (): Promise<void> => {
            ) AS no_untrusted_role_memberships
       FROM pg_roles r
      WHERE r.rolname = session_user
-  `);
-  const databaseIdentity = identity.rows[0];
+  `));  const databaseIdentity = identity.rows[0];
   if (!databaseIdentity) throw new Error('Authentication Issuer database identity could not be resolved');
   assertAuthIssuerDatabaseIdentity(databaseIdentity);
-  const databasePrivileges = await readAuthIssuerDatabasePrivileges(pool);
-  assertAuthIssuerDatabasePrivileges(databasePrivileges);
+  const databasePrivileges = await runStartupCheck('database_privileges', () => readAuthIssuerDatabasePrivileges(pool));
+  await runStartupCheck('database_privilege_assertion', async () => assertAuthIssuerDatabasePrivileges(databasePrivileges));
   server.listen(port, () => {
     console.log(`GHM Authentication Issuer listening on port ${port}`);
   });
