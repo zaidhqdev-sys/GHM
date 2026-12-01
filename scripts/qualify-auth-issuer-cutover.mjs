@@ -455,8 +455,8 @@ try {
   const actorGatewayWithLegacyAuth = await readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.equal(
     actorGatewayWithLegacyAuth.unsafe_function_grantees.length,
-    6,
-    'Actor Gateway verifier must detect two non-allowlisted grantees across all three legacy authority functions before stage-two retirement',
+    9,
+    'Actor Gateway verifier must detect the three non-allowlisted grantees (migrator, issuer and payment provider) across all three legacy authority functions before stage-two retirement',
   );
 
   // Stage two is deliberately applied only after the overlap state has passed
