@@ -252,3 +252,12 @@ A first source implementation of the two-stage design is now present on the reco
 - Corrected only the disposable qualification assertion from six to nine and clarified its message in commit `b786a3ca1662c4de526146e065600c02f7c42b43`. The verifier remains strict; no ACL exception or production grant change was made.
 - Fresh exact-head CI has not yet been confirmed. Keep PR #314 open and unmerged until both quality jobs pass and the staged PostgreSQL qualification completes all stage-one, stage-two, and rollback checks.
 - No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains exactly `[]`.
+
+
+### 2026-12-01 PR #314 CI run #5884 — stale contract expectation corrected
+
+- Exact head `212493748295095f0047c51487169c8892e60b38`; CI run #5884. `web-quality` passed; `quality` failed in the test suite (1,141 passed, 1 failed), before the staged issuer cutover qualification step could run.
+- The sole failure was `legacy auth fixtures are isolated before baseline and seeded only for guarded stage-two retirement` in `src/auth-issuer/database-startup-acl-contract.test.ts`. It still expected the old six-entry fixture count after the qualification fixture had been corrected to nine non-allowlisted grantee entries (three grantees across three functions).
+- Updated the contract-test regex from six to nine in commit `2b0dd3a69c22e9d2fdad8779a0db23518d245643`. This changes only a source-contract expectation; the database verifier and production ACLs are unchanged.
+- Fresh exact-head CI has not yet been confirmed. Keep PR #314 open and unmerged until the entire test suite and staged disposable PostgreSQL enablement, retirement and rollback qualification pass.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains exactly `[]`.
