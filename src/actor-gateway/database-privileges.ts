@@ -6,6 +6,7 @@ export interface ActorGatewayDatabasePrivileges {
   schema_usage: boolean;
   schema_create: boolean;
   direct_relation_privileges: boolean;
+  runtime_column_insert_privileges: boolean;
   executable_functions: string[];
   expected_functions: string[];
   public_executable_functions: string[];
@@ -16,17 +17,40 @@ export interface ActorGatewayDatabasePrivileges {
   unsafe_function_grantees: string[];
 }
 
+export type ActorGatewayStartupStage = 'pre_business_capability_create' | 'full';
+
+export const ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE =
+  'ghm.gateway_create_business_capability(bigint, bigint, uuid, text, text, jsonb)';
+
+export const resolveActorGatewayStartupStage = (
+  value: string | undefined,
+): ActorGatewayStartupStage => {
+  const normalized = value?.trim();
+  if (!normalized || normalized === 'pre_business_capability_create') {
+    return 'pre_business_capability_create';
+  }
+  if (normalized === 'full') return 'full';
+  throw new Error(
+    'GHM_ACTOR_GATEWAY_STARTUP_STAGE must be pre_business_capability_create or full',
+  );
+};
+
 export const assertActorGatewayDatabasePrivileges = (
   privileges: ActorGatewayDatabasePrivileges,
+  stage: ActorGatewayStartupStage = 'pre_business_capability_create',
 ): void => {
   const normalizeSignature = (signature: string): string => signature.replace(/,\s*/g, ',');
   const actual = privileges.executable_functions.map(normalizeSignature).sort();
-  const expected = privileges.expected_functions.map(normalizeSignature).sort();
   const campaignReviewFunctions = new Set([
     'ghm.gateway_create_campaign(bigint, bigint, uuid, text, text, bigint, text)',
     'ghm.gateway_update_campaign(bigint, bigint, uuid, text, text, bigint, text, text)',
     'ghm.gateway_get_business_directory_review_presentation(bigint, bigint, uuid, text, text, bigint)',
   ].map(normalizeSignature));
+  const expected = privileges.expected_functions
+    .map(normalizeSignature)
+    .filter(signature => stage === 'full'
+      || signature !== normalizeSignature(ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE))
+    .sort();
   const preCampaignReviewExpected = expected.filter(signature => !campaignReviewFunctions.has(signature));
   const publicFunctions = [...privileges.public_executable_functions].sort();
   const runtimeFunctions = [...privileges.runtime_executable_functions].sort();
@@ -58,6 +82,7 @@ export const ACTOR_GATEWAY_DATABASE_PRIVILEGES_SQL = `
       'ghm.assert_actor_gateway_commercial_document_authority(bigint, bigint, uuid, text, text)',
       'ghm.assert_actor_gateway_commercial_document_approval(bigint, bigint, uuid, text, text)',
       'ghm.assert_actor_gateway_commercial_payment_prepare(bigint, bigint, uuid, text, text)',
+      'ghm.gateway_create_business_capability(bigint, bigint, uuid, text, text, jsonb)',
       'ghm.gateway_create_campaign(bigint, bigint, uuid, text, text, bigint, text)',
       'ghm.gateway_get_business_directory_review_presentation(bigint, bigint, uuid, text, text, bigint)',
       'ghm.gateway_update_campaign(bigint, bigint, uuid, text, text, bigint, text, text)',
@@ -123,12 +148,28 @@ export const ACTOR_GATEWAY_DATABASE_PRIVILEGES_SQL = `
         SELECT 1
           FROM pg_class c
           JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'ghm'
+           AND c.relkind IN ('r', 'p')
+           AND has_any_column_privilege(session_user, c.oid, 'INSERT')
+      )
+      OR EXISTS (
+        SELECT 1
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
           CROSS JOIN (VALUES ('USAGE'), ('SELECT'), ('UPDATE')) AS p(privilege)
          WHERE n.nspname = 'ghm'
            AND c.relkind = 'S'
            AND has_sequence_privilege(session_user, c.oid, p.privilege)
       )
     ) AS direct_relation_privileges,
+    EXISTS (
+      SELECT 1
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'ghm'
+         AND c.relkind IN ('r', 'p')
+         AND has_any_column_privilege('ghm_runtime', c.oid, 'INSERT')
+    ) AS runtime_column_insert_privileges,
     ARRAY(
       SELECT signature FROM gateway_functions ORDER BY signature
     ) AS executable_functions,

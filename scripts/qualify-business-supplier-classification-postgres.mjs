@@ -17,6 +17,7 @@ const marker = `supplier-classification-${randomUUID()}`;
 let accountId;
 let memberAccountId;
 let businessId;
+let runtimeBusinessId;
 const signAssertion = (actorId, operation = 'supplier.classification.update', issuedAt = Math.floor(Date.now()/1000), context = {}) => { const nonce=randomUUID(),contextJson=JSON.stringify(context),contextHex=Buffer.from(contextJson,'utf8').toString('hex'); const payload=`ghm-actor-gateway:v2|${actorId}|${operation}|${issuedAt}|${nonce}|${contextHex}`; const signature=createHmac('sha256',Buffer.from(assertionSecret,'base64')).update(payload,'utf8').digest('hex'); return {issuedAt,nonce,context:contextJson,signature}; };
 const gatewayCall = (actorId,isSupplier) => { const a=signAssertion(actorId,'supplier.classification.update',Math.floor(Date.now()/1000),{businessId,isSupplier}); return gatewayPool.query('SELECT * FROM ghm.gateway_update_business_supplier_classification($1,$2,$3,$4,$5,$6,$7)',[actorId,a.issuedAt,a.nonce,a.context,a.signature,businessId,isSupplier]); };
 
@@ -25,6 +26,31 @@ try {
   assert.equal(runtimeIdentity.rows[0].session_user, 'ghm_runtime');
   assert.equal(runtimeIdentity.rows[0].current_user, 'ghm_runtime');
   assert.equal(runtimeIdentity.rows[0].database_name, process.env.GHM_QUALIFICATION_DATABASE_NAME);
+
+  const identityInsertAcl = await runtimePool.query(`
+    SELECT
+      has_table_privilege(session_user, 'ghm.business', 'INSERT') AS business_table_insert,
+      has_column_privilege(session_user, 'ghm.business', 'name', 'INSERT') AS business_name_insert,
+      has_column_privilege(session_user, 'ghm.business', 'slug', 'INSERT') AS business_slug_insert,
+      has_column_privilege(session_user, 'ghm.business', 'verification_status', 'INSERT') AS business_verification_insert,
+      has_column_privilege(session_user, 'ghm.business', 'is_active', 'INSERT') AS business_active_insert,
+      has_column_privilege(session_user, 'ghm.business', 'is_supplier', 'INSERT') AS business_supplier_insert,
+      has_table_privilege(session_user, 'ghm.business_membership', 'INSERT') AS membership_table_insert,
+      has_column_privilege(session_user, 'ghm.business_membership', 'business_id', 'INSERT') AS membership_business_insert,
+      has_column_privilege(session_user, 'ghm.business_membership', 'account_id', 'INSERT') AS membership_account_insert,
+      has_column_privilege(session_user, 'ghm.business_membership', 'membership_role', 'INSERT') AS membership_role_insert,
+      has_column_privilege(session_user, 'ghm.business_membership', 'membership_status', 'INSERT') AS membership_status_insert,
+      has_column_privilege(session_user, 'ghm.business_membership', 'created_by', 'INSERT') AS membership_created_by_insert,
+      has_column_privilege(session_user, 'ghm.business_membership', 'created_at', 'INSERT') AS membership_created_at_insert
+  `);
+  const acl = identityInsertAcl.rows[0];
+  assert.equal(acl.business_table_insert, false);
+  for (const key of ['business_name_insert', 'business_slug_insert', 'business_verification_insert', 'business_active_insert']) assert.equal(acl[key], true);
+  assert.equal(acl.business_supplier_insert, false);
+  assert.equal(acl.membership_table_insert, false);
+  for (const key of ['membership_business_insert', 'membership_account_insert', 'membership_role_insert', 'membership_status_insert', 'membership_created_by_insert']) assert.equal(acl[key], true);
+  assert.equal(acl.membership_created_at_insert, false);
+  console.log('BUSINESS IDENTITY COLUMN INSERT ACL PASS');
   const gatewayIdentity = await gatewayPool.query('SELECT current_database() AS database_name, session_user, current_user');
   const provision = await migratorPool.connect();
   try { await provision.query('BEGIN'); await provision.query('SET LOCAL ROLE ghm_schema_owner'); await provision.query("INSERT INTO ghm.actor_gateway_capability_assertion_secret(singleton,secret) VALUES(true,$1) ON CONFLICT(singleton) DO UPDATE SET secret=EXCLUDED.secret",[Buffer.from(assertionSecret,'base64')]); await provision.query('COMMIT'); } catch(e) { await provision.query('ROLLBACK').catch(()=>{}); throw e; } finally { provision.release(); }
@@ -67,6 +93,33 @@ try {
     migrator.release();
   }
   console.log('SUPPLIER CLASSIFICATION FIXTURE CREATED');
+
+  const runtimeBusiness = await runtimePool.query(
+    "INSERT INTO ghm.business (name, slug, verification_status, is_active) VALUES ($1, $2, 'unverified', true) RETURNING id",
+    [marker + '-runtime', marker + '-runtime'],
+  );
+  runtimeBusinessId = Number(runtimeBusiness.rows[0].id);
+  await runtimePool.query(
+    "INSERT INTO ghm.business_membership (business_id, account_id, membership_role, membership_status, created_by) VALUES ($1, $2, 'owner', 'active', $2)",
+    [runtimeBusinessId, memberAccountId],
+  );
+  console.log('BUSINESS IDENTITY RUNTIME APPROVED INSERT PASS');
+
+  await assert.rejects(
+    () => runtimePool.query(
+      "INSERT INTO ghm.business (name, slug, verification_status, is_active, is_supplier) VALUES ($1, $2, 'unverified', true, false)",
+      [marker + '-forbidden', marker + '-forbidden'],
+    ),
+    /permission denied/,
+  );
+  await assert.rejects(
+    () => runtimePool.query(
+      "INSERT INTO ghm.business_membership (business_id, account_id, membership_role, membership_status, created_by, created_at) VALUES ($1, $2, 'member', 'active', $2, now())",
+      [runtimeBusinessId, accountId],
+    ),
+    /permission denied/,
+  );
+  console.log('BUSINESS IDENTITY RUNTIME UNGRANTED COLUMN DENIAL PASS');
 
   await assert.rejects(
     () => runtimePool.query(
@@ -153,8 +206,10 @@ try {
     try {
       await cleanup.query('SET ROLE ghm_schema_owner');
       await cleanup.query('BEGIN');
-      await cleanup.query('DELETE FROM ghm.business_membership WHERE business_id = $1', [businessId]);
-      await cleanup.query('DELETE FROM ghm.business WHERE id = $1', [businessId]);
+      for (const cleanupBusinessId of [businessId, runtimeBusinessId].filter(Boolean)) {
+        await cleanup.query('DELETE FROM ghm.business_membership WHERE business_id = $1', [cleanupBusinessId]);
+        await cleanup.query('DELETE FROM ghm.business WHERE id = $1', [cleanupBusinessId]);
+      }
       await cleanup.query('DELETE FROM ghm.account_identity WHERE id IN ($1, $2)', [accountId, memberAccountId]);
       await cleanup.query('COMMIT');
       console.log('SUPPLIER CLASSIFICATION FIXTURE CLEANUP PASS');

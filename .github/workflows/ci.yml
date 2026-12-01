@@ -10,6 +10,7 @@ on:
       - construction/auth-issuer-isolation-20261112
       - construction/auth-issuer-stacked-on-pr272-20261113
       - security/actor-gateway-worker-body-limit-20261114
+      - feat/production-migration-batches-mainline-20261123
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
@@ -220,6 +221,9 @@ jobs:
       - name: Check storage metadata runtime grant qualification script syntax
         run: node --check scripts/qualify-storage-metadata-runtime-grant-revocation-postgres.mjs
 
+      - name: Check Business Analytics qualification script syntax
+        run: node --check scripts/qualify-business-analytics-postgres.mjs
+
       - name: Build
         run: npm run build
 
@@ -246,6 +250,9 @@ jobs:
       - name: Apply all migrations to disposable PostgreSQL
         run: npm run migrate
 
+      - name: Qualify Business Analytics runtime grants, deduplication, trigger and dashboard on disposable PostgreSQL
+        run: node scripts/qualify-business-analytics-postgres.mjs
+
       - name: Check whole-database SECURITY DEFINER inventory script syntax
         run: node --check scripts/audit-security-definer-authority.mjs
 
@@ -269,7 +276,7 @@ jobs:
           const secret = process.env.GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET;
           if (!secret) throw new Error('Missing disposable Actor Gateway assertion test secret');
           fs.writeFileSync('workers/actor-gateway/.dev.vars',
-            `GHM_JWT_ES256_PUBLIC_KEY_PEM="${pem}"\nGHM_JWT_ES256_KID="ghm-worker-ci"\nGHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET="${secret}"\n`,
+            `GHM_JWT_ES256_PUBLIC_KEY_PEM="${pem}"\nGHM_JWT_ES256_KID="ghm-worker-ci"\nGHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET="${secret}"\nGHM_ACTOR_GATEWAY_STARTUP_STAGE="full"\n`,
             { mode: 0o600 });
           const jwt = (await import('jsonwebtoken')).default;
           const token = jwt.sign({ sub: '1' }, privateKey, {
