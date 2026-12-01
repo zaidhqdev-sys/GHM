@@ -207,6 +207,10 @@ const EXPECTED_PRODUCTION_PENDING_MIGRATIONS = Object.freeze([
     "name": "add_commercial_consent_payment_prepare_gateway"
   },
   {
+    "version": "20261116200000",
+    "name": "narrow_business_identity_runtime_insert"
+  },
+  {
     "version": "20261117010000",
     "name": "revoke_runtime_business_registration_identity_write"
   },
