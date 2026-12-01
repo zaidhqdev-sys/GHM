@@ -205,8 +205,8 @@ test('rejects unknown Actor Gateway startup stages rather than silently selectin
 
 
 test('detects Gateway column INSERT as a direct privilege and reports pre-cutover runtime column INSERT separately', () => {
-  assert.match(ACTOR_GATEWAY_DATABASE_PRIVILEGES_SQL, /has_any_column_privilege\\(session_user, c\\.oid, 'INSERT'\\)/);
-  assert.match(ACTOR_GATEWAY_DATABASE_PRIVILEGES_SQL, /has_any_column_privilege\\('ghm_runtime', c\\.oid, 'INSERT'\\)\\s*\\) AS runtime_column_insert_privileges/);
+  assert.match(ACTOR_GATEWAY_DATABASE_PRIVILEGES_SQL, /has_any_column_privilege\(session_user, c\.oid, 'INSERT'\)/);
+  assert.match(ACTOR_GATEWAY_DATABASE_PRIVILEGES_SQL, /has_any_column_privilege\('ghm_runtime', c\.oid, 'INSERT'\)\s*\) AS runtime_column_insert_privileges/);
   assert.doesNotThrow(() => assertActorGatewayDatabasePrivileges({
     ...leastPrivilege,
     runtime_column_insert_privileges: true,
