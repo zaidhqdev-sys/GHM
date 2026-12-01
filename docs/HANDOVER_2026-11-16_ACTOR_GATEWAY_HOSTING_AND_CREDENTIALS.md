@@ -2403,3 +2403,12 @@ A focused correction is under construction on `fix/auth-issuer-acl-verifier-no-s
 - Keep the existing post-cutover verifier and full issuer cutover qualification unchanged.
 
 This is source/test-only. It does not grant schema USAGE, apply either missing auth migration, run the manual issuer cutover, set secrets, alter roles, or deploy Render. The production migration manifest remains exactly `[]`. Exact-head CI is required before merge; this source correction does not itself authorize production ACL changes or issuer deployment.
+
+
+## 2026-12-01 — PR #311 quality failure and corrected pre-cutover fixture
+
+Exact-head Actions run `46619403643` failed only in job `quality`, step `Qualify isolated auth issuer lifecycle and runtime denials on disposable PostgreSQL`. The precise assertion was `pre-cutover issuer principal must not have schema USAGE`: actual `true`, expected `false`. The verifier returned a result; the failure was the disposable fixture's assumption that the migration chain had left no schema USAGE grant. The cutover itself had not yet been applied at that point in the updated script.
+
+Correction on PR #311: the qualification now captures the disposable schema's explicit PUBLIC and issuer USAGE ACL sources, temporarily revokes those sources as `ghm_schema_owner`, executes the verifier through the dedicated issuer connection, asserts a structured `schema_usage_missing` result (not SQLSTATE `42501`), and restores the captured ACL sources in a `finally` block before the guarded cutover is reapplied. This isolates the exact pre-cutover condition instead of relying on incidental grants in the migration fixture.
+
+The first run's `web-quality` passed. The `quality` failure is confined to this new regression setup; no production database, roles, grants, migration ledger, secrets, or Render deployment changed. The production migration batch manifest remains exactly `[]`. Re-run exact-head CI is required before any merge decision.
