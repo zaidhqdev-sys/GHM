@@ -1586,3 +1586,18 @@ The Render inventory still contains only the existing primary `ghm-db` PostgreSQ
 The same deploy reported one high-severity npm audit finding; its package/advisory identity remains unverified. Do not run `npm audit fix` blindly. The service remains unready; `/readyz` has not passed. No Render environment variable, service setting, database role/ACL, credential, secret, production migration, deployment after PR #309, or restart was changed during this re-check.
 
 **Next action:** complete the existing dedicated issuer principal/ACL and network/TLS preflight against `ghm_db`, verify the already-authorized secret source and resolve the exact npm advisory. Only then deploy the merged `main` source to the existing service and verify startup plus `/readyz`. Auto-deploy remains off, so a deploy must be deliberately triggered; the owner does not need to manually deploy at this stage.
+
+
+### Auth Issuer production principal/ACL read-only preflight (2026-12-01 06:24Z)
+
+A read-only query against the existing Render PostgreSQL `ghm-db` / `ghm_db` confirms `ghm_auth_issuer` already exists. Its observed role flags are consistent with the source's intended isolated login: LOGIN=true, INHERIT=false, SUPERUSER/CREATEDB/CREATEROLE/REPLICATION/BYPASSRLS=false. It is not a member of `ghm_db_user`.
+
+The production ACL is **not yet provisioned for issuer startup**:
+- `CONNECT` on the database is present.
+- `USAGE` on schema `ghm` is absent.
+- `CREATE` on the database and schema is absent (correct).
+- Direct table and sequence privileges are absent (correct).
+- Of the 10 exact function signatures required by current `src/auth-issuer/database-privileges.ts`, only 8 exist in the live database and none is executable by `ghm_auth_issuer`. The absent signatures are `ghm.auth_rehash_password_if_unchanged(bigint, text, text, integer, integer, integer)` and `ghm.auth_reset_password_with_recovery(bytea, text, text, integer, integer, integer)`.
+- The live `ghm_runtime` role currently has a broader set of auth function EXECUTE privileges than the Auth Issuer's desired two-function runtime allow-list. This is a separate production privilege reconciliation, not something to silently change as part of issuer startup.
+
+This confirms the issuer is not deploy-ready even after the PR #309 source fix. Do not trigger a deploy, set environment variables, or grant privileges based on this query alone. First reconcile the exact production migration ledger and intended issuer ACL/cutover scripts against the current mainline source, confirm the missing auth lifecycle functions' migration source and compatibility, and obtain the explicit operational approval required for any production migration or ACL mutation. No production SQL mutation was performed; all queries were read-only. The existing Resource API `GHM_RUNTIME_DATABASE_URL` remains untouched.
