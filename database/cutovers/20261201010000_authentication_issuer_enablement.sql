@@ -67,6 +67,36 @@ REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA ghm FROM ghm_auth_issuer;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA ghm FROM ghm_auth_issuer;
 REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA ghm FROM ghm_auth_issuer;
 
+-- Remove PUBLIC execution from issuer lifecycle SECURITY DEFINER functions,
+-- without revoking the Resource API runtime's current 16-function authority.
+REVOKE ALL ON FUNCTION ghm.auth_create_account(text, text, text, text, text, integer, integer, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_lookup_password_by_normalized_email(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_rehash_password_if_unchanged(bigint, text, text, integer, integer, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_create_session_with_refresh(bigint, bytea) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_rotate_refresh(bytea, bytea) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_revoke_by_refresh_hash(bytea, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_issue_recovery(bigint, bytea, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_reset_password_with_recovery(bytea, text, text, integer, integer, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_lookup_quoteflow_migration_reset_enrollment(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ghm.auth_complete_quoteflow_migration_reset(bytea, text, integer, integer, integer) FROM PUBLIC;
+
+-- Legacy account-ID/admin wrappers are never part of the issuer allow-list.
+-- Remove PUBLIC and issuer access at stage one, but leave runtime authority for
+-- the explicit stage-two retirement step.
+DO $legacy_issuer_revoke$
+BEGIN
+  IF to_regprocedure('ghm.auth_read_account_email(bigint)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_read_account_email(bigint) FROM PUBLIC, ghm_auth_issuer';
+  END IF;
+  IF to_regprocedure('ghm.auth_read_connect_identity_authority(bigint)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_read_connect_identity_authority(bigint) FROM PUBLIC, ghm_auth_issuer';
+  END IF;
+  IF to_regprocedure('ghm.auth_revoke_all_sessions_for_account(bigint,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_revoke_all_sessions_for_account(bigint,text) FROM PUBLIC, ghm_auth_issuer';
+  END IF;
+END;
+$legacy_issuer_revoke$;
+
 -- Grant exactly the reviewed authentication issuer function allow-list.
 GRANT EXECUTE ON FUNCTION ghm.auth_create_account(text, text, text, text, text, integer, integer, integer)
   TO ghm_auth_issuer;
