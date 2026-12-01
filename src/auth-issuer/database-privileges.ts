@@ -167,6 +167,7 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
            AND acl.privilege_type = 'EXECUTE'
            AND acl.grantee <> p.proowner
            AND acl.grantee <> 'ghm_auth_issuer'::regrole
+           AND acl.grantee <> 'ghm_runtime'::regrole
          ORDER BY 1
       ) AS unsafe_function_grantees,
 
