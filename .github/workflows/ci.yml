@@ -518,16 +518,8 @@ jobs:
       - name: Qualify exact pre-issuer Resource API authentication grants
         run: node scripts/qualify-auth-issuer-precutover.mjs
 
-      - name: Apply guarded auth issuer manual cutover in disposable PostgreSQL only
-        env:
-          PGPASSWORD: migrator-test-password
-        run: >-
-          psql -h localhost -U ghm_migrator -d ghm_disposable_test -v ON_ERROR_STOP=1
-          -c 'SET ROLE ghm_schema_owner'
-          -f database/cutovers/20261112010000_authentication_issuer_privilege_cutover.sql
-          -c 'RESET ROLE'
-      - name: Qualify isolated auth issuer lifecycle and runtime denials on disposable PostgreSQL
-        run: npm run qualify:auth-issuer-cutover
+      - name: Qualify staged auth issuer enablement, runtime retirement and rollback on disposable PostgreSQL
+        run: node scripts/qualify-auth-issuer-cutover.mjs
 
       - name: Inventory SECURITY DEFINER authority after disposable issuer cutover
         env:

@@ -93,7 +93,7 @@ try {
         createdLegacyAuthorityFixtures.push(fixture.signature);
       }
       await legacyFixtureClient.query(
-        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
+        `REVOKE ALL ON FUNCTION ${fixture.signature} FROM PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider`,
       );
     }
     await legacyFixtureClient.query('COMMIT');
@@ -175,7 +175,19 @@ try {
 
   const issuerCutoverSql = fs.readFileSync(path.resolve(
     process.cwd(),
-    'database/cutovers/20261112010000_authentication_issuer_privilege_cutover.sql',
+    'database/cutovers/20261201010000_authentication_issuer_enablement.sql',
+  ), 'utf8');
+  const runtimeRetirementSql = fs.readFileSync(path.resolve(
+    process.cwd(),
+    'database/cutovers/20261201020000_authentication_runtime_auth_retirement.sql',
+  ), 'utf8');
+  const runtimeRetirementRollbackSql = fs.readFileSync(path.resolve(
+    process.cwd(),
+    'database/cutovers/20261201040000_authentication_runtime_auth_retirement_rollback.sql',
+  ), 'utf8');
+  const issuerEnablementRollbackSql = fs.readFileSync(path.resolve(
+    process.cwd(),
+    'database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql',
   ), 'utf8');
   const reapplyIssuerCutoverClient = await migratorPool.connect();
   try {
@@ -246,7 +258,7 @@ try {
   assert.equal(baselineActorAcl.unsafe_function_defaults, false, 'Actor Gateway default function ACL baseline must be safe');
   assert.deepEqual(baselineIssuerAcl.unsafe_security_definer_functions, [], 'every GHM SECURITY DEFINER function must be schema-owner-owned with the pinned pg_temp-last search_path');
   assert.deepEqual(baselineActorAcl.unsafe_security_definer_functions, [], 'Actor Gateway verifier must reject unsafe GHM SECURITY DEFINER ownership or search_path');
-  assert.deepEqual(baselineIssuerAcl.unsafe_function_grantees, [], 'issuer-only functions must not be executable by any non-owner principal except ghm_auth_issuer');
+  assert.deepEqual(baselineIssuerAcl.unsafe_function_grantees, [], 'issuer-only functions may be executable by ghm_runtime only within the separately asserted exact pre-cutover overlap allow-list; all other non-owner grantees are rejected');
   assert.deepEqual(baselineActorAcl.unsafe_function_grantees, [], 'Actor Gateway functions must not be executable by any non-owner principal except ghm_actor_gateway');
 
   const schemaDefaultAclProbe = await migratorPool.connect();
@@ -403,6 +415,61 @@ try {
   assert.deepEqual(issuerAclAfterDirectProbe.unsafe_function_grantees, [], 'issuer direct-grant probe must be fully cleaned up');
   assert.deepEqual(actorAclAfterDirectProbe.unsafe_function_grantees, [], 'Actor Gateway direct-grant probe must be fully cleaned up');
 
+  const overlapPrivileges = await readAuthIssuerDatabasePrivileges(issuerPool);
+  assertAuthIssuerDatabasePrivileges(overlapPrivileges);
+  const overlapRuntimeFunctions = await issuerPool.query(`
+    SELECT p.oid::regprocedure::text AS signature
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+       AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
+     ORDER BY 1
+  `);
+  assert.equal(overlapRuntimeFunctions.rowCount, 16,
+    'stage one must preserve the exact 16-function Resource API overlap allow-list');
+  assert.equal(overlapPrivileges.schema_usage, true);
+  assert.equal(overlapPrivileges.executable_functions.length, 10);
+  await runtimePool.query(
+    'SELECT * FROM ghm.auth_lookup_external_identity($1, $2)',
+    ['connect', `issuer-overlap-${randomUUID()}`],
+  );
+
+  // Seed legacy grants only after the clean pre-cutover verifier baseline and
+  // the stage-one overlap checks. Actor Gateway can now observe these functions,
+  // and its verifier must identify every non-allowlisted grantee before stage two.
+  const legacyGatewayGrantClient = await migratorPool.connect();
+  try {
+    await legacyGatewayGrantClient.query('BEGIN');
+    await legacyGatewayGrantClient.query('SET LOCAL ROLE ghm_schema_owner');
+    for (const fixture of legacyAuthorityFixtures) {
+      await legacyGatewayGrantClient.query(
+        `GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_actor_gateway, ghm_payment_provider`,
+      );
+    }
+    await legacyGatewayGrantClient.query('COMMIT');
+  } catch (error) {
+    await legacyGatewayGrantClient.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    legacyGatewayGrantClient.release();
+  }
+  const actorGatewayWithLegacyAuth = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  assert.equal(
+    actorGatewayWithLegacyAuth.unsafe_function_grantees.length,
+    6,
+    'Actor Gateway verifier must detect the two non-allowlisted grantees (migrator and payment provider) across all three legacy authority functions before stage-two retirement',
+  );
+
+  // Stage two is deliberately applied only after the overlap state has passed
+  // the exact issuer startup verifier and runtime positive lookup probe.
+  const retireRuntimeClient = await migratorPool.connect();
+  try {
+    await retireRuntimeClient.query('SET ROLE ghm_schema_owner');
+    await retireRuntimeClient.query(runtimeRetirementSql);
+  } finally {
+    await retireRuntimeClient.query('RESET ROLE');
+    retireRuntimeClient.release();
+  }
+
   const runtimeAuthFunctions = await issuerPool.query(`
     WITH expected(signature) AS (
       SELECT unnest(ARRAY[
@@ -413,42 +480,43 @@ try {
     SELECT
       ARRAY(
         SELECT p.oid::regprocedure::text
-          FROM pg_proc p
-          JOIN pg_namespace n ON n.oid = p.pronamespace
-         WHERE n.nspname = 'ghm'
-           AND left(p.proname, 5) = 'auth_'
-           AND has_function_privilege('ghm_runtime', p.oid, 'EXECUTE')
+          FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+         WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+           AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
          ORDER BY 1
       ) AS actual,
-      ARRAY(
-        SELECT signature::regprocedure::text
-          FROM expected
-         ORDER BY 1
-      ) AS expected
+      ARRAY(SELECT signature::regprocedure::text FROM expected ORDER BY 1) AS expected
   `);
-  assert.deepEqual(
-    runtimeAuthFunctions.rows[0].actual,
-    runtimeAuthFunctions.rows[0].expected,
-    'Resource API runtime must retain exactly the two separately reviewed external identity lookup functions after issuer cutover',
-  );
+  assert.deepEqual(runtimeAuthFunctions.rows[0].actual,runtimeAuthFunctions.rows[0].expected,
+    'stage two must leave runtime exactly the two reviewed external identity lookups');
+  const actorGatewayLegacyAuthAfterRetirement = await actorGatewayPool.query(`
+    SELECT count(*)::integer AS remaining
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'ghm'
+       AND p.oid::regprocedure::text IN (
+         'ghm.auth_read_account_email(bigint)',
+         'ghm.auth_read_connect_identity_authority(bigint)',
+         'ghm.auth_revoke_all_sessions_for_account(bigint,text)'
+       )
+       AND has_function_privilege('ghm_actor_gateway', p.oid, 'EXECUTE')
+  `);
+  assert.equal(actorGatewayLegacyAuthAfterRetirement.rows[0].remaining, 0,
+    'stage two must remove all three legacy authority grants from Actor Gateway');
+  const actorGatewayPrivilegesAfterRetirement = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  assert.deepEqual(actorGatewayPrivilegesAfterRetirement.unsafe_function_grantees, [],
+    'Actor Gateway ACL verifier must pass after stage-two legacy authority retirement');
 
-  // Campaign/review cutover is applied earlier in this CI job. After the
-  // issuer cutover the runtime must match the combined 24-function allow-list.
   const runtimePrivilegesAfterIssuerCutover = await readRuntimeDatabaseFunctionPrivileges(runtimePool);
   try {
     assertRuntimeDatabaseFunctionPrivileges(runtimePrivilegesAfterIssuerCutover);
   } catch (error) {
     throw new Error(
-      `Resource API runtime startup ACL verifier rejected the combined Campaign + issuer post-cutover state: ${error instanceof Error ? error.message : 'unknown'}; state=${JSON.stringify(runtimePrivilegesAfterIssuerCutover)}`,
+      `Resource API runtime startup ACL verifier rejected the final post-cutover state: ${error instanceof Error ? error.message : 'unknown'}; state=${JSON.stringify(runtimePrivilegesAfterIssuerCutover)}`,
     );
   }
-
   const startupPrivileges = await readAuthIssuerDatabasePrivileges(issuerPool);
-  try {
-    assertAuthIssuerDatabasePrivileges(startupPrivileges);
-  } catch (error) {
-    throw new Error(`the exact production startup ACL verifier rejected disposable post-cutover roles: ${error instanceof Error ? error.message : 'unknown'}; state=${JSON.stringify(startupPrivileges)}`);
-  }
+  assertAuthIssuerDatabasePrivileges(startupPrivileges);
 
   const issuerFunctions = await issuerPool.query(`
     SELECT p.proname
@@ -696,8 +764,35 @@ try {
   assert.equal(quoteFlowLogin.accountId, quoteFlowAccountId);
   await authService.logout(quoteFlowLogin.refreshToken);
 
-  // Exercise the separately reviewed database rollback against this disposable
-  // database only. Application routing/secrets require their own coordinated rollback.
+  // Prove stage-two rollback restores the overlap state without disabling issuer.
+  const retirementRollbackClient = await migratorPool.connect();
+  try {
+    await retirementRollbackClient.query('SET ROLE ghm_schema_owner');
+    await retirementRollbackClient.query(runtimeRetirementRollbackSql);
+  } finally {
+    await retirementRollbackClient.query('RESET ROLE');
+    retirementRollbackClient.release();
+  }
+  const overlapAfterRetirementRollback = await issuerPool.query(`
+    SELECT count(*)::integer AS count FROM pg_proc p
+      JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+       AND has_function_privilege('ghm_runtime',p.oid,'EXECUTE')
+  `);
+  assert.equal(Number(overlapAfterRetirementRollback.rows[0].count),16,
+    'stage-two rollback must restore exactly the 16-function runtime overlap state');
+  assertAuthIssuerDatabasePrivileges(await readAuthIssuerDatabasePrivileges(issuerPool));
+  const reretireClient = await migratorPool.connect();
+  try {
+    await reretireClient.query('SET ROLE ghm_schema_owner');
+    await reretireClient.query(runtimeRetirementSql);
+  } finally {
+    await reretireClient.query('RESET ROLE');
+    reretireClient.release();
+  }
+
+  // Exercise the full historical rollback against disposable PostgreSQL only.
+  // Application routing/secrets require their own coordinated rollback.
   const rollbackSql = fs.readFileSync(path.resolve(
     process.cwd(),
     'database/cutovers/20261112020000_authentication_issuer_privilege_rollback.sql',
@@ -819,13 +914,39 @@ try {
   // follows this script must describe the issuer-cutover state, not the rollback
   // state. Reapply the guarded cutover after every rollback assertion and fixture
   // cleanup, then verify both service startup allow-lists before the script exits.
-  const finalCutoverClient = await migratorPool.connect();
+  // Qualify stage-one rollback independently, then restore the final staged state.
+  const reenableClient = await migratorPool.connect();
   try {
-    await finalCutoverClient.query('SET ROLE ghm_schema_owner');
-    await finalCutoverClient.query(issuerCutoverSql);
+    await reenableClient.query('SET ROLE ghm_schema_owner');
+    await reenableClient.query(issuerCutoverSql);
   } finally {
-    await finalCutoverClient.query('RESET ROLE');
-    finalCutoverClient.release();
+    await reenableClient.query('RESET ROLE');
+    reenableClient.release();
+  }
+  const rollbackEnableClient = await migratorPool.connect();
+  try {
+    await rollbackEnableClient.query('SET ROLE ghm_schema_owner');
+    await rollbackEnableClient.query(issuerEnablementRollbackSql);
+  } finally {
+    await rollbackEnableClient.query('RESET ROLE');
+    rollbackEnableClient.release();
+  }
+  const issuerAfterEnablementRollback = await migratorPool.query(`
+    SELECT count(*)::integer AS count FROM pg_proc p
+      JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
+       AND has_function_privilege('ghm_auth_issuer',p.oid,'EXECUTE')
+  `);
+  assert.equal(Number(issuerAfterEnablementRollback.rows[0].count),0,
+    'stage-one rollback must remove all issuer function grants');
+  const restoreFinalStages = await migratorPool.connect();
+  try {
+    await restoreFinalStages.query('SET ROLE ghm_schema_owner');
+    await restoreFinalStages.query(issuerCutoverSql);
+    await restoreFinalStages.query(runtimeRetirementSql);
+  } finally {
+    await restoreFinalStages.query('RESET ROLE');
+    restoreFinalStages.release();
   }
 
   const finalRuntimePrivileges = await readRuntimeDatabaseFunctionPrivileges(runtimePool);
@@ -863,6 +984,10 @@ try {
     recoveryResetReplayAndSessionRevocation: 'passed',
     quoteFlowMigrationReset: 'passed',
     disposableDatabasePrivilegeRollback: 'passed',
+    stagedEnablementOverlap: 'passed',
+    stagedRuntimeRetirement: 'passed',
+    stagedRetirementRollback: 'passed',
+    stagedEnablementRollback: 'passed',
     finalDisposableState: 'issuer-cutover-active-for-post-cutover-inventory',
     finalRuntimeAuthFunctionAllowList: Number(finalRuntimeAuthFunctions.rows[0].count),
     issuerStartupAclVerification: 'passed',

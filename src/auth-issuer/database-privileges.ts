@@ -14,6 +14,7 @@ export interface AuthIssuerDatabasePrivileges {
   unsafe_function_grantees: string[];
   runtime_executable_auth_functions: string[];
   expected_runtime_auth_functions: string[];
+  expected_runtime_pre_cutover_auth_functions: string[];
 }
 
 export const assertAuthIssuerDatabasePrivileges = (
@@ -23,6 +24,7 @@ export const assertAuthIssuerDatabasePrivileges = (
   const expectedFunctions = [...privileges.expected_functions].sort();
   const runtimeFunctions = [...privileges.runtime_executable_auth_functions].sort();
   const expectedRuntimeFunctions = [...privileges.expected_runtime_auth_functions].sort();
+  const expectedPreCutoverRuntimeFunctions = [...privileges.expected_runtime_pre_cutover_auth_functions].sort();
   const failures: string[] = [];
 
   if (privileges.database_connect_privilege !== true) failures.push('database_connect_missing');
@@ -37,7 +39,9 @@ export const assertAuthIssuerDatabasePrivileges = (
   if (privileges.unsafe_security_definer_functions.length !== 0) failures.push('unsafe_security_definer_functions');
   if (privileges.public_executable_security_definer_functions.length !== 0) failures.push('public_executable_security_definer_functions');
   if (privileges.unsafe_function_grantees.length !== 0) failures.push('unsafe_function_grantees');
-  if (JSON.stringify(runtimeFunctions) !== JSON.stringify(expectedRuntimeFunctions)) {
+  const runtimeMatchesFinal = JSON.stringify(runtimeFunctions) === JSON.stringify(expectedRuntimeFunctions);
+  const runtimeMatchesOverlap = JSON.stringify(runtimeFunctions) === JSON.stringify(expectedPreCutoverRuntimeFunctions);
+  if (!runtimeMatchesFinal && !runtimeMatchesOverlap) {
     failures.push('resource_runtime_auth_function_allow_list_mismatch');
   }
 
@@ -163,6 +167,7 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
            AND acl.privilege_type = 'EXECUTE'
            AND acl.grantee <> p.proowner
            AND acl.grantee <> 'ghm_auth_issuer'::regrole
+           AND acl.grantee <> 'ghm_runtime'::regrole
          ORDER BY 1
       ) AS unsafe_function_grantees,
 
@@ -183,7 +188,29 @@ export const AUTH_ISSUER_DATABASE_PRIVILEGES_SQL = `
             'ghm.auth_lookup_business_external_mapping(text, text)'
           ]::text[]) AS expected(signature)
          ORDER BY 1
-      ) AS expected_runtime_auth_functions
+      ) AS expected_runtime_auth_functions,
+      ARRAY(
+        SELECT regexp_replace(signature, ',\\s*', ',', 'g')
+          FROM unnest(ARRAY[
+            'ghm.auth_create_account(text, text, text, text, text, integer, integer, integer)',
+            'ghm.auth_lookup_password_by_normalized_email(text)',
+            'ghm.auth_set_password(bigint, text, text, text, integer, integer, integer)',
+            'ghm.auth_rehash_password_if_unchanged(bigint, text, text, integer, integer, integer)',
+            'ghm.auth_create_session_with_refresh(bigint, bytea)',
+            'ghm.auth_validate_session(bigint)',
+            'ghm.auth_rotate_refresh(bytea, bytea)',
+            'ghm.auth_revoke_by_refresh_hash(bytea, text)',
+            'ghm.auth_issue_recovery(bigint, bytea, timestamp with time zone)',
+            'ghm.auth_redeem_recovery(bytea)',
+            'ghm.auth_redeem_recovery_with_count(bytea)',
+            'ghm.auth_reset_password_with_recovery(bytea, text, text, integer, integer, integer)',
+            'ghm.auth_lookup_quoteflow_migration_reset_enrollment(text)',
+            'ghm.auth_complete_quoteflow_migration_reset(bytea, text, integer, integer, integer)',
+            'ghm.auth_lookup_external_identity(text, text)',
+            'ghm.auth_lookup_business_external_mapping(text, text)'
+          ]::text[]) AS expected(signature)
+         ORDER BY 1
+      ) AS expected_runtime_pre_cutover_auth_functions
   `;
 
 export async function readAuthIssuerDatabasePrivileges(

@@ -142,3 +142,145 @@ The issuer and Actor Gateway startup verifiers now enumerate direct function ACL
 ## Pre-cutover grant snapshot and rollback baseline
 
 Before manual issuer cutover, run `scripts/qualify-auth-issuer-precutover.mjs` against the guarded disposable database. It asserts the exact 16-function Resource API runtime authentication allow-list and rejects direct auth-function grants to PUBLIC or unexpected principals. The only additional direct application-role grant accepted in this pre-cutover state is the explicitly documented `ghm_migrator` grant on `auth_lookup_business_external_mapping(text,text)`. The manual rollback qualification must then restore the same 16-function set, not a broader historical list. CI exact-head qualification passed at `405a220d408cb3c2f176131173fedb9200f62635`, run `43181545588`. This does not authorize production cutover.
+
+
+## 2026-12-01 — Auth Issuer two-phase cutover and client-route reconciliation
+
+This addendum supersedes any interpretation of the earlier deployment sequence that treats the current combined issuer ACL cutover as a safe first step while the issuer is still being brought online. It records source-level findings and a proposed engineering sequence only. It does not authorize production migrations, grants, secrets, service changes, routing changes or deployment.
+
+### Verified source and production state
+
+- The production Auth Issuer deploy after PR #312 built successfully, then failed at startup stage database_privilege_assertion. Identity query, identity assertion and privilege inventory all passed. This is a policy-state failure, not a database-connectivity diagnosis.
+- Production read-only evidence recorded in the hosting handover shows the issuer role has no ghm schema USAGE, no direct relation privileges and no issuer function EXECUTE grants; only eight of the ten required functions exist. The two missing functions are introduced by migrations 20261112020000 and 20261112030000.
+- The current issuer verifier requires both the final ten-function issuer allow-list and the final two-function ghm_runtime auth allow-list. The current manual cutover applies issuer grants and removes the Resource API runtime's lifecycle grants in one transaction.
+- The runbook's intended overlap step (“keep Resource API auth routes available during initial issuer smoke testing”) cannot be performed by the current production issuer binary: it fails closed until the final runtime ACL is already applied. Applying the combined cutover first would remove the currently working legacy auth DB authority before issuer readiness and client routing are proven.
+- GHM Resource API production entry point starts with authRoutesEnabled=false. Its disabled legacy auth routes are not a safe fallback once issuer is selected; the fallback is the previously qualified deployed artifact/route arrangement and must be verified explicitly, not assumed.
+- QuoteFlow main has a distinct issuer URL setting, EXPO_PUBLIC_GHM_AUTH_ISSUER_BASE_URL, and separate Resource API URL. Its auth client correctly sends registration/login/refresh/logout to the issuer origin. The setting is currently unconfigured; its auth gate fails closed. Do not substitute the Actor Gateway or Resource API URL.
+- Connect mainline native/bearer auth facade currently sends /api/v1/auth/* to VITE_GHM_API_BASE_URL (the Resource API origin). Its optional same-origin browser-cookie flow proxies /api/v1/auth/web/* to GHM_INTERNAL_RUNTIME_URL. The proxy's web-auth allow-list is register/login/refresh/logout only. Neither path is demonstrated to target the isolated Auth Issuer. Connect therefore needs a focused issuer-origin/client/proxy reconciliation before it can be counted as routed to the issuer. Preserve the existing native bearer contract and browser-cookie isolation; do not silently change the browser flow or turn it on.
+- Auth Issuer source still has no password-recovery delivery adapter; password-recovery requests return 503 until an approved delivery adapter exists. This must remain an explicit feature limitation, not be represented as end-to-end recovery readiness.
+- The current issuer service is the existing Free Render service with auto-deploy OFF. Its public URL is service metadata, not a qualified origin. The service still requires an approved database network/TLS path and verified /readyz plus end-to-end tests. No new paid infrastructure is approved.
+
+### Required engineering correction — separate grant staging from runtime revocation
+
+The current combined manual cutover is too coarse for a zero-downtime, fail-closed transition. Before any production operation, implement and qualify two separately guarded manual stages (not automatic migrations):
+
+1. **Issuer enablement / overlap stage:** after the two required functions are present and the production ledger is authoritatively reconciled, grant only the reviewed schema USAGE and exact ten-function issuer EXECUTE allow-list. Remove accidental direct relation/sequence/function grants from the issuer. Do not revoke or alter the existing ghm_runtime 16-function pre-cutover auth allow-list. Keep the Resource API's existing auth authority intact during issuer deployment and smoke tests.
+2. **Runtime authority retirement stage:** only after issuer /readyz, full lifecycle smoke tests, client routing, existing-token verification and rollback checks pass, revoke the issuer-only lifecycle EXECUTE grants from ghm_runtime, leaving exactly the two documented external-identity lookup functions. Re-run both issuer and Resource API ACL assertions and the full client smoke suite immediately.
+
+The issuer startup verifier must be changed and qualified to accept exactly two explicit states during the overlap window: (a) issuer has the exact ten-function allow-list while runtime retains the documented 16-function pre-cutover allow-list; or (b) issuer has the exact ten-function allow-list while runtime has the final two-function allow-list. It must reject every other state, including extra issuer functions, direct relation privileges, unsafe defaults, unexpected SECURITY DEFINER grants, and any unexpected runtime auth function. The current final-state verifier must not be weakened into a broad “some privileges present” check.
+
+Create exact guarded SQL artifacts for the two stages and corresponding rollback/reversal artifacts. Keep them under database/cutovers/, not database/migrations/. Update disposable PostgreSQL qualification to exercise: pristine pre-cutover state; issuer-only enablement with runtime still at 16 functions; issuer startup and positive lifecycle calls during overlap; runtime denial only after the second stage; exact final ACL state; and rollback from both stages. The qualification must execute the exact SQL artifacts and verify effective privileges/actual denied calls under the real restricted principals.
+
+### Client and deployment order after source qualification
+
+1. Reconcile the exact production migration ledger and the two missing migration checksums through the established ghm_migrator administrator path. Keep config/production-migration-batches.json exactly []; do not run a production migration as part of this documentation/source task.
+2. Complete the approved backup/recovery gate. The 2026-11-23 export record reports 65 .dat files and zero zero-byte files; this is file-integrity evidence only, not an independently restored recovery point. Render Hobby PITR retention is recorded as 3 days (Pro 7 days). Obtain and verify a fresh recoverable backup/restore before any production DDL or ACL operation.
+3. Resolve the approved database network/TLS route for the existing issuer service, identify the high-severity npm audit advisory from the exact lockfile, and configure only issuer-specific credentials/secrets through the approved secure interface. Never copy GHM_RUNTIME_DATABASE_URL to the issuer.
+4. Deploy the issuer manually with auto-deploy OFF after stage-one source/SQL qualification and approved stage-one provisioning. Verify identity, staged ACL state, /readyz, registration/login/refresh/logout, token signature/claims and Resource API acceptance. Keep recovery endpoints explicitly unavailable until delivery is implemented.
+5. Update QuoteFlow's issuer origin only after the issuer is qualified. Reconcile Connect's native bearer issuer origin and its optional browser BFF upstream separately; keep browser-cookie mode disabled unless separately approved. Verify each client on its own exact build/preview and production origin.
+6. Only then execute the separately approved runtime authority retirement stage and re-run all positive and negative tests. Preserve a pinned rollback-compatible Resource API artifact and key/pepper compatibility throughout the overlap window.
+
+### Explicit no-action boundary
+
+No migration, production SQL, grant, ACL, role, membership, secret, Render setting, deploy, restart, DNS/origin, product route, APK or user data was changed by this reconciliation. No production migration is authorized. The production migration manifest remains exactly []. This is an engineering correction to the source/runbook sequence, not owner approval to execute either manual stage.
+
+
+### 2026-12-01 implementation progress — staged ACL source added, qualification pending
+
+A first source implementation of the two-stage design is now present on the reconciliation branch:
+
+- `database/cutovers/20261201010000_authentication_issuer_enablement.sql`: enables issuer schema USAGE and exact ten-function allow-list; preserves the Resource API's 16-function auth overlap set; removes PUBLIC/issuer access from legacy account-ID/admin wrappers without retiring runtime access.
+- `database/cutovers/20261201020000_authentication_runtime_auth_retirement.sql`: separately guarded stage two; requires the issuer ten-function set and runtime 16-function overlap state before revoking the 14 runtime lifecycle grants.
+- `database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql`: removes issuer grants/schema USAGE while preserving runtime overlap.
+- `database/cutovers/20261201040000_authentication_runtime_auth_retirement_rollback.sql`: restores the runtime overlap set while leaving issuer enabled.
+- Auth Issuer startup ACL verifier now accepts only the exact 16-function overlap or exact two-function final runtime set. Issuer's own ten-function set and all other least-privilege checks remain exact.
+- Unit/contract tests and disposable qualification script were extended to exercise overlap, stage two, each rollback and final state.
+- The prior combined cutover SQL is marked deprecated and must not be used for new cutovers.
+
+**Qualification status:** source has been authored but exact-head CI and the disposable PostgreSQL run have not yet been observed passing. No SQL artifact has been executed against production or any Render database. The PR remains draft until exact-head quality/web-quality and required database qualification are green. Do not treat this implementation as approved for production use.
+
+
+### 2026-12-01 PR #314 CI correction — test assertion count
+
+- PR #314 head `9f4e70a93649714fc1221ebed8d249cd40b1cf00` failed its `quality` job at the full test suite: 1,140 passed, 1 failed; `web-quality` passed.
+- The sole failure was `issuer ACL verifier resolves expected signatures without requiring schema USAGE`. Its contract test expected two `regexp_replace(signature...)` occurrences, while the verifier source contains three after the overlap/final-state verifier additions. The assertion was stale; no runtime or SQL behavior was implicated by this failure.
+- Corrected the expected count from 2 to 3 in commit `ab7f99346256a6069bdc1a214e927cd003fe25ba`.
+- New exact-head CI run #5861 was queued at the time of this handover update. Do not treat PR #314 as passing until the new `quality` and `web-quality` jobs complete successfully, including the disposable PostgreSQL staged cutover/rollback qualification.
+- No production database, migration, ACL, role, Render setting, deployment, secret or client route was changed. Production manifest remains `[]`.
+
+
+### 2026-12-01 PR #314 second quality failure — security audit contract corrected
+
+- Exact head `b8f2ae30fadd9668c88ae9e26d0b2db0149b738a`, CI run #5863: `web-quality` passed; `quality` failed in `scripts/audit-security-definer-authority.test.mjs` test `issuer qualification uses PostgreSQL-safe auth function prefix predicates`.
+- The audit contract expected at least six literal `left(p.proname, 5) = 'auth_'` occurrences in `scripts/qualify-auth-issuer-cutover.mjs`; reviewed source contains five. The other two reviewed source files (issuer privilege helper and principal qualification) each retain their own explicit predicate. The contract expectation was stale relative to the five actual call sites, not a SQL/runtime failure.
+- Corrected the threshold to five and made the assertion description explicit in commit `7ccbb7a9e308158fb1b28df9a71111ac6da61985`.
+- Exact-head workflow run for the corrected commit was not yet visible when this entry was written. Keep PR #314 unmerged until fresh quality/web-quality and disposable staged PostgreSQL qualification complete successfully.
+- No production database, migration, ACL, role, Render setting, deployment, secret or client route was changed. Production manifest remains `[]`.
+
+
+### 2026-12-01 PR #314 CI timeout diagnosis and workflow correction
+
+- PR #314 exact head `ba8ce0d7819821e5228903fa8f008ce8ae9c8b74`, CI run #5866: `web-quality` passed; `quality` was cancelled at the configured 25-minute job timeout. This was not a test assertion failure.
+- All steps through the main test suite, pre-issuer ACL qualification, and the old combined cutover step completed successfully. The timeout occurred during `npm run qualify:auth-issuer-cutover`; its package script invoked `npm run build` (TypeScript compilation) a second time even though the CI job had already completed the build and the qualification script imports the generated `dist` artifacts.
+- The run log shows the redundant second `tsc` began immediately after the old combined SQL cutover and consumed the remaining timeout. The staged qualification script itself had not yet emitted its completion evidence. Therefore this run does not establish staged SQL qualification success.
+- Corrected `.github/workflows/ci.yml` in commit `c29f7db9eef878cf33d2a3697eaac6f8c415606a`: removed the obsolete combined cutover invocation from the issuer qualification segment and invokes `node scripts/qualify-auth-issuer-cutover.mjs` directly after the already completed CI build. This avoids the duplicate TypeScript build and runs the staged enablement/retirement/rollback qualification script.
+- New exact-head CI run #5867 is in progress. Keep PR #314 unmerged until both jobs pass and the staged disposable PostgreSQL qualification emits its success result.
+- No production database, migration, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains `[]`.
+
+
+### 2026-12-01 PR #314 staged issuer ACL qualification failure and correction
+
+- CI run #5869 was cancelled during container initialization before checkout or any tests ran. The prior exact-head run #5867 did run the staged qualification and failed at `scripts/qualify-auth-issuer-cutover.mjs:261`: `unsafe_function_grantees` reported the ten issuer lifecycle functions also granted to `ghm_runtime` during the explicitly intended 16-function pre-cutover overlap. The verifier already separately inventories `runtime_executable_auth_functions` and compares it against the exact 16-function overlap or exact two-function final allow-list, but its direct-grantee predicate did not exempt the runtime role. This made the two-stage design internally contradictory.
+- Corrected `src/auth-issuer/database-privileges.ts`: direct-grantee rejection now excludes only `ghm_auth_issuer`, `ghm_runtime`, and the function owner; the runtime exemption is constrained by the independent exact runtime-function allow-list check. Unexpected non-owner grantees (including `ghm_payment_provider`/PUBLIC) remain rejected.
+- Updated `src/auth-issuer/database-startup-acl-contract.test.ts` to assert the exact runtime overlap exception and the independent exact runtime allow-list, and clarified the disposable qualification baseline message. Commits: `0e6313eddaf1d2b2e12419960921cfd5d265b187`, `fc8af1da64991b483956dcaab6dd2a47beb17830`, `b468452ccb09e8c6be72a30c2e60c3bc936d9095`.
+- At handover update, PR #314 is open at exact head `b468452ccb09e8c6be72a30c2e60c3bc936d9095`; a new exact-head CI run has not yet appeared. Keep unmerged until fresh `quality` and `web-quality` both pass and staged disposable PostgreSQL qualification confirms enablement, retirement, and both rollbacks.
+- No production database, migration, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains `[]`.
+
+
+### 2026-12-01 PR #314 disposable qualification failure — legacy fixture ACL isolation
+
+- Exact-head CI run #5874 (`7f2b56c3e5b30f577d43d15309f461fd82415c95`) passed `web-quality` but failed the staged disposable qualification at `scripts/qualify-auth-issuer-cutover.mjs:262`. The failing assertion was the Actor Gateway verifier's unsafe-grantee baseline: three legacy auth wrapper fixtures appeared twice each as executable by unexpected grantees. This was caused by fixture ACLs being seeded before the clean Actor Gateway baseline (and by default PUBLIC execution on newly created fixture functions), not by the staged cutover SQL or production ACLs.
+- Corrected the qualification fixture in commit `3152804d053a7f77d78d39f46e6f97b49278db7e`: explicitly revoke PUBLIC and all application-role grants from the three legacy fixture functions before baseline checks; seed the deliberate five-role legacy grant set only after Stage 1 overlap checks and immediately before Stage 2; assert the Actor Gateway verifier detects the twelve non-allowlisted grants across those three functions, then require Stage 2 to remove them and restore the exact Actor Gateway allow-list.
+- This keeps the verifier strict. No Actor Gateway ACL exception was added and no production privileges were altered. Fresh exact-head CI run #5876 is pending; do not merge until quality and web-quality pass, including Stage 1, Stage 2, and both rollback qualifications.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret, or client route was changed. Production migration manifest remains `[]`.
+
+
+### 2026-12-01 PR #314 CI run #5881 — correct legacy Actor Gateway grantee fixture count
+
+- Exact head before correction: `b6e14bb8d016c187f3e141e775586d6f5a4651f0`; workflow run #5881. `web-quality` passed. The `quality` job passed build, migrations, test suite, pre-cutover checks and earlier database qualifications, then failed in `scripts/qualify-auth-issuer-cutover.mjs:456`.
+- The failure was a stale fixture count, not a cutover SQL failure. The fixture grants each of three legacy SECURITY DEFINER functions to four application principals: `ghm_migrator`, `ghm_actor_gateway`, `ghm_auth_issuer`, and `ghm_payment_provider`. The Actor Gateway verifier excludes the function owner and the gateway itself, so the three non-allowlisted grantees per function are migrator, issuer and payment provider: exactly nine unexpected ACL entries across three functions, not six. The previous assertion incorrectly expected six.
+- Corrected only the disposable qualification assertion from six to nine and clarified its message in commit `b786a3ca1662c4de526146e065600c02f7c42b43`. The verifier remains strict; no ACL exception or production grant change was made.
+- Fresh exact-head CI has not yet been confirmed. Keep PR #314 open and unmerged until both quality jobs pass and the staged PostgreSQL qualification completes all stage-one, stage-two, and rollback checks.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains exactly `[]`.
+
+
+### 2026-12-01 PR #314 CI run #5884 — stale contract expectation corrected
+
+- Exact head `212493748295095f0047c51487169c8892e60b38`; CI run #5884. `web-quality` passed; `quality` failed in the test suite (1,141 passed, 1 failed), before the staged issuer cutover qualification step could run.
+- The sole failure was `legacy auth fixtures are isolated before baseline and seeded only for guarded stage-two retirement` in `src/auth-issuer/database-startup-acl-contract.test.ts`. It still expected the old six-entry fixture count after the qualification fixture had been corrected to nine non-allowlisted grantee entries (three grantees across three functions).
+- Updated the contract-test regex from six to nine in commit `2b0dd3a69c22e9d2fdad8779a0db23518d245643`. This changes only a source-contract expectation; the database verifier and production ACLs are unchanged.
+- Fresh exact-head CI has not yet been confirmed. Keep PR #314 open and unmerged until the entire test suite and staged disposable PostgreSQL enablement, retirement and rollback qualification pass.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route was changed. Production migration manifest remains exactly `[]`.
+
+
+### 2026-12-01 PR #314 CI run #5886 — contract regex escaping corrected
+
+- Exact head `004d756f8d95f8a21bfd32b2a23e8a4a3d34180c`; run #5886. `web-quality` passed; `quality` failed in test suite (1,141 passed, 1 failed), so staged PostgreSQL qualification steps were skipped.
+- Retrieved `ghm-test-suite-diagnostics` artifact and identified the sole failure: test `legacy auth fixtures are isolated before baseline and seeded only for guarded stage-two retirement` asserted an over-escaped regex (`/unsafe_function_grantees\\\\.length,\\\\s*9/`) against source text containing a single escaped dot and whitespace token. The fixture value nine was correct; the contract regex was not.
+- Corrected the regex to `/unsafe_function_grantees\.length,\s*9/` in commit `0d2650bcc0102885489f11b9efa220465e7eaf99`. No verifier, qualification SQL or ACL semantics changed.
+- Await fresh exact-head CI; do not merge until all tests and full staged disposable PostgreSQL enablement, retirement and rollback qualification pass.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route changed. Production migration manifest remains exactly `[]`.
+
+
+### 2026-12-01 PR #314 CI run #5888 — disposable Stage 2 issuer fixture corrected
+
+- Exact head before correction: `2f43006f53061370f282b3c193d24cfff1c8c434`; run #5888. Full test suite and preceding disposable PostgreSQL qualification steps passed. The 25-minute `quality` job was cancelled during staged issuer cutover qualification; `web-quality` passed.
+- The PostgreSQL server log captured Stage 2's exact guard failure: `issuer must have exactly ten auth function grants before runtime retirement`. This was caused by the qualification fixture, not the production SQL: after validating the issuer's exact ten-function allow-list, the fixture seeded three legacy authority functions with grants to `ghm_migrator`, `ghm_actor_gateway`, `ghm_auth_issuer`, and `ghm_payment_provider`. That deliberately gave the issuer three additional direct EXECUTE grants, invalidating the ten-function invariant before Stage 2.
+- Corrected only the disposable fixture: legacy grants now go to migrator, Actor Gateway, and payment provider, excluding the Auth Issuer; Actor Gateway's expected unsafe non-allowlisted grantee count is six (two per each of three legacy functions). Commit `059bf6c2d877977f0b0f59a0abc65a9de2e2d203`. Issuer ACL verifier, Stage 1/2 SQL and production ACLs were not weakened or changed.
+- Fresh exact-head CI must still complete the staged disposable PostgreSQL qualification, including Stage 1, Stage 2, both stage rollbacks and final inventories. The 25-minute cancellation remains unresolved; do not increase the limit until the corrected run confirms where the time is spent.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret or client route changed. Production migration manifest remains exactly `[]`.
+
+
+### 2026-12-01 PR #314 CI #5892 correction
+
+CI #5892 at head `9c7ff6c41c64b9c9ee4cc9ff45feb81c160de1f5`: web-quality and Cloudflare preview passed. Main quality failed in the test suite; staged database steps were skipped. The archived test log identifies one stale source-contract assertion: it expected the legacy fixture grant to include `ghm_auth_issuer` and expected nine unsafe grantee rows, while the qualification script correctly excludes the issuer and expects six (migrator and payment provider across three legacy functions). The contract was corrected in `bf4160e3`, then its regex escaping was corrected in `daf86301`. No verifier, cutover SQL or production ACL was changed. Fresh exact-head CI is still required; do not merge until the full test suite and all staged disposable PostgreSQL and rollback checks pass. Production DB, migration ledger, ACLs, roles, Render settings, deployments, secrets and client routes remain untouched; production migration manifest remains `[]`.

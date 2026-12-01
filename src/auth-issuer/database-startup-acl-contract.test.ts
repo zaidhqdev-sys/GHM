@@ -54,9 +54,13 @@ test('issuer verifier checks every SECURITY DEFINER owner and pinned temporary-s
 });
 
 
-test('issuer verifier rejects direct EXECUTE grants to every non-owner grantee outside the issuer', () => {
+test('issuer verifier permits only the exact runtime overlap and rejects other direct EXECUTE grantees', () => {
   assert.ok(privilegeSource.includes('unsafe_function_grantees'));
   assert.ok(privilegeSource.includes("acl.grantee <> 'ghm_auth_issuer'::regrole"));
+  assert.ok(privilegeSource.includes("acl.grantee <> 'ghm_runtime'::regrole"));
+  assert.match(privilegeSource, /acl\.grantee <> 'ghm_auth_issuer'::regrole[\s\S]{0,100}acl\.grantee <> 'ghm_runtime'::regrole/);
+  assert.ok(privilegeSource.includes('runtime_executable_auth_functions'));
+  assert.ok(privilegeSource.includes('expected_runtime_pre_cutover_auth_functions'));
   assert.ok(privilegeSource.includes('aclexplode(COALESCE(p.proacl'));
 });
 
@@ -75,18 +79,37 @@ test('issuer default ACL verifier requires the global default ACL row, not merel
 
 test('issuer qualification restores the guarded cutover after rollback before post-cutover inventory', () => {
   const rollback = qualificationSource.indexOf('const rollbackSql = fs.readFileSync');
-  const finalCutover = qualificationSource.lastIndexOf('await finalCutoverClient.query(issuerCutoverSql)');
+  const finalEnablement = qualificationSource.lastIndexOf('await restoreFinalStages.query(issuerCutoverSql)');
+  const finalRetirement = qualificationSource.lastIndexOf('await restoreFinalStages.query(runtimeRetirementSql)');
   const inventoryOutput = qualificationSource.indexOf('finalDisposableState:');
-  assert.ok(rollback >= 0 && finalCutover > rollback && inventoryOutput > finalCutover,
-    'the disposable database must finish in issuer-cutover state before CI captures the post-cutover inventory');
+  assert.ok(rollback >= 0 && finalEnablement > rollback && finalRetirement > finalEnablement && inventoryOutput > finalRetirement,
+    'the disposable database must finish both staged cutover steps before CI captures the post-cutover inventory');
   assert.match(qualificationSource, /assertRuntimeDatabaseFunctionPrivileges\(finalRuntimePrivileges\)/);
   assert.match(qualificationSource, /assertAuthIssuerDatabasePrivileges\(finalIssuerPrivileges\)/);
   assert.match(qualificationSource, /final disposable state must retain only the two reviewed runtime identity lookups/);
+  assert.match(qualificationSource, /stage-two rollback must restore exactly the 16-function runtime overlap state/);
+  assert.match(qualificationSource, /stage-one rollback must remove all issuer function grants/);
+});
+
+test('staged SQL preserves runtime overlap during issuer enablement and guards retirement', () => {
+  const enablement = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201010000_authentication_issuer_enablement.sql'), 'utf8');
+  const retirement = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201020000_authentication_runtime_auth_retirement.sql'), 'utf8');
+  const enablementRollback = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql'), 'utf8');
+  const retirementRollback = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201040000_authentication_runtime_auth_retirement_rollback.sql'), 'utf8');
+  assert.match(enablement, /GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer/);
+  assert.doesNotMatch(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_create_account\([^;]+FROM PUBLIC,\s*ghm_runtime/);
+  assert.match(retirement, /runtime_functions <> 16/);
+  assert.match(retirement, /issuer_functions <> 10/);
+  assert.match(retirement, /session_user IS DISTINCT FROM 'ghm_migrator'/);
+  assert.match(enablementRollback, /REVOKE USAGE ON SCHEMA ghm FROM ghm_auth_issuer/);
+  assert.match(retirementRollback, /GRANT EXECUTE ON FUNCTION ghm\.auth_create_account/);
+  assert.match(qualificationSource, /stagedEnablementOverlap: 'passed'/);
+  assert.match(qualificationSource, /stagedRuntimeRetirement: 'passed'/);
 });
 
 
 test('issuer ACL verifier resolves expected signatures without requiring schema USAGE', () => {
-  assert.equal((privilegeSource.match(/regexp_replace\(signature/g) ?? []).length, 2);
+  assert.equal((privilegeSource.match(/regexp_replace\(signature/g) ?? []).length, 3);
   assert.doesNotMatch(privilegeSource, /signature::regprocedure/);
   assert.match(privilegeSource, /SELECT signature\s+FROM expected_signatures/);
 });
@@ -113,4 +136,17 @@ test('issuer startup emits non-secret stage diagnostics for each database gate',
   assert.ok(server.includes("runStartupCheck('database_privilege_assertion'"));
   assert.ok(server.includes('auth_issuer_startup_check_failed'));
   assert.ok(server.includes('auth_issuer_startup_check_passed'));
+});
+
+test('legacy auth fixtures are isolated before baseline and seeded only for guarded stage-two retirement', () => {
+  const fixtureStart = qualificationSource.indexOf('const legacyAuthorityFixtures = [');
+  const fixtureReset = qualificationSource.indexOf('REVOKE ALL ON FUNCTION ${fixture.signature} FROM PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider');
+  const baseline = qualificationSource.indexOf('const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool)');
+  const stageOneOverlap = qualificationSource.indexOf('assert.equal(overlapRuntimeFunctions.rowCount, 16');
+  const legacyGrant = qualificationSource.indexOf('GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_actor_gateway, ghm_payment_provider');
+  const stageTwo = qualificationSource.indexOf('const retireRuntimeClient = await migratorPool.connect()');
+  assert.ok(fixtureStart >= 0 && fixtureReset > fixtureStart && baseline > fixtureReset);
+  assert.ok(stageOneOverlap > baseline && legacyGrant > stageOneOverlap && stageTwo > legacyGrant);
+  assert.match(qualificationSource, /unsafe_function_grantees\.length,\s*6/);
+  assert.match(qualificationSource, /actorGatewayLegacyAuthAfterRetirement\.rows\[0\]\.remaining, 0/);
 });

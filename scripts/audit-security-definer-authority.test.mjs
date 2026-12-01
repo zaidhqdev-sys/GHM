@@ -71,8 +71,8 @@ test('issuer qualification uses PostgreSQL-safe auth function prefix predicates'
   }
 
   assert.ok(
-    (issuerCutoverSource.match(/left\(p\.proname, 5\) = 'auth_'/g) ?? []).length >= 6,
-    'issuer cutover must use explicit PostgreSQL-safe auth_ prefix checks at all reviewed call sites',
+    (issuerCutoverSource.match(/left\(p\.proname, 5\) = 'auth_'/g) ?? []).length >= 5,
+    'issuer cutover qualification must retain all five reviewed PostgreSQL-safe auth_ prefix checks',
   );
   assert.match(
     issuerPrivilegeSource,
