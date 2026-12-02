@@ -2576,3 +2576,29 @@ A fresh Render catalog-only inspection confirms the live Auth Issuer cutover pre
 - Latest issuer deploy remains failed on pre-PR #314 commit `f231830a027e40c475efc1a62eb84a10bdffb9d8`; no post-PR #314 deploy has been made. Keep auto-deploy off.
 
 **Disposition:** do not run either staged issuer SQL file or any migration batch yet. Reconcile the exact migration ledger/checksums through `ghm_migrator`, isolate and qualify only the issuer/runtime prerequisite set, correct and test the legacy-reader transition/rollbacks, and complete a fresh backup plus independently verified restore. Production migration manifest remains exactly `[]`. No production state changed during this inspection.
+
+
+### 2026-12-02 PR #317 CI run #5906 — missing Actor Gateway ACL assertion import
+
+- Exact-head run #5906 (46809639541) on pre-fix head 9ef3d6178c040e1b94a1764b66a45dd63c9c5ce4 failed the quality job at step 67, Qualify staged auth issuer enablement, runtime retirement and rollback on disposable PostgreSQL. web-quality and the full test suite passed; earlier disposable qualifications through exact pre-issuer Resource API grant checks passed.
+- Root cause from the job log: ReferenceError: assertActorGatewayDatabasePrivileges is not defined at scripts/qualify-auth-issuer-cutover.mjs:305. The script imported readActorGatewayDatabasePrivileges but omitted the already-exported assertActorGatewayDatabasePrivileges from src/actor-gateway/database-privileges.ts. The staged cutover SQL was not reached; this run does not qualify Stage 1/Stage 2 or their rollback behavior.
+- Corrected the existing PR #317 branch with commit c98a823faf644c4fd9663775eb0bc6cb5e2e44f4: import the existing assertion helper alongside the reader. This is a one-line qualification-script import correction; no ACL verifier logic, SQL, migration, role, production grant or application behavior changed.
+- PR #317 remains open/unmerged. Fresh exact-head CI for c98a823faf644c4fd9663775eb0bc6cb5e2e44f4 must complete; require both quality and web-quality success and the staged disposable PostgreSQL qualification's explicit success output before considering merge. Do not retry the failed old run as proof for the new head.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].
+
+
+### 2026-12-02 PR #317 CI run #5908 — Actor Gateway disposable baseline allow-list mismatch
+
+- Exact-head run #5908 (46810680944), head a37f08a15fc99c791dff32df99a939111661a14f: web-quality passed; quality failed in staged issuer qualification at scripts/qualify-auth-issuer-cutover.mjs:305. The missing assertion import from run #5906 was fixed.
+- Failure: Actor Gateway verifier raised gateway_function_allow_list_mismatch. The uploaded read-only SECURITY DEFINER inventory artifact (15570557666) was inspected. It confirms the disposable DB is ghm_disposable_test under ghm_migrator for the audit; the expected Actor Gateway function list contains 40 signatures. The direct Actor Gateway executable-function list from the inventory also contains 40 signatures, but that inventory is not itself the verifier's live result, so this alone does not identify the exact discrepancy.
+- Corrective diagnostic commit e3ed591c31f0778dd254434f667136758d9fec34 wraps only the disposable qualification assertion to include Actor Gateway session_user/current_user/database identity and exact actual/expected executable-function arrays if the verifier fails. No verifier, SQL, grants, ACLs, production behavior or security policy was weakened or changed.
+- Await fresh exact-head CI for e3ed591c31f0778dd254434f667136758d9fec34. Use the new diagnostic output to isolate the discrepancy before changing fixtures or privilege logic. PR #317 remains open/unmerged.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].
+
+### 2026-12-02 PR #317 CI run #5910 — qualification used wrong Actor Gateway startup stage
+
+- Exact-head run #5910 (46811650888), head bc2555cc1ad3be95306a4df546ad81bd667f48f0: web-quality passed; quality failed at the disposable staged Auth Issuer qualification. The diagnostic proved the Actor Gateway verifier's actual and expected executable function lists were identical: 40 signatures each, with no missing or extra functions.
+- Root cause: the qualification called assertActorGatewayDatabasePrivileges(baselineActorAcl) with the verifier's default pre_business_capability_create stage, although this disposable migration chain has the complete 40-function allow-list. The startup verifier intentionally permits the pre-create stage only in its designated production rollout phase.
+- Corrected in commit 8e8138d673d8c4c7c0bfcb68b727b4ca6939a847 by explicitly invoking assertActorGatewayDatabasePrivileges(baselineActorAcl, 'full') for this disposable full-chain baseline. No verifier logic, production startup stage, SQL, ACL, grants, role, migration or runtime behavior was changed.
+- Await fresh exact-head CI for the code fix and subsequent handover commit. PR #317 remains open/unmerged until every required check passes on the final exact head and staged cutover/rollback qualification succeeds.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].

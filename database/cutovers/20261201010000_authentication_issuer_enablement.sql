@@ -3,8 +3,9 @@
 -- Apply only after required auth functions exist, migration ledger/checksums are
 -- reconciled, issuer-specific credentials and DB network/TLS are approved, and
 -- the operator/backup gates are satisfied. Product routes may remain on Resource API.
--- This stage grants the exact issuer allow-list while retaining runtime's exact
--- 16-function pre-cutover auth allow-list. It does not retire Resource API authority.
+-- After prerequisite migrations, the production baseline is the exact 16-function
+-- runtime overlap plus two legacy account-ID readers (18 total). This stage removes
+-- those two unused readers and enables the issuer, leaving the exact 16-function overlap.
 -- Run stage 2 only after issuer and product-route qualification and explicit approval.
 --
 -- Issuer functions are SECURITY DEFINER and owned by ghm_schema_owner. The issuer
@@ -90,8 +91,14 @@ BEGIN
       ]::text[]) AS expected(signature)
      ORDER BY 1
   ) INTO runtime_expected;
+  runtime_expected := runtime_expected || ARRAY[
+    'ghm.auth_read_account_email(bigint)'::regprocedure::text,
+    'ghm.auth_read_connect_identity_authority(bigint)'::regprocedure::text
+  ];
+  SELECT ARRAY(SELECT signature FROM unnest(runtime_expected) AS expected(signature) ORDER BY signature)
+    INTO runtime_expected;
   IF runtime_actual IS DISTINCT FROM runtime_expected THEN
-    RAISE EXCEPTION 'issuer enablement requires the exact 16-function Resource API overlap baseline';
+    RAISE EXCEPTION 'issuer enablement requires the exact 18-function post-prerequisite baseline (16-function overlap plus two legacy readers)';
   END IF;
 END;
 $runtime_overlap_precondition$;
@@ -118,19 +125,20 @@ REVOKE ALL ON FUNCTION ghm.auth_reset_password_with_recovery(bytea, text, text, 
 REVOKE ALL ON FUNCTION ghm.auth_lookup_quoteflow_migration_reset_enrollment(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ghm.auth_complete_quoteflow_migration_reset(bytea, text, integer, integer, integer) FROM PUBLIC;
 
--- Legacy account-ID/admin wrappers are never part of the issuer allow-list.
--- Remove PUBLIC and issuer access at stage one, but leave runtime authority for
--- the explicit stage-two retirement step.
+-- Legacy account-ID/admin readers are not used by the current Resource API auth
+-- service or issuer API. Remove their runtime grants at stage one so the issuer
+-- starts with the exact 16-function token-based overlap. Stage-one rollback
+-- restores these two historical grants if the issuer must be withdrawn.
 DO $legacy_issuer_revoke$
 BEGIN
   IF to_regprocedure('ghm.auth_read_account_email(bigint)') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_read_account_email(bigint) FROM PUBLIC, ghm_auth_issuer';
+    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_read_account_email(bigint) FROM PUBLIC, ghm_runtime, ghm_auth_issuer';
   END IF;
   IF to_regprocedure('ghm.auth_read_connect_identity_authority(bigint)') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_read_connect_identity_authority(bigint) FROM PUBLIC, ghm_auth_issuer';
+    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_read_connect_identity_authority(bigint) FROM PUBLIC, ghm_runtime, ghm_auth_issuer';
   END IF;
   IF to_regprocedure('ghm.auth_revoke_all_sessions_for_account(bigint,text)') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_revoke_all_sessions_for_account(bigint,text) FROM PUBLIC, ghm_auth_issuer';
+    EXECUTE 'REVOKE ALL ON FUNCTION ghm.auth_revoke_all_sessions_for_account(bigint,text) FROM PUBLIC, ghm_runtime, ghm_auth_issuer';
   END IF;
 END;
 $legacy_issuer_revoke$;

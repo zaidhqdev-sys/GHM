@@ -89,6 +89,9 @@ test('issuer qualification restores the guarded cutover after rollback before po
   assert.match(qualificationSource, /final disposable state must retain only the two reviewed runtime identity lookups/);
   assert.match(qualificationSource, /stage-two rollback must restore exactly the 16-function runtime overlap state/);
   assert.match(qualificationSource, /stage-one rollback must remove all issuer function grants/);
+  assert.match(qualificationSource, /stage-one rollback must restore the exact 18-function post-prerequisite baseline/);
+  assert.match(qualificationSource, /const preStageOneRuntimeFunctions = await runtimePool\.query/);
+  assert.match(qualificationSource, /const runtimeAfterEnablementRollback = await runtimePool\.query/);
 });
 
 test('staged SQL preserves runtime overlap during issuer enablement and guards retirement', () => {
@@ -98,6 +101,13 @@ test('staged SQL preserves runtime overlap during issuer enablement and guards r
   const retirementRollback = fs.readFileSync(path.resolve(process.cwd(), 'database/cutovers/20261201040000_authentication_runtime_auth_retirement_rollback.sql'), 'utf8');
   assert.match(enablement, /GRANT USAGE ON SCHEMA ghm TO ghm_auth_issuer/);
   assert.doesNotMatch(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_create_account\([^;]+FROM PUBLIC,\s*ghm_runtime/);
+  assert.match(enablement, /exact 18-function post-prerequisite baseline/);
+  assert.match(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_read_account_email\(bigint\) FROM PUBLIC, ghm_runtime, ghm_auth_issuer/);
+  assert.match(enablement, /REVOKE ALL ON FUNCTION ghm\.auth_read_connect_identity_authority\(bigint\) FROM PUBLIC, ghm_runtime, ghm_auth_issuer/);
+  assert.match(enablementRollback, /GRANT EXECUTE ON FUNCTION ghm\.auth_read_account_email\(bigint\) TO ghm_runtime/);
+  assert.match(enablementRollback, /GRANT EXECUTE ON FUNCTION ghm\.auth_read_connect_identity_authority\(bigint\) TO ghm_runtime/);
+  assert.match(enablementRollback, /exact 16-function runtime overlap/);
+  assert.match(enablementRollback, /issuer must retain exactly ten auth function grants/);
   assert.match(retirement, /runtime_functions <> 16/);
   assert.match(retirement, /issuer_functions <> 10/);
   assert.match(retirement, /session_user IS DISTINCT FROM 'ghm_migrator'/);
@@ -138,15 +148,21 @@ test('issuer startup emits non-secret stage diagnostics for each database gate',
   assert.ok(server.includes('auth_issuer_startup_check_passed'));
 });
 
-test('legacy auth fixtures are isolated before baseline and seeded only for guarded stage-two retirement', () => {
+test('pre-Stage-1 qualification models the exact 18-function production baseline before stage-two legacy grants', () => {
   const fixtureStart = qualificationSource.indexOf('const legacyAuthorityFixtures = [');
   const fixtureReset = qualificationSource.indexOf('REVOKE ALL ON FUNCTION ${fixture.signature} FROM PUBLIC, ghm_runtime, ghm_migrator, ghm_actor_gateway, ghm_auth_issuer, ghm_payment_provider');
-  const baseline = qualificationSource.indexOf('const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool)');
+  const legacyReaderGrant = qualificationSource.indexOf('GRANT EXECUTE ON FUNCTION ghm.auth_read_account_email(bigint) TO ghm_runtime');
+  const preStageOne = qualificationSource.indexOf('const preStageOneRuntimeFunctions = await runtimePool.query');
+  const stageOneSql = qualificationSource.indexOf('const reapplyIssuerCutoverClient = await migratorPool.connect()');
+  const baseline = qualificationSource.indexOf('const baselineIssuerAcl = await readAuthIssuerDatabasePrivileges(issuerPool)');
   const stageOneOverlap = qualificationSource.indexOf('assert.equal(overlapRuntimeFunctions.rowCount, 16');
   const legacyGrant = qualificationSource.indexOf('GRANT EXECUTE ON FUNCTION ${fixture.signature} TO ghm_migrator, ghm_actor_gateway, ghm_payment_provider');
   const stageTwo = qualificationSource.indexOf('const retireRuntimeClient = await migratorPool.connect()');
-  assert.ok(fixtureStart >= 0 && fixtureReset > fixtureStart && baseline > fixtureReset);
-  assert.ok(stageOneOverlap > baseline && legacyGrant > stageOneOverlap && stageTwo > legacyGrant);
+  assert.ok(fixtureStart >= 0 && fixtureReset > fixtureStart && legacyReaderGrant > fixtureReset);
+  assert.ok(preStageOne > legacyReaderGrant && stageOneSql > preStageOne && baseline > stageOneSql && stageOneOverlap > baseline);
+  assert.ok(legacyGrant > stageOneOverlap && stageTwo > legacyGrant);
+  assert.match(qualificationSource, /assertAuthIssuerDatabasePrivileges\(baselineIssuerAcl\)/);
   assert.match(qualificationSource, /unsafe_function_grantees\.length,\s*6/);
+  assert.match(qualificationSource, /stage-one rollback must restore the exact 18-function post-prerequisite baseline/);
   assert.match(qualificationSource, /actorGatewayLegacyAuthAfterRetirement\.rows\[0\]\.remaining, 0/);
 });
