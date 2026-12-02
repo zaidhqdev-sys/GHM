@@ -344,3 +344,22 @@ The current mainline migration selector also has no explicit maximum batch lengt
 The 2026-11-23 export record (65 `.dat` files, no zero-byte files) remains file-integrity evidence only. No independently restored copy has been verified in the evidence reviewed here. Render Hobby PITR retention remains recorded as three days. A fresh backup plus isolated independent restore verification remains required before any production DDL/ACL cutover.
 
 No production migration, SQL, role, membership, ACL/grant, secret, Render setting, deployment, restart, route, or user data changed. `config/production-migration-batches.json` remains exactly `[]`.
+
+
+### 2026-12-02 — five-migration hard ceiling implemented for review
+
+Created fresh branch `fix/production-migration-batch-size-cap` from the verified handover commit `54667f2609495eec9ce9053447f21522d70c50ba` (current main at branch creation).
+
+Source changes:
+- `src/db/migration-batches.ts` exports `MAX_PRODUCTION_MIGRATIONS_PER_BATCH = 5`.
+- Every manifest entry is rejected unless it contains between one and five migrations. The validation occurs while validating the manifest, before batch ID selection, pending-prefix matching, or any execution path.
+- Existing exact contiguous-prefix, repository identity, SHA-256 checksum, and signed-cutover dependency checks remain unchanged.
+- `src/db/migration-batches.test.ts` adds tests for the exported constant, acceptance of exactly five migrations, and rejection of six migrations.
+- Confirmed the normal `npm test` command already includes `dist/db/migration-batches.test.js`; no test-script adjustment was needed.
+- Re-read `config/production-migration-batches.json`; it remains exactly `[]`.
+
+Commits on the branch:
+- `748b21415a122170bbad1aa55caa216ac17a2ce4` — selector hard cap.
+- `e2dea7098848a1e96d3634e367c4a096a862eb01` — boundary tests.
+
+This is a source-level implementation only. No local build/test execution or GitHub Actions result is claimed here; exact-head CI and review remain required. No production batch was created or executed, and no database, ACL, role, secret, Render setting, deployment, route or user data changed.
