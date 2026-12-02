@@ -9,7 +9,7 @@ import { PostgresAuthPersistence } from '../dist/auth/foundation/persistence.js'
 import { createArgon2idPasswordHasher } from '../dist/auth/foundation/password.js';
 import { createGhmAuthService } from '../dist/auth/ghm-auth-service.js';
 import { assertAuthIssuerDatabasePrivileges, readAuthIssuerDatabasePrivileges } from '../dist/auth-issuer/database-privileges.js';
-import { assertActorGatewayDatabasePrivileges, readActorGatewayDatabasePrivileges } from '../dist/actor-gateway/database-privileges.js';
+import actorGatewayDatabasePrivileges from '../dist/actor-gateway/database-privileges.js';
 import { assertRuntimeDatabaseFunctionPrivileges, readRuntimeDatabaseFunctionPrivileges } from '../dist/db/runtime-database-privileges.js';
 
 const issuerUrl = process.env.GHM_AUTH_ISSUER_DATABASE_URL?.trim();
@@ -300,10 +300,10 @@ try {
   // Prove both startup verifiers detect a schema-scoped default EXECUTE grant
   // to an unexpected non-owner role, not just PUBLIC or known application roles.
   const baselineIssuerAcl = await readAuthIssuerDatabasePrivileges(issuerPool);
-  const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  const baselineActorAcl = await actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool);
   assertAuthIssuerDatabasePrivileges(baselineIssuerAcl);
   try {
-    assertActorGatewayDatabasePrivileges(baselineActorAcl, 'full');
+    actorGatewayDatabasePrivileges.assertActorGatewayDatabasePrivileges(baselineActorAcl, 'full');
   } catch (error) {
     const actorGatewayIdentity = await actorGatewayPool.query(
       'SELECT session_user, current_user, current_database() AS database_name',
@@ -335,7 +335,7 @@ try {
 
     const [issuerWithUnexpectedDefault, actorWithUnexpectedDefault] = await Promise.all([
       readAuthIssuerDatabasePrivileges(issuerPool),
-      readActorGatewayDatabasePrivileges(actorGatewayPool),
+      actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool),
     ]);
     assert.equal(
       issuerWithUnexpectedDefault.unsafe_function_defaults,
@@ -362,7 +362,7 @@ try {
   }
 
   const issuerAclAfterProbe = await readAuthIssuerDatabasePrivileges(issuerPool);
-  const actorAclAfterProbe = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  const actorAclAfterProbe = await actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.equal(issuerAclAfterProbe.unsafe_function_defaults, false, 'issuer default ACL must return to its safe baseline after probe cleanup');
   assert.equal(actorAclAfterProbe.unsafe_function_defaults, false, 'Actor Gateway default ACL must return to its safe baseline after probe cleanup');
   assert.deepEqual(issuerAclAfterProbe.unsafe_security_definer_functions, [], 'issuer post-probe SECURITY DEFINER audit must remain clean');
@@ -386,7 +386,7 @@ try {
 
     const [issuerPublicDefiner, actorPublicDefiner] = await Promise.all([
       readAuthIssuerDatabasePrivileges(issuerPool),
-      readActorGatewayDatabasePrivileges(actorGatewayPool),
+      actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool),
     ]);
     assert.deepEqual(
       issuerPublicDefiner.public_executable_security_definer_functions,
@@ -422,7 +422,7 @@ try {
   }
 
   const issuerAfterPublicProbe = await readAuthIssuerDatabasePrivileges(issuerPool);
-  const actorAfterPublicProbe = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  const actorAfterPublicProbe = await actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.deepEqual(issuerAfterPublicProbe.public_executable_security_definer_functions, [], 'issuer PUBLIC definer probe must be fully cleaned up');
   assert.deepEqual(actorAfterPublicProbe.public_executable_security_definer_functions, [], 'Actor Gateway PUBLIC definer probe must be fully cleaned up');
 
@@ -444,7 +444,7 @@ try {
 
     const [issuerWithUnexpectedGrant, actorWithUnexpectedGrant] = await Promise.all([
       readAuthIssuerDatabasePrivileges(issuerPool),
-      readActorGatewayDatabasePrivileges(actorGatewayPool),
+      actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool),
     ]);
     assert.ok(
       issuerWithUnexpectedGrant.unsafe_function_grantees.includes('ghm.auth_create_account(text,text,text,text,text,integer,integer,integer)'),
@@ -472,7 +472,7 @@ try {
   }
 
   const issuerAclAfterDirectProbe = await readAuthIssuerDatabasePrivileges(issuerPool);
-  const actorAclAfterDirectProbe = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  const actorAclAfterDirectProbe = await actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.deepEqual(issuerAclAfterDirectProbe.unsafe_function_grantees, [], 'issuer direct-grant probe must be fully cleaned up');
   assert.deepEqual(actorAclAfterDirectProbe.unsafe_function_grantees, [], 'Actor Gateway direct-grant probe must be fully cleaned up');
 
@@ -513,7 +513,7 @@ try {
   } finally {
     legacyGatewayGrantClient.release();
   }
-  const actorGatewayWithLegacyAuth = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  const actorGatewayWithLegacyAuth = await actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.equal(
     actorGatewayWithLegacyAuth.unsafe_function_grantees.length,
     6,
@@ -564,7 +564,7 @@ try {
   `);
   assert.equal(actorGatewayLegacyAuthAfterRetirement.rows[0].remaining, 0,
     'stage two must remove all three legacy authority grants from Actor Gateway');
-  const actorGatewayPrivilegesAfterRetirement = await readActorGatewayDatabasePrivileges(actorGatewayPool);
+  const actorGatewayPrivilegesAfterRetirement = await actorGatewayDatabasePrivileges.readActorGatewayDatabasePrivileges(actorGatewayPool);
   assert.deepEqual(actorGatewayPrivilegesAfterRetirement.unsafe_function_grantees, [],
     'Actor Gateway ACL verifier must pass after stage-two legacy authority retirement');
 
