@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertProductionMigrationBatchCutoverDependencies, selectProductionMigrationBatch, type MigrationBatch } from './migration-batches';
+import { assertProductionMigrationBatchCutoverDependencies, MAX_PRODUCTION_MIGRATIONS_PER_BATCH, selectProductionMigrationBatch, type MigrationBatch } from './migration-batches';
 
 const migrations = [
   { version: '20261110010000', name: 'first', checksum: 'a'.repeat(64) },
@@ -94,3 +94,42 @@ test('rejects malformed reviewed migration checksums', () => {
 });
 test('rejects unordered batch identities', () =>
   assert.throws(() => selectProductionMigrationBatch(migrations, new Set(), batch([migrations[1], migrations[0]]), 'gateway-foundation-01'), /strict version order/));
+
+
+test('exports a five-migration production batch ceiling', () => {
+  assert.equal(MAX_PRODUCTION_MIGRATIONS_PER_BATCH, 5);
+});
+
+test('accepts a production batch containing exactly five migrations', () => {
+  const five = Array.from({ length: 5 }, (_, index) => ({
+    version: String(20261110010000 + index).padStart(14, '0'),
+    name: `migration-${index + 1}`,
+    checksum: String(index + 1).repeat(64),
+  }));
+  const reviewed: MigrationBatch[] = [{
+    id: 'bounded-batch-five',
+    purpose: 'Verify the maximum permitted production batch size',
+    migrations: five,
+  }];
+  assert.deepEqual(
+    selectProductionMigrationBatch(five, new Set(), reviewed, 'bounded-batch-five'),
+    five,
+  );
+});
+
+test('rejects a production batch containing six migrations before prefix selection', () => {
+  const six = Array.from({ length: 6 }, (_, index) => ({
+    version: String(20261110010000 + index).padStart(14, '0'),
+    name: `migration-${index + 1}`,
+    checksum: String(index + 1).repeat(64),
+  }));
+  const reviewed: MigrationBatch[] = [{
+    id: 'oversized-batch-six',
+    purpose: 'Must be rejected by the hard production batch ceiling',
+    migrations: six,
+  }];
+  assert.throws(
+    () => selectProductionMigrationBatch(six, new Set(), reviewed, 'oversized-batch-six'),
+    /1-5 migrations/,
+  );
+});
