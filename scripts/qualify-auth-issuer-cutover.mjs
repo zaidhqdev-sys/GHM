@@ -9,7 +9,7 @@ import { PostgresAuthPersistence } from '../dist/auth/foundation/persistence.js'
 import { createArgon2idPasswordHasher } from '../dist/auth/foundation/password.js';
 import { createGhmAuthService } from '../dist/auth/ghm-auth-service.js';
 import { assertAuthIssuerDatabasePrivileges, readAuthIssuerDatabasePrivileges } from '../dist/auth-issuer/database-privileges.js';
-import { readActorGatewayDatabasePrivileges } from '../dist/actor-gateway/database-privileges.js';
+import { assertActorGatewayDatabasePrivileges, readActorGatewayDatabasePrivileges } from '../dist/actor-gateway/database-privileges.js';
 import { assertRuntimeDatabaseFunctionPrivileges, readRuntimeDatabaseFunctionPrivileges } from '../dist/db/runtime-database-privileges.js';
 
 const issuerUrl = process.env.GHM_AUTH_ISSUER_DATABASE_URL?.trim();
