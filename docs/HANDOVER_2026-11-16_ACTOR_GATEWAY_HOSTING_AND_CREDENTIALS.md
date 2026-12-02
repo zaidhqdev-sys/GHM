@@ -2576,3 +2576,12 @@ A fresh Render catalog-only inspection confirms the live Auth Issuer cutover pre
 - Latest issuer deploy remains failed on pre-PR #314 commit `f231830a027e40c475efc1a62eb84a10bdffb9d8`; no post-PR #314 deploy has been made. Keep auto-deploy off.
 
 **Disposition:** do not run either staged issuer SQL file or any migration batch yet. Reconcile the exact migration ledger/checksums through `ghm_migrator`, isolate and qualify only the issuer/runtime prerequisite set, correct and test the legacy-reader transition/rollbacks, and complete a fresh backup plus independently verified restore. Production migration manifest remains exactly `[]`. No production state changed during this inspection.
+
+
+### 2026-12-02 PR #317 CI run #5906 — missing Actor Gateway ACL assertion import
+
+- Exact-head run #5906 (46809639541) on pre-fix head 9ef3d6178c040e1b94a1764b66a45dd63c9c5ce4 failed the quality job at step 67, Qualify staged auth issuer enablement, runtime retirement and rollback on disposable PostgreSQL. web-quality and the full test suite passed; earlier disposable qualifications through exact pre-issuer Resource API grant checks passed.
+- Root cause from the job log: ReferenceError: assertActorGatewayDatabasePrivileges is not defined at scripts/qualify-auth-issuer-cutover.mjs:305. The script imported readActorGatewayDatabasePrivileges but omitted the already-exported assertActorGatewayDatabasePrivileges from src/actor-gateway/database-privileges.ts. The staged cutover SQL was not reached; this run does not qualify Stage 1/Stage 2 or their rollback behavior.
+- Corrected the existing PR #317 branch with commit c98a823faf644c4fd9663775eb0bc6cb5e2e44f4: import the existing assertion helper alongside the reader. This is a one-line qualification-script import correction; no ACL verifier logic, SQL, migration, role, production grant or application behavior changed.
+- PR #317 remains open/unmerged. Fresh exact-head CI for c98a823faf644c4fd9663775eb0bc6cb5e2e44f4 must complete; require both quality and web-quality success and the staged disposable PostgreSQL qualification's explicit success output before considering merge. Do not retry the failed old run as proof for the new head.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].
