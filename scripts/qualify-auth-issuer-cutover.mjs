@@ -197,7 +197,7 @@ try {
     process.cwd(),
     'database/cutovers/20261201030000_authentication_issuer_enablement_rollback.sql',
   ), 'utf8');
-  const preStageOneRuntimeFunctions = await issuerPool.query(`
+  const preStageOneRuntimeFunctions = await runtimePool.query(`
     WITH expected(signature) AS (
       SELECT unnest(ARRAY[
         'ghm.auth_create_account(text,text,text,text,text,integer,integer,integer)',
