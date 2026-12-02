@@ -429,3 +429,20 @@ Disposition:
 - The 54-entry authoritative migration audit remains `PASS_WITH_PENDING`; only the guarded `ghm_migrator` path can establish the exact migration ledger. The restricted Render connector cannot do that.
 - Do not grant issuer privileges or execute the staged cutover. First qualify the exact contiguous prerequisite migration prefix and its rollback/data effects, complete fresh backup plus independent restore verification, and then repeat the guarded read-only production preflight.
 - `config/production-migration-batches.json` remains exactly `[]`. No production migration, SQL, ACL/grant, role, membership, secret, Render setting, deployment, restart, route, or user data changed during this inspection.
+
+
+### 2026-12-02 — source-to-live mapping of missing Auth Issuer prerequisite functions
+
+Reviewed the exact main-branch migration sources against the live read-only catalog inventory. This refines the earlier summary that referred to two missing Auth Issuer migrations: there are three relevant absent functions across three migrations, not just the two migrations highlighted previously.
+
+- `20261111230000_add_token_bound_recovery_revocation_result.sql` creates `ghm.auth_redeem_recovery_with_count(bytea)` (plus its internal token-bound implementation) and revokes the broad account-ID session-revocation runtime entry point. The public wrapper `auth_redeem_recovery_with_count(bytea)` is absent in production.
+- `20261112020000_add_token_bound_password_recovery_reset.sql` creates `ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)`. This function is absent in production.
+- `20261112030000_add_conditional_password_rehash.sql` creates `ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)`. This function is absent in production.
+- `20261112090000_pin_security_definer_search_path.sql` normalizes every GHM SECURITY DEFINER function to `pg_catalog, ghm, pg_temp`. The live catalog baseline showed only 5 of 63 at that exact setting, so this migration is a material prerequisite for the target privileged-function boundary, not cosmetic cleanup.
+- `20261112050000_revoke_public_default_function_execution.sql` changes default privileges for future functions owned by `ghm_schema_owner`; it does not by itself repair existing function ACLs.
+
+The first three source files contain transactional DDL and function replacement/creation, but successful transaction execution is not a post-commit rollback plan. In particular, the recovery changes affect token consumption, password credential updates, and session revocation; their production data and concurrent-call implications require explicit review and a restore/compensation plan.
+
+The current 24-function `ghm_runtime` ACL cannot be treated as an exact pre-Stage-1 baseline. PR #317's 18-function baseline is a post-prerequisite target after required migrations and exact excess-grant cleanup. No migration can be cherry-picked out of order: production runner and audit enforce a contiguous prefix.
+
+No production changes were made. The authoritative migration audit remains the source for the complete pending prefix and must be rerun through the guarded `ghm_migrator` connection before any execution plan. Do not add these migrations to `config/production-migration-batches.json`; it remains exactly `[]`.
