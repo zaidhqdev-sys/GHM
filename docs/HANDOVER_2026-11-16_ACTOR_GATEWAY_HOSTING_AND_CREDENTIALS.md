@@ -2594,3 +2594,11 @@ A fresh Render catalog-only inspection confirms the live Auth Issuer cutover pre
 - Corrective diagnostic commit e3ed591c31f0778dd254434f667136758d9fec34 wraps only the disposable qualification assertion to include Actor Gateway session_user/current_user/database identity and exact actual/expected executable-function arrays if the verifier fails. No verifier, SQL, grants, ACLs, production behavior or security policy was weakened or changed.
 - Await fresh exact-head CI for e3ed591c31f0778dd254434f667136758d9fec34. Use the new diagnostic output to isolate the discrepancy before changing fixtures or privilege logic. PR #317 remains open/unmerged.
 - No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].
+
+### 2026-12-02 PR #317 CI run #5910 — qualification used wrong Actor Gateway startup stage
+
+- Exact-head run #5910 (46811650888), head bc2555cc1ad3be95306a4df546ad81bd667f48f0: web-quality passed; quality failed at the disposable staged Auth Issuer qualification. The diagnostic proved the Actor Gateway verifier's actual and expected executable function lists were identical: 40 signatures each, with no missing or extra functions.
+- Root cause: the qualification called assertActorGatewayDatabasePrivileges(baselineActorAcl) with the verifier's default pre_business_capability_create stage, although this disposable migration chain has the complete 40-function allow-list. The startup verifier intentionally permits the pre-create stage only in its designated production rollout phase.
+- Corrected in commit 8e8138d673d8c4c7c0bfcb68b727b4ca6939a847 by explicitly invoking assertActorGatewayDatabasePrivileges(baselineActorAcl, 'full') for this disposable full-chain baseline. No verifier logic, production startup stage, SQL, ACL, grants, role, migration or runtime behavior was changed.
+- Await fresh exact-head CI for the code fix and subsequent handover commit. PR #317 remains open/unmerged until every required check passes on the final exact head and staged cutover/rollback qualification succeeds.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].
