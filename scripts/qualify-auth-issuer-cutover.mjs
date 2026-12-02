@@ -303,7 +303,7 @@ try {
   const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool);
   assertAuthIssuerDatabasePrivileges(baselineIssuerAcl);
   try {
-    assertActorGatewayDatabasePrivileges(baselineActorAcl);
+    assertActorGatewayDatabasePrivileges(baselineActorAcl, 'full');
   } catch (error) {
     const actorGatewayIdentity = await actorGatewayPool.query(
       'SELECT session_user, current_user, current_database() AS database_name',
