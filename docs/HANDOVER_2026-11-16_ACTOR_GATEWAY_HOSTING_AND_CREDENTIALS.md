@@ -2585,3 +2585,12 @@ A fresh Render catalog-only inspection confirms the live Auth Issuer cutover pre
 - Corrected the existing PR #317 branch with commit c98a823faf644c4fd9663775eb0bc6cb5e2e44f4: import the existing assertion helper alongside the reader. This is a one-line qualification-script import correction; no ACL verifier logic, SQL, migration, role, production grant or application behavior changed.
 - PR #317 remains open/unmerged. Fresh exact-head CI for c98a823faf644c4fd9663775eb0bc6cb5e2e44f4 must complete; require both quality and web-quality success and the staged disposable PostgreSQL qualification's explicit success output before considering merge. Do not retry the failed old run as proof for the new head.
 - No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].
+
+
+### 2026-12-02 PR #317 CI run #5908 — Actor Gateway disposable baseline allow-list mismatch
+
+- Exact-head run #5908 (46810680944), head a37f08a15fc99c791dff32df99a939111661a14f: web-quality passed; quality failed in staged issuer qualification at scripts/qualify-auth-issuer-cutover.mjs:305. The missing assertion import from run #5906 was fixed.
+- Failure: Actor Gateway verifier raised gateway_function_allow_list_mismatch. The uploaded read-only SECURITY DEFINER inventory artifact (15570557666) was inspected. It confirms the disposable DB is ghm_disposable_test under ghm_migrator for the audit; the expected Actor Gateway function list contains 40 signatures. The direct Actor Gateway executable-function list from the inventory also contains 40 signatures, but that inventory is not itself the verifier's live result, so this alone does not identify the exact discrepancy.
+- Corrective diagnostic commit e3ed591c31f0778dd254434f667136758d9fec34 wraps only the disposable qualification assertion to include Actor Gateway session_user/current_user/database identity and exact actual/expected executable-function arrays if the verifier fails. No verifier, SQL, grants, ACLs, production behavior or security policy was weakened or changed.
+- Await fresh exact-head CI for e3ed591c31f0778dd254434f667136758d9fec34. Use the new diagnostic output to isolate the discrepancy before changing fixtures or privilege logic. PR #317 remains open/unmerged.
+- No production database, migration ledger, ACL, role, Render setting, deployment, secret, client route or user data changed. config/production-migration-batches.json remains exactly [].
