@@ -494,3 +494,50 @@ For `ghm.storage_object`, PostgreSQL reports:
 This confirms the earlier direct-read denial is an ordinary table privilege boundary, not an RLS filter. The catalog does not expose the row-level lifecycle state, and the negative planner estimate must not be interpreted as an empty table. No object count, pending/deletion_pending count, provider reconciliation status, or rollback impact can be asserted from this connection.
 
 Disposition: do not attempt privilege escalation or use a security-definer application function as an audit bypass. The storage lifecycle audit must be performed through an already-authorized, explicitly read-only database identity with SELECT on `ghm.storage_object`, or by an owner-approved, narrowly scoped audit query. Capture grouped lifecycle counts and the minimum identifying metadata needed to reconcile pending/deletion_pending objects with provider state; do not export file contents or credentials. No grant, role, function, migration, database row, Render setting, or deployment was changed. Production migration manifest remains exactly `[]`.
+
+### 2026-12-02 — independent local restore verification of fresh Render backup
+
+A fresh Render `ghm_db` directory-format backup was downloaded and independently restored to an isolated local PostgreSQL database. This closes the earlier handover statement that an independent restore had not yet been verified, subject to the limitations below.
+
+#### Backup archive and structural checks
+
+- Archive: `C:\\Users\\zaidh\\Downloads\\2026-12-02T16_05Z.dir.tar.gz`
+- SHA-256: `79BE7E6B7ECE242F27571B7E40A926F1F1BD467696323C97EDAC462BB167943F`
+- Archive size: 81,836 bytes; `tar -tzf` completed with exit code 0 and listed 68 entries.
+- Extracted inspection directory: `C:\\Users\\zaidh\\Downloads\\ghm-db-recovery-inspection-2026-12-02\\2026-12-02T16_05Z\\ghm_db`
+- Directory dump contains `toc.dat` (493,562 bytes) and 65 numbered `.dat` payload files. No numbered payload file was zero bytes; their combined size was 537,326 bytes.
+- `pg_restore --list` completed with exit code 0. Dump metadata identifies PostgreSQL/pg_dump 18.7, directory format, and 760 TOC entries (755 visible restore-list entries).
+
+#### Comparison with the 2026-11-23 export
+
+The 2026-12-02 extracted directory was compared with the previously inspected 2026-11-23 export:
+
+- Both contain 65 numbered `.dat` files.
+- All 64 numbered payload files included in the hash comparison were byte-for-byte identical.
+- `toc.dat` was the only file that changed.
+- Both restore lists contain 755 visible entries, with no added or removed TOC entries.
+
+This means the new archive is structurally readable, but the numbered payloads do not show byte-level changes from the 2026-11-23 export. The TOC change alone is not evidence that underlying table data changed.
+
+#### Isolated restore and post-restore checks
+
+The archive was restored locally using PostgreSQL 18.6, on port 5433, into the newly created isolated database `ghm_recovery_verify_20261202`. Existing local databases were not used as targets or modified.
+
+- The target was checked empty before the successful restore (zero tables and zero routines).
+- An initial invocation did not run to completion because PowerShell treated native `pg_restore` stderr as a terminating error; the log was empty and the target remained empty.
+- The retry used adjusted PowerShell native-command error handling and `pg_restore --verbose --exit-on-error --single-transaction --no-owner --no-privileges`.
+- Retry exit code: 0.
+- Restore log: `C:\\Users\\zaidh\\AppData\\Local\\Temp\\ghm-recovery-restore-2026-12-02.log` (121,940 bytes).
+- Post-restore inspection reported approximately 14 MB; schemas `ghm` and `public`; 64 tables (59 in `ghm`, 5 in `public`); 1 view; 53 sequences; 224 indexes; and 78 functions.
+- The inspection reported zero invalid/not-ready indexes and zero unvalidated constraints.
+- Table row estimates showed populated relations, including estimates of 105 migration-history rows, 22 account identities, 16 businesses, 37 refresh credentials, and 4 storage objects. These are planner estimates, not exact counts.
+
+#### Result, limitations and production boundary
+
+**Restore test result: `RESTORE_TEST_PASS_WITH_PRIVILEGE_VALIDATION_PENDING`.**
+
+The directory-format backup was accepted by PostgreSQL 18.6 and restored successfully into an isolated local database. This is independent logical-restore evidence and supersedes the earlier statement that no independently restored copy had been verified.
+
+The restore used `--no-owner --no-privileges`; production object ownership, grants, role memberships, and application connectivity were therefore not validated. The source dump was produced by PostgreSQL 18.7 and restored with PostgreSQL 18.6. No exact row-by-row comparison with the live Render database was performed. The matching numbered payloads versus 2026-11-23 also mean this result does not establish freshness of the underlying table data relative to that earlier export.
+
+No Render database was modified. No production migration or SQL was executed. No production role, membership, ACL/grant, secret, Render setting, deployment, restart, route, or user data changed. Preserve the downloaded archive, extracted inspection directory, restore log, and isolated local verification database. This result is a logical restore test, not proof that a full production disaster-recovery exercise or privilege-preserving restore has passed.
