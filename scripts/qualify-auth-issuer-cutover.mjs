@@ -302,7 +302,17 @@ try {
   const baselineIssuerAcl = await readAuthIssuerDatabasePrivileges(issuerPool);
   const baselineActorAcl = await readActorGatewayDatabasePrivileges(actorGatewayPool);
   assertAuthIssuerDatabasePrivileges(baselineIssuerAcl);
-  assertActorGatewayDatabasePrivileges(baselineActorAcl);
+  try {
+    assertActorGatewayDatabasePrivileges(baselineActorAcl);
+  } catch (error) {
+    const actorGatewayIdentity = await actorGatewayPool.query(
+      'SELECT session_user, current_user, current_database() AS database_name',
+    );
+    throw new Error(
+      `Actor Gateway disposable ACL baseline mismatch: ${error instanceof Error ? error.message : String(error)}; identity=${JSON.stringify(actorGatewayIdentity.rows[0])}; actual=${JSON.stringify(baselineActorAcl.executable_functions)}; expected=${JSON.stringify(baselineActorAcl.expected_functions)}`,
+      { cause: error },
+    );
+  }
   assert.equal(baselineIssuerAcl.unsafe_function_defaults, false, 'issuer default function ACL baseline must be safe');
   assert.equal(baselineActorAcl.unsafe_function_defaults, false, 'Actor Gateway default function ACL baseline must be safe');
   assert.deepEqual(baselineIssuerAcl.unsafe_security_definer_functions, [], 'every GHM SECURITY DEFINER function must be schema-owner-owned with the pinned pg_temp-last search_path');
