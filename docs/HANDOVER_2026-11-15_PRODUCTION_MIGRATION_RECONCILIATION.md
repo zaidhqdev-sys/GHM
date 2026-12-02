@@ -374,3 +374,30 @@ GitHub Actions run #5916 (run ID `46859426052`) completed successfully for PR #3
 The PR remains open and draft. No review submissions or inline review threads were present at the time of this check. CI success verifies the source/test workflow on this exact head; it does not approve a production batch, prove production database state, or establish backup/restore readiness.
 
 No production migration was added to the manifest or executed. `config/production-migration-batches.json` remains exactly `[]`. No production database, ACL, role, membership, secret, Render setting, deployment, restart, route or user data changed.
+
+
+### 2026-12-02 — source review of the first five pending migrations (not an execution batch)
+
+Read the five SQL files in repository order from `main`, matching the owner-supplied 54-entry read-only production audit. The new five-entry selector ceiling does not make these migrations an automatically safe or coherent unit.
+
+1. `20261110010000_add_business_supplier_classification`
+   - Adds/normalizes `ghm.business.is_supplier` and creates a SECURITY DEFINER update function executable by `ghm_runtime`.
+   - Rollback is not a simple drop-column operation after use: preserve and reconcile any owner-entered supplier classifications first. Capture the prior column state and exact function/ACL metadata if this migration is ever proposed.
+2. `20261110100000_create_account_onboarding_progress`
+   - Creates an account-linked table and grants runtime SELECT/INSERT/UPDATE plus sequence USAGE/SELECT.
+   - Dropping it on rollback destroys onboarding progress; retain/export rows and establish an explicit data-retention decision first.
+3. `20261110120000_create_business_relationship_outcome_read_models`
+   - Creates four tables, indexes, read-only runtime table grants, and seeds relationship/outcome taxonomy rows.
+   - Dropping the tables destroys relationship/outcome data. Seed rows may also be referenced after rollout. A rollback needs a data-preservation/retention plan, not just DROP statements.
+4. `20261110140000_allow_pending_storage_object_cleanup`
+   - Replaces the storage lifecycle check and `ghm.storage_mark_deletion_pending(bigint)` SECURITY DEFINER implementation/ACL.
+   - Existing `deletion_pending` rows or pending-upload deletion requests may make restoring the old constraint invalid or semantically unsafe. Snapshot lifecycle rows and reconcile provider/object state before any reversal.
+5. `20261110160000_add_admin_capability_catalogue_governance`
+   - Replaces three SECURITY DEFINER capability functions, their owners/search_path and runtime EXECUTE ACLs.
+   - A safe rollback requires exact pre-change `pg_get_functiondef`, owner, configuration/search_path and ACL snapshots for all three overloads, plus review of any capability state changed using them.
+
+All five SQL files wrap their DDL in transactions, which protects each migration from partial application but does not provide a post-commit rollback. The first five are therefore a broad product-schema batch spanning marketplace classification, onboarding, relationship/outcome records, storage lifecycle and admin capability governance. They are not a narrow Auth Issuer prerequisite set.
+
+The runner only selects a contiguous prefix of the pending queue. Consequently, later Auth Issuer function migrations cannot be selected ahead of these first five pending entries without changing the migration-order/runner model; do not bypass that guard. Before proposing even a five-entry first batch, obtain current production object/data/privilege baselines, review the first-five dependency graph and runtime call paths, prepare migration-specific compensating SQL and rollback qualification, and verify a fresh independent backup restore. The 2026-11-23 export's 65 nonempty `.dat` files is not restore evidence.
+
+Current decision: no production manifest entry is created. `config/production-migration-batches.json` remains exactly `[]`. No production SQL, migration, ACL/grant, role, membership, secret, Render setting, deployment, restart, client route or user data changed.
