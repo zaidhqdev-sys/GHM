@@ -90,6 +90,8 @@ test('issuer qualification restores the guarded cutover after rollback before po
   assert.match(qualificationSource, /stage-two rollback must restore exactly the 16-function runtime overlap state/);
   assert.match(qualificationSource, /stage-one rollback must remove all issuer function grants/);
   assert.match(qualificationSource, /stage-one rollback must restore the exact 18-function post-prerequisite baseline/);
+  assert.match(qualificationSource, /const preStageOneRuntimeFunctions = await runtimePool\.query/);
+  assert.match(qualificationSource, /const runtimeAfterEnablementRollback = await runtimePool\.query/);
 });
 
 test('staged SQL preserves runtime overlap during issuer enablement and guards retirement', () => {
