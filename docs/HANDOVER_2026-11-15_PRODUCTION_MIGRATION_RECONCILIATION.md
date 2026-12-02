@@ -479,3 +479,18 @@ The main-branch migration filename order confirms the Auth Issuer prerequisite f
 This confirms the Auth Issuer prerequisite migrations cannot be safely isolated into a short production batch while the migration runner enforces a contiguous pending prefix. Any proposal must assess the full intervening prefix, not only the three function migrations.
 
 No production action was taken. `config/production-migration-batches.json` remains `[]`. The exact-head CI run executed disposable PostgreSQL qualification only. Backup restore evidence and an appropriately authorised storage-object lifecycle audit remain outstanding.
+
+
+### 2026-12-02 — storage-object audit access boundary recheck
+
+A further read-only catalog query was run against Render `ghm-db` in the confirmed `ZAID Technologies` workspace. The connector still runs as `ghm_app_user` / `ghm_db_user` in a read-only transaction.
+
+For `ghm.storage_object`, PostgreSQL reports:
+- owner: `ghm_schema_owner`;
+- `has_table_privilege(current_user, ..., 'SELECT') = false`;
+- row-level security disabled;
+- `pg_class.reltuples = -1` (no planner row estimate available).
+
+This confirms the earlier direct-read denial is an ordinary table privilege boundary, not an RLS filter. The catalog does not expose the row-level lifecycle state, and the negative planner estimate must not be interpreted as an empty table. No object count, pending/deletion_pending count, provider reconciliation status, or rollback impact can be asserted from this connection.
+
+Disposition: do not attempt privilege escalation or use a security-definer application function as an audit bypass. The storage lifecycle audit must be performed through an already-authorized, explicitly read-only database identity with SELECT on `ghm.storage_object`, or by an owner-approved, narrowly scoped audit query. Capture grouped lifecycle counts and the minimum identifying metadata needed to reconcile pending/deletion_pending objects with provider state; do not export file contents or credentials. No grant, role, function, migration, database row, Render setting, or deployment was changed. Production migration manifest remains exactly `[]`.
