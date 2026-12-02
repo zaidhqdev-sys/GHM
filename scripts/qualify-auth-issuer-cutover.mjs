@@ -996,7 +996,7 @@ try {
   `);
   assert.equal(Number(issuerAfterEnablementRollback.rows[0].count),0,
     'stage-one rollback must remove all issuer function grants');
-  const runtimeAfterEnablementRollback = await issuerPool.query(`
+  const runtimeAfterEnablementRollback = await runtimePool.query(`
     SELECT p.oid::regprocedure::text AS signature
       FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
      WHERE n.nspname='ghm' AND left(p.proname,5)='auth_'
