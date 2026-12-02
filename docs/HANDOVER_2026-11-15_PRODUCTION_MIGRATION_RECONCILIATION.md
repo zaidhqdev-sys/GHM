@@ -401,3 +401,31 @@ All five SQL files wrap their DDL in transactions, which protects each migration
 The runner only selects a contiguous prefix of the pending queue. Consequently, later Auth Issuer function migrations cannot be selected ahead of these first five pending entries without changing the migration-order/runner model; do not bypass that guard. Before proposing even a five-entry first batch, obtain current production object/data/privilege baselines, review the first-five dependency graph and runtime call paths, prepare migration-specific compensating SQL and rollback qualification, and verify a fresh independent backup restore. The 2026-11-23 export's 65 nonempty `.dat` files is not restore evidence.
 
 Current decision: no production manifest entry is created. `config/production-migration-batches.json` remains exactly `[]`. No production SQL, migration, ACL/grant, role, membership, secret, Render setting, deployment, restart, client route or user data changed.
+
+
+### 2026-12-02 — fresh Render read-only Auth Issuer ACL baseline after PR #317
+
+Workspace and database were resolved explicitly:
+- Render workspace: `ZAID Technologies` (workspace ID `tea-d9svua6417fc73bhcutg`).
+- PostgreSQL resource: `ghm-db` / database `ghm_db`, Frankfurt, available.
+- All SQL below was executed through the Render read-only query interface. The observed identity was `session_user=ghm_app_user`, `current_user=ghm_db_user`, `transaction_read_only=on`. This is not the guarded `ghm_migrator` forensic connection and must not replace the authoritative migration-ledger audit.
+
+Live Auth Issuer baseline:
+- `ghm_auth_issuer` has no `ghm` schema USAGE or CREATE.
+- It has zero direct EXECUTE grants on GHM auth functions and zero direct table/view/sequence privileges.
+- The ten-function issuer allow-list is not yet grantable as-is: nine functions exist, but `ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)` is absent.
+- `ghm_runtime` currently has EXECUTE on 24 auth functions, not the 18-function post-prerequisite state required by merged PR #317.
+- Relative to the documented 16-function overlap, the live runtime ACL has 11 extra functions and three missing functions: `auth_rehash_password_if_unchanged`, `auth_redeem_recovery_with_count`, and `auth_reset_password_with_recovery`. The two legacy readers `auth_read_account_email` and `auth_read_connect_identity_authority` are among the 11 extras and are intentionally retained in PR #317's 18-function pre-Stage-1 baseline after the nine other excess grants are removed.
+- The 63-function SECURITY DEFINER inventory has only five functions with exact `search_path=pg_catalog, ghm, pg_temp`; 58 remain outside that exact pinned state. No schema-scoped function default ACL row was returned by this connector query.
+- Role membership output continues to show the controlled `ghm_db_user` memberships and the `ghm_migrator` membership in `ghm_schema_owner`; this inspection made no membership or role changes.
+
+PR #317 status:
+- PR #317 is merged at `98ebe44be441c2c447b3dc10e2a06fcc742defef`, head `50c22916ce5a15615815e8cdaa327e3e15ce5bb8`.
+- Exact-head CI run #5912 (ID `46812498598`) completed successfully: `quality` and `web-quality` both passed. The quality job's staged issuer enablement/retirement/rollback qualification on disposable PostgreSQL also passed.
+- PR #317's source/runbook correction is now the current staged-cutover design: exact 18-function post-prerequisite baseline, Stage 1 removes the two unused legacy readers and leaves 16, Stage 1 rollback restores 18. This disposable qualification does not prove that production is already in the 18-function state.
+
+Disposition:
+- Production is not ready for Stage 1. The live state remains 24 runtime auth grants, the three expected prerequisite functions are absent, the 58 SECURITY DEFINER search paths are not in the exact pinned form, and issuer schema/function grants remain absent.
+- The 54-entry authoritative migration audit remains `PASS_WITH_PENDING`; only the guarded `ghm_migrator` path can establish the exact migration ledger. The restricted Render connector cannot do that.
+- Do not grant issuer privileges or execute the staged cutover. First qualify the exact contiguous prerequisite migration prefix and its rollback/data effects, complete fresh backup plus independent restore verification, and then repeat the guarded read-only production preflight.
+- `config/production-migration-batches.json` remains exactly `[]`. No production migration, SQL, ACL/grant, role, membership, secret, Render setting, deployment, restart, route, or user data changed during this inspection.
