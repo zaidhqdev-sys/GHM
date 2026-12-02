@@ -303,3 +303,44 @@ The preceding paragraph saying PR #303 remained separate/unmerged is superseded.
 - PR #303's manual cutover remains a separately authorized operational action with its own preconditions. Its merge is not production execution authorization.
 
 PR #305 was subsequently synchronized with that mainline merge, qualified at its own exact head, and merged as recorded above. Neither merge altered production state.
+
+
+## 2026-12-02 — refreshed authoritative migration audit and bounded-batch review
+
+The owner supplied the complete output of the established forensic reconciliation run from `C:\\GHM-migration-audit`, using the guarded `ghm_migrator` → `ghm_schema_owner` audit path. The run was read-only; it did not apply migrations.
+
+Verified summary from the supplied result:
+- Production ledger name/checksum reconciliation: no unexplained checksum mismatches, no name mismatches, no unrecognized extra ledger entries.
+- All 10 approved retained historical entries were verified.
+- All 9 documented historical provenance exceptions remained correctly classified.
+- `pending_allowlist_mismatch_count: 0`.
+- Verdict: `PASS_WITH_PENDING`.
+- The supplied pending inventory contains 54 migrations, including the two Auth Issuer function migrations `20261112020000` and `20261112030000`.
+- The 54-item inventory is still pending work; this is not a clean/no-pending verdict and does not authorize execution.
+
+This supersedes the older 42-entry/52-entry pending-inventory counts recorded in earlier sections. Those are historical audit snapshots and must not be used as the current pending count. The restricted Render SQL connector remains unsuitable as a substitute for the authoritative migration-ledger audit.
+
+### Current runner and candidate first batch
+
+Re-read on `main`:
+- `src/db/migrate.ts` imports the exact pending inventory and the reviewed batch manifest, checks the allowlist against the live pending set, and selects a batch by `GHM_MIGRATION_BATCH_ID`.
+- `src/db/migration-batches.ts` requires an exact contiguous prefix, validates the migration identity and SHA-256 checksum against repository source, and enforces the signed-replacement dependencies for the supplier/profile runtime cutovers and the paired Business Capability create migrations.
+- `config/production-migration-batches.json` remains exactly `[]`.
+- **Review finding:** the current `selectProductionMigrationBatch` implementation does not itself enforce a maximum batch length. The old open draft PR #285 proposes a five-migration cap, but it is based on an obsolete 42-entry audit and an older `GHM_PRODUCTION_MIGRATION_BATCH` JSON interface; its branch is 152 commits ahead of its old base and is not a safe patch source. Do not revive or merge PR #285. Before creating any execution batch, add and qualify a five-entry maximum in the current batch-ID/checksum-based selector and its tests on a fresh branch from current main.
+
+The exact first five entries of the supplied 54-item pending queue, in repository order, are:
+1. `20261110010000_add_business_supplier_classification` — SHA-256 `9074a317e4418da01842e1e82577a8681abc3b55b8638b0ed877952151e72578`.
+2. `20261110100000_create_account_onboarding_progress` — SHA-256 `02d83b812370a03a0783c0207ce82bd5d059b42e613ebb877e4e8753a772b2e0`.
+3. `20261110120000_create_business_relationship_outcome_read_models` — SHA-256 `55de138511485a741197a728285c086645c9650c23e947bf4f97674e6ac24f6c`.
+4. `20261110140000_allow_pending_storage_object_cleanup` — SHA-256 `3f53a312a073782f154f13d722f97f216ceba789115637748a747dd93bc1425c`.
+5. `20261110160000_add_admin_capability_catalogue_governance` — SHA-256 `6906d22533c73ed1132a9bc2afb194369efc817ca6a2f7779154f1ec25f23b70`.
+
+These are only the first five pending entries, not an approved batch. Source review confirms they are not a narrow Auth Issuer-only batch: they add supplier classification, onboarding progress, relationship/outcome read models, storage deletion lifecycle support, and administrative capability governance. The first migration creates a runtime-executable SECURITY DEFINER mutation; the second grants runtime SELECT/INSERT/UPDATE on its new table and sequence; the third adds relationship/outcome read models and seeds lookup types; the fourth changes storage lifecycle constraint/function behavior and grants the runtime function; the fifth adds three SECURITY DEFINER capability-governance functions executable by `ghm_runtime`. These effects require their own dependency/effective-privilege review and exact rollback qualification before they can be proposed for production execution.
+
+The current mainline migration selector also has no explicit maximum batch length despite the older PR #285 design note. This is an engineering guard gap to correct before any batch manifest is populated. No batch was added, and no production execution was attempted.
+
+### Backup / restore and production boundary
+
+The 2026-11-23 export record (65 `.dat` files, no zero-byte files) remains file-integrity evidence only. No independently restored copy has been verified in the evidence reviewed here. Render Hobby PITR retention remains recorded as three days. A fresh backup plus isolated independent restore verification remains required before any production DDL/ACL cutover.
+
+No production migration, SQL, role, membership, ACL/grant, secret, Render setting, deployment, restart, route, or user data changed. `config/production-migration-batches.json` remains exactly `[]`.
