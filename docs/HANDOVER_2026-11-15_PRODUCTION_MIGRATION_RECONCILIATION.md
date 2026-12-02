@@ -463,3 +463,19 @@ Additional read-only checks of the first five pending migrations against the liv
 The attempted combined storage-row query failed with permission denied on `ghm.storage_object`; it was narrowed to accessible catalog-only checks. Do not treat missing visibility as zero rows or zero risk. No user data, schema, function, ACL, role, membership, migration ledger, or production configuration was changed.
 
 Disposition remains unchanged: the contiguous prefix cannot be skipped to reach Auth Issuer prerequisites. Do not apply these five migrations or create production batch entries until the storage lifecycle state is audited with suitable authority, business classification semantics are owner-confirmed where needed, new-table retention/rollback is specified, function definitions/ACLs are snapshotted, and a fresh independent backup restore is verified. `config/production-migration-batches.json` remains exactly `[]`.
+
+
+### 2026-12-02 — PR #319 exact-head CI completion and contiguous-prefix order confirmation
+
+PR #319 exact head `c39c080cb5097ffabf3473c63b79deb732945f84` has completed workflow run #5921 (ID `46877242403`) successfully:
+- `quality`: success
+- `web-quality`: success
+PR remains open, draft, unmerged, and reported mergeable. This qualifies the current draft branch's checks only; it does not authorise merging or production migration execution.
+
+The main-branch migration filename order confirms the Auth Issuer prerequisite functions are separated by multiple intervening product/security migrations:
+- First five pending prefix migrations: 20261110010000 through 20261110160000 (supplier classification, onboarding, relationship/outcome read models, storage pending cleanup, capability catalogue governance).
+- Subsequent prefix includes Actor Gateway principal/self-identity/business registration identity read/write and capability governance, cross-row invariants, supplier/profile cutovers, signed gateway actor bindings, business capability/saved-business/hours/trust-score/logo gateway migrations, projections, and account/external-identity access revocations.
+- Only after these does the sequence reach `20261111230000_add_token_bound_recovery_revocation_result.sql`, followed by `20261112020000_add_token_bound_password_recovery_reset.sql` and `20261112030000_add_conditional_password_rehash.sql`. Further runtime revocations and signed provisioning gateway changes follow, before `20261112090000_pin_security_definer_search_path.sql`.
+This confirms the Auth Issuer prerequisite migrations cannot be safely isolated into a short production batch while the migration runner enforces a contiguous pending prefix. Any proposal must assess the full intervening prefix, not only the three function migrations.
+
+No production action was taken. `config/production-migration-batches.json` remains `[]`. The exact-head CI run executed disposable PostgreSQL qualification only. Backup restore evidence and an appropriately authorised storage-object lifecycle audit remain outstanding.
