@@ -1114,3 +1114,33 @@ Keep `20261110010000_add_business_supplier_classification` excluded from product
 On the isolated recovery database only, obtain aggregate counts of total businesses, `is_supplier IS TRUE`, `is_supplier IS FALSE`, and `is_supplier IS NULL`, within a read-only transaction. Do not output business identifiers or row-level records. This measures the impact of the proposed NULL-to-false backfill without granting the audit login access to production data. The aggregate is recovery-point evidence only and must not be represented as a current production count.
 
 No production SQL, data, role, grant, secret, Render setting, deployment, or application state was changed. The planner remains `PLAN_ONLY_NOT_EXECUTABLE`; the production batch manifest remains empty.
+
+
+### 2026-12-03 — Recovery aggregate confirms all legacy supplier values unresolved
+
+The user ran the requested aggregate-only query on isolated recovery database `ghm_recovery_verify_20261202`, inside `BEGIN READ ONLY`, with `transaction_read_only=on`, followed by `ROLLBACK`.
+
+Result for the recovery snapshot:
+
+| Metric | Count |
+|---|---:|
+| Total businesses | 16 |
+| `is_supplier IS TRUE` | 0 |
+| `is_supplier IS FALSE` | 0 |
+| `is_supplier IS NULL` | 16 |
+
+Therefore the currently committed migration `20261110010000_add_business_supplier_classification.sql` would convert every one of the 16 recovery-snapshot businesses from unresolved to contractor via its `UPDATE ... WHERE is_supplier IS NULL SET is_supplier = false`, then enforce `NOT NULL`. There is no value-level evidence in the recovery snapshot supporting that reclassification. These are recovery-point counts, not a verified current-production count.
+
+#### Additional source-contract inconsistency found
+
+The later migration `20261110265000_reconcile_business_profile_legacy_contract.sql` explicitly accepts JSON `isSupplier: null` and writes SQL NULL to the legacy `ghm.business.is_supplier` column when the caller supplies it. It conditionally handles the column because it is production-only legacy state.
+
+By contrast, `20261110010000_add_business_supplier_classification.sql` normalizes all NULLs to false, sets NOT NULL, and its dedicated classification function rejects `p_is_supplier IS NULL`. The two migrations therefore encode conflicting nullability/semantics for the same field. The live and recovery catalog comment agrees with the nullable/unresolved compatibility interpretation, not the forced boolean interpretation.
+
+#### Disposition and next design review
+
+Do not execute or batch `20261110010000`. Do not backfill the 16 unresolved recovery records, set NOT NULL, or change the comment. Do not use the aggregate as authorization to classify any business.
+
+Before any source change, review the full supplier migration/cutover chain and current public Directory repository filters so that the final API contract deliberately handles unresolved NULL values. A plausible compatibility-safe design is to preserve NULL for existing legacy rows, use `DEFAULT false` only for newly created rows, and let an owner/administrator explicitly set true/false; however, that is a proposed design, not an approved change. It must be checked against all public filter semantics, gateway authorization, and fresh-schema CI before implementation. The dedicated classification operation may remain strict boolean if clearing to unresolved is intentionally handled only through the owner-managed profile contract; this distinction must be explicit and tested.
+
+No production or recovery database data/schema/permission was changed. No migration was executed. The planner remains `PLAN_ONLY_NOT_EXECUTABLE` and the production batch manifest remains empty.
