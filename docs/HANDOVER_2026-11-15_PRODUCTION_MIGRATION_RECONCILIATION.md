@@ -1327,3 +1327,17 @@ Following the confirmed comment-prefixed wrapper defect in the first pending sup
 - **Not yet qualified:** no TypeScript build, Node test execution, or disposable PostgreSQL transaction test has been run. The source-only simulation is not a substitute for those checks. In particular, review edge cases such as trailing comments after COMMIT, SQL escape-string literals, and wrapper syntax variants before considering the fix production-ready.
 - Next validation: run \`npm run build\` and the focused compiled \`dist/db/migration-checksum.test.js\` test from a clean checkout of the branch, then add/run a disposable PostgreSQL test proving migration effects and ledger insertion share the intended transaction. Only after those pass should the branch be rebased/updated against current main and a PR be considered.
 - The production batch manifest remains \`[]\`; no production SQL was executed. No production database, roles, grants, secrets, Render services, or deployments were changed.
+
+
+
+### 2026-12-03 — Rebased migration-wrapper fix onto current main
+
+The prior investigation branch had diverged because handover-only commits were added to \`main\` while the source correction was being prepared. To avoid merging stale history, a fresh branch \`fix/comment-aware-migration-wrapper-20261203\` was created directly from current \`main\`. Only the intended normalizer change and two regression tests were reapplied.
+
+- Fresh branch created from current \`main\`; updated \`src/db/migration-checksum.ts\` and \`src/db/migration-checksum.test.ts\` on that branch.
+- Normalizer change is limited to skipping leading whitespace, SQL line comments, and nested block comments before recognizing a leading \`BEGIN;\`; existing trailing \`COMMIT;\` stripping remains.
+- Added regression tests for line-comment and nested block-comment headers.
+- GitHub fetch-back is still required after this write checkpoint; no build, test, or PostgreSQL qualification is claimed yet.
+- The earlier diverged branch \`fix/migration-runner-per-migration-transactions-20261203\` remains an investigation artifact and must not be merged. The fresh branch is the only candidate for further qualification.
+- Next: fetch both changed files and compare the fresh branch with current \`main\`; then use repository CI (not a paid hosted runner) for build and focused tests if an existing workflow can be triggered safely. Do not add paid infrastructure or run production migrations.
+- Production migration batch manifest remains \`[]\`; no production SQL, role, grant, secret, Render service, or deployment was changed.
