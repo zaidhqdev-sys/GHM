@@ -1407,3 +1407,16 @@ User supplied the PowerShell preflight from \`C:\\GHM-main\`:
 - Do not stash, reset, clean, switch, pull, or otherwise modify \`C:\\GHM-main\` or the other existing worktrees. Create a detached validation worktree at the available path from the fetched clean wrapper-fix branch.
 - Next local-only actions: fetch the exact branch, add detached worktree, confirm branch and clean status, run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\`. Stop on first failure and report exact output. No migration runner, planner, production DB connection, or deployment commands.
 - No repository-local worktree or user file was modified by the preflight; this handover note records the preservation boundary.
+
+
+
+### 2026-12-03 — Isolated local validation worktree created
+
+User ran the approved PowerShell sequence successfully:
+
+- Fetched \`origin/fix/comment-prefixed-migration-wrapper-20261203\`.
+- Created \`C:\\GHM-comment-wrapper-20261203\` as a detached worktree at commit \`353289b5\`.
+- Verified clean status (\`## HEAD (no branch)\`), expected source scanner \`findFirstSqlToken\`, and both new comment-prefixed wrapper tests.
+- Existing dirty \`C:\\GHM-main\` and all other worktrees were left untouched.
+- Next step is to run \`npm ci\`, \`npm run build\`, then \`node --test dist/db/migration-checksum.test.js\` from the isolated worktree only. Stop on first failure. Do not run migrations/planner/production DB commands.
+- No source changes, production database operations, or deployments occurred during worktree creation.
