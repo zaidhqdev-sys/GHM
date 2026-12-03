@@ -260,3 +260,26 @@ This resolves the immediate caller question: **the currently deployed runtime is
 - Only after deployed caller compatibility is demonstrated, re-evaluate a contiguous migration batch sequence, and separately obtain fresh restore-verified backup evidence.
 
 No deployment was triggered, no environment variables were read or changed, no production SQL or migration was run, and no database state was changed during this source/Render inspection.
+
+
+## Correction — GHM Internal Runtime current Render status — 2026-12-03 20:17Z
+
+The prior section's phrase "currently reported live GHM Internal Runtime build" was imprecise and is superseded by this correction.
+
+The user's current Render dashboard explicitly displays the service `GHM-Internal-Runtime` as **Failed deploy**, last updated 23 days ago. The Render service metadata endpoint does not expose a current service status field. Deployment history contains:
+- Last successful historical deploy: `dep-dbpmv8jrjlhs73abkli0`, commit `c7cf1ebaf4db5912983bfa45bd42747c0854cfaf`, created 2026-11-10, recorded deploy status `live`.
+- Newer deployment: `dep-dbsv8cuk1f9s73ada3ig`, commit `8f3ee5748679c736aaefc7bcf9f6716b5453314a`, created 2026-11-15, status `build_failed`.
+- Latest deployment attempt: `dep-dbsva6c9v7es73bordlg`, commit `fe5a82d856f8733d0094e7d4599733da93537719`, created 2026-11-15 18:08Z, status `update_failed`.
+- Auto-deploy is disabled; service plan is Free; service is not suspended.
+
+The historical successful deployment record identifies source commit `c7cf1eb...`, and source inspection at that commit showed direct legacy storage RPC calls. This establishes the code associated with that historical successful deploy only. It does **not** establish that the service is currently running, healthy, receiving traffic, or that this is the active deployment now. The user's dashboard status is Failed deploy and must be treated as the current operational status.
+
+A Render log query for the latest failed deployment window (2026-11-15 18:07–18:10Z) returned no build or app log entries. The deployment detail record only confirms `update_failed`; the underlying failure cause is not yet established. No redeploy, restart, service configuration change, or environment-variable change was performed.
+
+### Updated caller compatibility wording
+
+The source-at-historical-successful-deploy shows that the last known successfully deployed runtime version used direct legacy storage RPCs. The latest service state is Failed deploy, so current traffic/instance behavior is unknown. Do not assert that the runtime is currently live or that it is actively invoking those functions. The live database ACL evidence remains valid independently: four legacy storage functions still grant EXECUTE to `ghm_runtime`.
+
+### Next investigation
+
+Diagnose the 2026-11-15 failed deployment `dep-dbsva6c9v7es73bordlg` and preceding build failure `dep-dbsv8cuk1f9s73ada3ig` from Render's available event/build details or the dashboard's deploy log view. The Render logs API query returned no entries for the latest failed window, so obtain the exact failure reason before changing source, configuration, or triggering another deployment. Keep Actor Gateway deployment blocked until its own failure cause is similarly established. No deploy should be triggered merely to refresh status.
