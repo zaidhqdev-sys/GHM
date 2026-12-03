@@ -7,8 +7,8 @@ This is a source-only security remediation proposal for three pending migrations
 - Repository: `zaidhqdev-sys/GHM`
 - Branch: `fix/pending-migration-runtime-rpc-grants`
 - Base: `main` at `a3872ccd0db8dd75b756d716e70fa2139994b4db`
-- Qualified branch head: `79beb50835f37bf5a46d48370aba24bf20f22ad3`
-- Status: source remediation and explicit first-five disposable migration ledger/checksum + runtime ACL qualification passed in exact-head CI run #5967; production read-only planner refresh remains outstanding
+- Current branch head at planner refresh: `637933b877f51f891a1ca6688e3758f2dad72ba0` (documentation-only child of the CI-qualified code head `d341ed90a814c96cbf0ea206a7b3c5751a2ece5f`)
+- Status: source remediation and explicit first-five disposable migration ledger/checksum + runtime ACL qualification passed in exact-head CI run #5969; the dedicated read-only production planner was refreshed on the current branch source on 2026-12-03 19:52Z
 - Production batch manifest remains `[]`
 - No production SQL, grants, role changes, data changes, Render deployment, or migration execution performed
 
@@ -91,3 +91,44 @@ Refresh read-only production ledger/ACL evidence against current main, recompute
 The branch advanced after the earlier #5967 qualification with a handover/source-prefix documentation commit. I checked the current PR and branch refs directly: PR #322 remains open, draft, unmerged; current head is `d341ed90a814c96cbf0ea206a7b3c5751a2ece5f`; base remains `a3872ccd0db8dd75b756d716e70fa2139994b4db). Exact-head CI run #5969 (`47171871871`) on that current head completed successfully. Both `quality` and `web-quality` passed. The quality job explicitly completed the disposable PostgreSQL step `Qualify exact first-five migration ledger and legacy RPC ACLs` successfully, as well as the broader test and gateway qualification steps. This removes the previous exact-head-CI uncertainty; it does not refresh production ledger/ACL evidence or authorize production execution.
 
 The current branch's `config/production-migration-batches.json` remains exactly `[]`. The mainline manifest also remains `[]`. The Render generic read-only SQL connector still reports the wrong database identity for this audit (`session_user=ghm_app_user`, `current_user=ghm_db_user`), so it is not used as production audit evidence. The next outstanding evidence step remains the read-only planner run from the existing local planner worktree using its ignored `.env` and dedicated `ghm_audit_login` URL. No production SQL or migrations were executed.
+
+
+## Refreshed read-only production planner — 2026-12-03 19:52Z
+
+The planner was rerun from the clean detached worktree at branch head `637933b877f51f891a1ca6688e3758f2dad72ba0`, retaining the existing ignored local `.env` configuration. The planner dependencies were already present; no packages were installed and no credentials were displayed or committed.
+
+The live connection passed all authority checks:
+- `current_user=session_user=ghm_audit_login`
+- database `ghm_db`
+- `transaction_read_only=on`
+- PostgreSQL `180006` (18.6)
+- verified TLS
+
+Production Actor Gateway principal preflight passed: the role is login-capable, NOINHERIT, and has no superuser, database-creation, role-creation, replication, or BYPASSRLS attributes. The only membership row is `ghm_db_user -> ghm_actor_gateway`, with admin option true, inherit false, set false.
+
+The refreshed source/ledger reconciliation reports:
+- repository migration source: 150
+- production ledger rows: 105
+- current source migrations applied: 95
+- verified ledger-only retained history: 10/10
+- checksum matches: 24 canonical, 62 legacy CRLF, 9 registered historical exceptions
+- checksum mismatches: 0
+- migration-name mismatches: 0
+- retained-history failures, unrecognized ledger-only rows, redundant exceptions, and orphaned exceptions: none
+- pending migrations: 55
+- production pending allowlist: 55, complete; invalid entries 0; omitted pending entries 0
+
+The exact first five pending migrations remain the qualified contiguous prefix:
+1. `20261110010000_add_business_supplier_classification`
+2. `20261110100000_create_account_onboarding_progress`
+3. `20261110120000_create_business_relationship_outcome_read_models`
+4. `20261110140000_allow_pending_storage_object_cleanup`
+5. `20261110160000_add_admin_capability_catalogue_governance`
+
+The committed production batch manifest remains `[]`; planner result is `NO_AUTHORIZED_BATCH`. The final verdict is `PLAN_ONLY_NOT_EXECUTABLE`, with `reviewed_batch_selectable=false` and `production_execution_authorized=false`. Exit code 2 is the planner's expected non-executable-plan result, not an unexpected runtime failure. The report explicitly confirms `execution_performed=false` and `sql_migrations_executed=0`.
+
+This refresh closes the outstanding dedicated read-only production ledger/checksum/allowlist evidence step for the current PR branch source. It does not authorize production execution, select a batch, establish fresh restore-verified backup/rollback evidence, or replace the separate security/exposure-window review. PR #322 remains open, draft, and unmerged. No production migration, grant, role, membership, schema, or data was changed. No Render deployment was performed.
+
+## Next step
+
+Complete the separate security/exposure-window review and confirm fresh restore-verified backup/rollback evidence before considering any production batch. Keep the manifest empty and do not merge PR #322 or execute production migrations until those reviews and explicit approval are complete.
