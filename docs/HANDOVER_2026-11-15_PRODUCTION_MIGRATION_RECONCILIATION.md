@@ -1453,3 +1453,24 @@ A temporary Node.js qualification harness was run against only the new database.
 Next safe work: inspect the exact full diff and current CI state for PR #321 / branch `fix/comment-prefixed-migration-wrapper-20261203`; confirm the source change and focused tests are the intended ones; then add a reproducible repository-owned PostgreSQL qualification test or harness that directly exercises the production runner path (with safe local/disposable target guards). Keep the production batch manifest empty and do not run Render migrations until the actual runner path and the exact first batch migration chain are qualified and reviewed.
 
 No production SQL or migration was executed. No production database, role, grant, credential, secret, Render service, deployment, or existing local database was changed.
+
+
+### 2026-12-03 — PostgreSQL 18 transaction/ledger qualification completed
+
+The owner ran the disposable qualification against the newly created local database `ghm_runner_qualification_20261203` on PostgreSQL 18.6 at `127.0.0.1:5433`. The test authenticated as local `postgres`, verified the expected database identity and writable mode, and did not connect to Render or any existing local database.
+
+The temporary Node.js harness imported the compiled `normalizeMigrationSqlForExecution` from the isolated wrapper-fix worktree and exercised the runner's outer transaction, advisory transaction lock, normalized migration SQL, and ledger-write ordering:
+
+- Comment-prefixed transaction wrapper: passed; the schema effect and ledger row committed together.
+- Forced duplicate ledger insert: failed as intended; the migration DDL was rolled back.
+- Two-migration test batch with a deliberate failure in migration two: passed; schema effects and ledger rows from both test migrations were rolled back.
+- Final result supplied by the owner: `ALL THREE TRANSACTION CHECKS PASSED`.
+- The temporary qualification script was removed; repository source files were not changed by the test.
+
+The exact first five production-pending migrations were also rechecked on current `main`. All five have standalone top-level `BEGIN;` and trailing `COMMIT;` wrappers. The first supplier-classification migration has three leading SQL line comments before `BEGIN;`; the other four begin with `BEGIN;` on their first line. No other first-five transaction-wrapper placement was identified in this inspection.
+
+**Qualification boundary:** the PostgreSQL test exercises the real compiled normalizer and PostgreSQL transaction mechanics using the same outer transaction/advisory-lock/normalized-SQL/ledger ordering as the runner. It does not invoke the full `src/db/migrate.ts` entry point, does not use the real `ghm_migrator`/`ghm_schema_owner` identities or GHM ledger, and does not qualify the semantic/security behavior of the five real migrations. It must not be described as an end-to-end production runner test or as authorization to execute migrations.
+
+PR #321 remains open and draft at head `b7428e3ec9651b19f9f6a8c7a505d249af145820`; it has the two intended source/test files. The local isolated worktree build and focused test run at `353289b5` passed earlier (TypeScript build; 17 focused tests). Keep the PR draft pending a reproducible repository-owned qualification that exercises the actual runner path safely, plus final review of the exact proposed migration batch and its security cutover ordering. Do not merge or execute production migrations on the strength of the harness alone.
+
+The local qualification database `ghm_runner_qualification_20261203` is intentionally left in place; do not drop it or modify the pre-existing `ghm_recovery_verify_20261202`, `ghm_restore_20261116`, or `ghm_payfast_qualification` databases. The production batch manifest remains empty. No production SQL, database, role, grant, secret, Render service, or deployment was changed.
