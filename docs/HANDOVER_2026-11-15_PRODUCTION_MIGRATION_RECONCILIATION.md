@@ -1249,3 +1249,31 @@ The owner clarified that the 16 businesses in the 2026-12-02 recovery snapshot o
 - The coordinated Connect owner UI in PR #76 remains necessary for the intended post-launch owner workflow, but the historical 16 unresolved rows do not block migration or GHM service startup.
 - Keep separate technical release gates intact: the production migration runner's handling of transaction boundaries must be qualified/fixed; the selected contiguous migration batch and supplier security cutover sequence must be reviewed; required GHM services must be manually deployed and health/route qualified. Do not use the legacy NULL population as a reason to delay launch.
 - Production batch manifest remains empty. No production SQL, row data, role, grant, secret, Render setting, or deployment was changed by this clarification.
+
+
+
+### 2026-12-03 — Migration runner transaction-boundary review (source inspection)
+
+A focused source review confirmed that the first five pending migrations (supplier classification, account onboarding progress, relationship/outcome read models, pending storage cleanup, and capability governance) each contain explicit outer SQL `BEGIN;` and `COMMIT;` statements.
+
+The production runner in `src/db/migrate.ts` currently:
+1. issues a separate outer `BEGIN` and advisory transaction lock;
+2. sends each entire migration SQL file through `client.query(normalizeMigrationSqlForExecution(...))`;
+3. inserts the corresponding ledger row in a subsequent query; and
+4. issues one final outer `COMMIT`.
+
+Because the migration SQL files themselves contain transaction-control statements, the explicit inner `COMMIT` can terminate the runner's outer transaction before the ledger insert. The runner must not be assumed to provide one atomic transaction across the selected batch, nor atomic SQL-plus-ledger recording per migration, until this is corrected and qualified against disposable PostgreSQL.
+
+The existing `src/db/migration-runner-batch-contract.test.ts` only statically verifies batch selection ordering and ledger identity checks; it does not qualify transaction-boundary behavior. `src/db/migration-batches.ts` enforces a five-migration maximum and signed supplier/Business Profile cutover dependencies, but that does not solve the SQL transaction-boundary issue.
+
+#### Required source fix and qualification
+
+- Implement a safe, tested way to execute each migration and insert its ledger row in the same database transaction. Handle legacy migration files with explicit top-level transaction wrappers without stripping `BEGIN` tokens inside PL/pgSQL function bodies, comments, quoted strings, or dollar-quoted bodies.
+- Preserve the migration advisory lock and exact contiguous reviewed batch selection. Explicitly define whether the batch is atomic as a whole or each migration is atomic individually; do not claim batch atomicity unless demonstrated.
+- Add disposable PostgreSQL tests that prove: successful migration SQL and ledger insert commit together; a failure before ledger insert rolls back the migration's schema/data effects; an inner/legacy transaction wrapper cannot commit around the ledger write; and a multi-migration batch failure has the documented partial/whole-batch behavior.
+- Keep supplier runtime revocation and signed assertion replacement paired by the existing batch dependency. Do not weaken grants or move the security cutover into a separate unsafe deployment window.
+- No production migration, database, role, grant, Render service, secret, or deployment was changed during this source review.
+
+#### Owner clarification remains in force
+
+The 16 legacy businesses that registered while Connect was Supabase-backed are not a GHM launch blocker. Preserve their NULL classification through migration; owners/admins can choose Supplier or Contractor after GHM-backed Connect is live. No pre-launch classification action is required from those owners.
