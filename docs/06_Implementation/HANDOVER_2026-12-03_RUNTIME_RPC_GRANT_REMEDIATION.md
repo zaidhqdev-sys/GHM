@@ -7,7 +7,7 @@ This is a source-only security remediation proposal for three pending migrations
 - Repository: `zaidhqdev-sys/GHM`
 - Branch: `fix/pending-migration-runtime-rpc-grants`
 - Base: current `main` at branch creation
-- Status: implementation committed; CI has exposed and corrected multiple stale runtime ACL expectations; latest failure is in the broader storage persistence qualification, now corrected; exact-head rerun pending
+- Status: source remediation and exact-head CI passed on 2026-12-03; focused first-five migration-sequence qualification and refreshed production read-only planner remain outstanding
 - Production batch manifest remains `[]`
 - No production SQL, grants, role changes, data changes, Render deployment, or migration execution performed
 
@@ -29,9 +29,9 @@ The wrappers are SECURITY DEFINER functions owned by `ghm_schema_owner`. The und
 
 ## CI follow-up and runtime ACL model
 
-The latest exact-head CI run (commit 0563711) passed the isolated Actor Gateway principal qualification and the dedicated storage metadata grant-revocation/rollback qualification, but failed later in `scripts/qualify-storage-persistence.mjs`. That broader fixture-backed test still required runtime EXECUTE on `storage_mark_deletion_pending(bigint)` and attempted direct runtime deletion transitions. The script now asserts that this function is not executable by `ghm_runtime`, expects direct calls to fail with insufficient privilege, and verifies that the object remains available rather than falsely claiming to have qualified deletion completion. The signed Actor Gateway/provider dual-proof workflow qualification remains the positive path for deletion-request and provider-completion behavior. Commit `be28534` contains this test correction; exact-head CI is required to validate it.
+The exact-head CI run for commit `bdb65b57025a12ee10ff945078f3671c7c742eac` completed successfully: workflow run `47167489221`, run #5962, with both `quality` and `web-quality` passing. The quality job ran the fixture-backed `scripts/qualify-storage-persistence.mjs` against `ghm_disposable_test` using the explicit disposable-mutation opt-in. It observed `ghm_runtime` has no EXECUTE on `storage_mark_deletion_pending(bigint)`, confirmed direct runtime deletion requests fail with SQLSTATE `42501`, and confirmed the object remains in `available` state. The signed Actor Gateway/provider dual-proof workflow qualification also passed, including the legitimate actor-asserted create/read/deletion/provider-completion path. The dedicated storage metadata runtime grant-revocation/rollback qualification passed in the same job. This qualifies the revised storage ACL behavior in CI's disposable PostgreSQL fixture; it does not yet constitute the separate end-to-end execution of the exact first-five production pending migration prefix with refreshed production ledger/checksum evidence.
 
-The first PR CI run exposed an expected integration gap: the exact runtime SECURITY DEFINER EXECUTE allowlist still modeled the legacy capability and storage functions as present before their later manual cutovers. The isolated Actor Gateway principal qualification therefore failed before later qualification steps could run. The web-quality job passed.
+The first PR CI run exposed an expected integration gap: the exact runtime SECURITY DEFINER EXECUTE allowlist still modeled the legacy capability and storage functions as present before their later manual cutovers. The isolated Actor Gateway principal qualification therefore failed before later qualification steps could run. The web-quality job passed. These stale expectations were corrected in the branch, and the latest exact-head run now passes both CI jobs.
 
 The branch now removes the four no-longer-runtime-executable signatures from the reviewed pre-cutover runtime baseline, removes the capability-governance group from the manual-cutover stage model, and removes the deletion-pending function from the later storage metadata cutover group. This keeps the staged runtime allowlist aligned with the new initial-migration ACLs rather than treating these already-revoked functions as future revocations. The corresponding 10-group / 1,024-stage model and tests have been updated. Exact-head CI must confirm this reconciliation.
 
@@ -45,7 +45,7 @@ The existing migration contract tests now assert that the three legacy RPC sets 
 - `src/db/runtime-database-privileges.ts`
 - `src/db/runtime-database-privileges.test.ts`
 
-The initial exact-head CI run failed at the Actor Gateway principal qualification because the runtime allowlist still expected the removed signatures. The allowlist and stage tests have since been corrected; the rerun is pending. The full test suite and disposable PostgreSQL migration qualification remain outstanding until exact-head CI confirms them.
+The initial exact-head CI run failed at the Actor Gateway principal qualification because the runtime allowlist still expected the removed signatures. The allowlist and stage tests have since been corrected; exact-head CI is now green. The CI suite includes disposable PostgreSQL storage persistence, signed provider workflow, and storage ACL revocation/rollback qualification. The focused qualification of the exact first-five pending production migration prefix remains outstanding.
 
 ## Migration and production implications
 
