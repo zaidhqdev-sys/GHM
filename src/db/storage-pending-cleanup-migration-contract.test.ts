@@ -9,7 +9,8 @@ test('pending and available storage objects can enter the deletion-pending clean
   assert.match(migration, /SECURITY DEFINER/);
   assert.match(migration, /SET search_path = pg_catalog, ghm/);
   assert.match(migration, /SET status = 'deletion_pending'/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION ghm\.storage_mark_deletion_pending\(bigint\) TO ghm_runtime/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION ghm\.storage_mark_deletion_pending\(bigint\) FROM PUBLIC, ghm_runtime, ghm_migrator/);
+  assert.doesNotMatch(migration, /GRANT EXECUTE ON FUNCTION ghm\.storage_mark_deletion_pending/);
 });
 
 test('deletion-pending lifecycle preserves both pending and previously available timestamps', () => {
