@@ -631,3 +631,44 @@ After PR #319 was merged, a read-only attempt to query `ghm.ghm_schema_migration
 This is an access boundary, not an empty ledger and not evidence of a ledger failure. No privilege escalation, role switch, grant, or alternate application identity was attempted. The authoritative fresh ledger/checksum/pending-prefix audit must use the already-provisioned `ghm_audit_login` with verified TLS and a read-only transaction, using the repository's `scripts/plan-production-migrations.mjs` audit path. Until that audit is available, do not populate the production batch manifest or execute a migration.
 
 At the time of this note, post-merge CI run #47071470275 on main commit `55ff229533d447579b3c5ce59404ce384288e35d` had `web-quality` passed and `quality` still running its test suite, with no failure reported. The exact-head pre-merge CI run #47070139229 had both jobs passed.
+
+### 2026-12-03 — post-merge CI passed; first-five SQL source qualification
+
+#### PR #319 post-merge CI terminal result
+
+The post-merge GitHub Actions run #5926 (run ID `47071470275`) on main commit `55ff229533d447579b3c5ce59404ce384288e35d` completed successfully at 2026-12-03 09:03:08 UTC.
+
+- `quality`: success.
+- `web-quality`: success.
+- Run: https://github.com/zaidhqdev-sys/GHM/actions/runs/47071470275
+- PR #319 changed only the handover, `src/db/migration-batches.ts`, and `src/db/migration-batches.test.ts`; it changed no migration SQL, pending-migration allowlist, historical provenance registry, or retained-history registry.
+- Consequently, the authoritative 2026-12-02 54-entry `PASS_WITH_PENDING` ledger audit and its exact first-five SHA-256 identities remain source-current after this merge. They are still an audit snapshot, not production execution authorization.
+- The production batch manifest remains exactly `[]`.
+
+#### First-five source and effect qualification
+
+Re-read all five exact pending migration SQL files and their five migration contract tests from current main. The exact order and SHA-256 values remain those recorded in the 2026-12-02 authoritative audit:
+
+1. `20261110010000_add_business_supplier_classification` — `9074a317e4418da01842e1e82577a8681abc3b55b8638b0ed877952151e72578`.
+   - Adds `ghm.business.is_supplier boolean NOT NULL DEFAULT false`; normalizes existing NULL values to false; creates a SECURITY DEFINER owner/administrator-authorized mutation function, owned by `ghm_schema_owner`, pinned search path, PUBLIC revoked, and runtime execute granted.
+   - Live baseline: 16 business rows, all 16 currently NULL. Expected data effect is exactly 16 NULL-to-false normalizations; existing non-NULL values are preserved.
+2. `20261110100000_create_account_onboarding_progress` — `02d83b812370a03a0783c0207ce82bd5d059b42e613ebb877e4e8753a772b2e0`.
+   - Creates account-owned onboarding progress with unique account/journey/step identity, constrained status/timestamps, runtime SELECT/INSERT/UPDATE and sequence usage. No existing table was present in the live baseline. If progress rows are written after application, rollback by dropping the table would destroy user state.
+3. `20261110120000_create_business_relationship_outcome_read_models` — `55de138511485a741197a728285c086645c9650c23e947bf4f97674e6ac24f6c`.
+   - Creates four relationship/outcome tables, restrictive FKs, indexes, runtime SELECT-only access, five relationship-type seeds and six outcome-type seeds. All four tables were absent in the live baseline. Rollback after use must preserve relationship/outcome data and taxonomy references.
+4. `20261110140000_allow_pending_storage_object_cleanup` — `3f53a312a073782f154f13d722f97f216ceba789115637748a747dd93bc1425c`.
+   - Replaces the storage lifecycle constraint to allow both pending and available objects to become deletion_pending without rewriting `available_at`; updates the SECURITY DEFINER cleanup function to accept `pending` and `available` states. The table exists and current function only accepts `available`. Actual live row counts and provider reconciliation remain unknown because the restricted connector cannot SELECT storage rows. This is the outstanding data-safety qualification for the prefix.
+5. `20261110160000_add_admin_capability_catalogue_governance` — `6906d22533c73ed1132a9bc2afb194369efc817ca6a2f7779154f1ec25f23b70`.
+   - Creates three SECURITY DEFINER capability governance functions, each independently checking an active system administrator, with `ghm_schema_owner` ownership, pinned search path, PUBLIC/migrator revoked and runtime execute granted. Live baseline: 9 capability rows, 0 active, 0 draft; all three functions absent.
+
+All five corresponding source contract tests were re-read. They assert the source-level data/authorization invariants described above. These contract tests do not replace production-state checks or an execution/rollback rehearsal.
+
+#### Remaining pre-execution gates
+
+- Obtain an authoritative current read-only planner report using `scripts/plan-production-migrations.mjs` with exact `GHM_MIGRATION_AUDIT_DATABASE_URL`, `GHM_MIGRATION_AUDIT_DATABASE=ghm_db`, `GHM_MIGRATION_AUDIT_HOST`, and `DATABASE_SSL=true`. The script itself rejects any identity except both `current_user` and `session_user` equal to `ghm_audit_login`, database `ghm_db`, verified TLS, and `transaction_read_only=on`; it executes `BEGIN READ ONLY` and rolls back.
+- Use the already-authorized audit identity for a minimal storage lifecycle inventory: grouped status counts and only the identifiers/metadata required to reconcile pending/deletion_pending rows to provider state. Do not export object contents, credentials, or unrelated personal data. If `ghm_audit_login` lacks SELECT on the storage table, stop and obtain an owner-approved read-only audit path; do not grant access from the application identity.
+- Preserve the 16-row supplier-classification baseline and verify no unexpected new business rows or non-NULL classifications before planning execution.
+- Complete an explicit compensating/rollback plan for the two new-table migrations and the storage function/constraint change; snapshot existing function definitions/owners/ACLs before any proposed cutover.
+- Only after these gates pass may a five-entry batch manifest be proposed for review. PR #319's ceiling does not authorize migration execution. No migration or manifest entry has been applied.
+
+No production SQL write, migration, role/membership/ACL/grant, Render setting, secret, deployment, restart, DNS, application route, APK, payment action, or user data changed during this source qualification and CI review.
