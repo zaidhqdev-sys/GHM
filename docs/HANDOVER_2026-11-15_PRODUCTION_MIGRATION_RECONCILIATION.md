@@ -672,3 +672,15 @@ All five corresponding source contract tests were re-read. They assert the sourc
 - Only after these gates pass may a five-entry batch manifest be proposed for review. PR #319's ceiling does not authorize migration execution. No migration or manifest entry has been applied.
 
 No production SQL write, migration, role/membership/ACL/grant, Render setting, secret, deployment, restart, DNS, application route, APK, payment action, or user data changed during this source qualification and CI review.
+
+
+### 2026-12-03 — local audit preflight stopped: audit URL not configured
+
+The user supplied the output from a local PowerShell preflight in `C:\\GHM-migration-audit` on 2026-12-03.
+
+- `scripts/plan-production-migrations.mjs` exited 1 at its configuration guard because `GHM_MIGRATION_AUDIT_DATABASE_URL` was absent from the Node process environment.
+- The accompanying read-only storage lifecycle script, which loads `dotenv/config`, independently stopped because the same variable was not configured.
+- Neither command reached `client.connect()` or established a database session. Therefore this attempt did not verify the audit identity, TLS, database, transaction read-only state, migration ledger, checksums, pending prefix, storage SELECT permission, or storage lifecycle rows.
+- No migration, SQL statement, database role/ACL, credential, secret, Render setting, deployment, or application data was changed.
+- This is a local audit-environment configuration issue, not evidence that the production ledger is empty or that the audit login lacks privileges. Do not substitute `GHM_RUNTIME_DATABASE_URL`, the migrator URL, or the application URL.
+- Next safe action: locate the existing dedicated audit connection configuration without printing secret values; verify only whether `GHM_MIGRATION_AUDIT_DATABASE_URL` is present and whether its source is the approved `ghm_audit_login` credential. Configure it in the local audit checkout/process, then rerun the read-only planner and storage inventory. Keep the production batch manifest empty until the fresh authoritative report and storage inventory are available.
