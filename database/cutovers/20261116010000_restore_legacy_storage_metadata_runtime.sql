@@ -47,7 +47,6 @@ $storage_metadata_acl_guard$;
 GRANT EXECUTE ON FUNCTION ghm.storage_create_pending(bigint,text,bigint,text,text,text,bigint,text,text) TO ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.storage_get_object(bigint,bigint) TO ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.storage_mark_available(bigint,text) TO ghm_runtime;
-GRANT EXECUTE ON FUNCTION ghm.storage_mark_deletion_pending(bigint) TO ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.storage_mark_deleted(bigint) TO ghm_runtime;
 DO $storage_metadata_acl_guard$
 DECLARE v_signature text; v_oid oid; v_owner oid; v_security_definer boolean; v_settings text[]; v_public_execute boolean;
