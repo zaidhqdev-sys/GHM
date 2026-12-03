@@ -344,3 +344,249 @@ The current mainline migration selector also has no explicit maximum batch lengt
 The 2026-11-23 export record (65 `.dat` files, no zero-byte files) remains file-integrity evidence only. No independently restored copy has been verified in the evidence reviewed here. Render Hobby PITR retention remains recorded as three days. A fresh backup plus isolated independent restore verification remains required before any production DDL/ACL cutover.
 
 No production migration, SQL, role, membership, ACL/grant, secret, Render setting, deployment, restart, route, or user data changed. `config/production-migration-batches.json` remains exactly `[]`.
+
+
+### 2026-12-02 — five-migration hard ceiling implemented for review
+
+Created fresh branch `fix/production-migration-batch-size-cap` from the verified handover commit `54667f2609495eec9ce9053447f21522d70c50ba` (current main at branch creation).
+
+Source changes:
+- `src/db/migration-batches.ts` exports `MAX_PRODUCTION_MIGRATIONS_PER_BATCH = 5`.
+- Every manifest entry is rejected unless it contains between one and five migrations. The validation occurs while validating the manifest, before batch ID selection, pending-prefix matching, or any execution path.
+- Existing exact contiguous-prefix, repository identity, SHA-256 checksum, and signed-cutover dependency checks remain unchanged.
+- `src/db/migration-batches.test.ts` adds tests for the exported constant, acceptance of exactly five migrations, and rejection of six migrations.
+- Confirmed the normal `npm test` command already includes `dist/db/migration-batches.test.js`; no test-script adjustment was needed.
+- Re-read `config/production-migration-batches.json`; it remains exactly `[]`.
+
+Commits on the branch:
+- `748b21415a122170bbad1aa55caa216ac17a2ce4` — selector hard cap.
+- `e2dea7098848a1e96d3634e367c4a096a862eb01` — boundary tests.
+
+This is a source-level implementation only. No local build/test execution or GitHub Actions result is claimed here; exact-head CI and review remain required. No production batch was created or executed, and no database, ACL, role, secret, Render setting, deployment, route or user data changed.
+
+
+### 2026-12-02 — exact-head CI result for the five-migration ceiling
+
+GitHub Actions run #5916 (run ID `46859426052`) completed successfully for PR #319 head `30d2d524b26907319a558651a1ce4ed9d74c5b53`:
+- `quality`: success.
+- `web-quality`: success.
+
+The PR remains open and draft. No review submissions or inline review threads were present at the time of this check. CI success verifies the source/test workflow on this exact head; it does not approve a production batch, prove production database state, or establish backup/restore readiness.
+
+No production migration was added to the manifest or executed. `config/production-migration-batches.json` remains exactly `[]`. No production database, ACL, role, membership, secret, Render setting, deployment, restart, route or user data changed.
+
+
+### 2026-12-02 — source review of the first five pending migrations (not an execution batch)
+
+Read the five SQL files in repository order from `main`, matching the owner-supplied 54-entry read-only production audit. The new five-entry selector ceiling does not make these migrations an automatically safe or coherent unit.
+
+1. `20261110010000_add_business_supplier_classification`
+   - Adds/normalizes `ghm.business.is_supplier` and creates a SECURITY DEFINER update function executable by `ghm_runtime`.
+   - Rollback is not a simple drop-column operation after use: preserve and reconcile any owner-entered supplier classifications first. Capture the prior column state and exact function/ACL metadata if this migration is ever proposed.
+2. `20261110100000_create_account_onboarding_progress`
+   - Creates an account-linked table and grants runtime SELECT/INSERT/UPDATE plus sequence USAGE/SELECT.
+   - Dropping it on rollback destroys onboarding progress; retain/export rows and establish an explicit data-retention decision first.
+3. `20261110120000_create_business_relationship_outcome_read_models`
+   - Creates four tables, indexes, read-only runtime table grants, and seeds relationship/outcome taxonomy rows.
+   - Dropping the tables destroys relationship/outcome data. Seed rows may also be referenced after rollout. A rollback needs a data-preservation/retention plan, not just DROP statements.
+4. `20261110140000_allow_pending_storage_object_cleanup`
+   - Replaces the storage lifecycle check and `ghm.storage_mark_deletion_pending(bigint)` SECURITY DEFINER implementation/ACL.
+   - Existing `deletion_pending` rows or pending-upload deletion requests may make restoring the old constraint invalid or semantically unsafe. Snapshot lifecycle rows and reconcile provider/object state before any reversal.
+5. `20261110160000_add_admin_capability_catalogue_governance`
+   - Replaces three SECURITY DEFINER capability functions, their owners/search_path and runtime EXECUTE ACLs.
+   - A safe rollback requires exact pre-change `pg_get_functiondef`, owner, configuration/search_path and ACL snapshots for all three overloads, plus review of any capability state changed using them.
+
+All five SQL files wrap their DDL in transactions, which protects each migration from partial application but does not provide a post-commit rollback. The first five are therefore a broad product-schema batch spanning marketplace classification, onboarding, relationship/outcome records, storage lifecycle and admin capability governance. They are not a narrow Auth Issuer prerequisite set.
+
+The runner only selects a contiguous prefix of the pending queue. Consequently, later Auth Issuer function migrations cannot be selected ahead of these first five pending entries without changing the migration-order/runner model; do not bypass that guard. Before proposing even a five-entry first batch, obtain current production object/data/privilege baselines, review the first-five dependency graph and runtime call paths, prepare migration-specific compensating SQL and rollback qualification, and verify a fresh independent backup restore. The 2026-11-23 export's 65 nonempty `.dat` files is not restore evidence.
+
+Current decision: no production manifest entry is created. `config/production-migration-batches.json` remains exactly `[]`. No production SQL, migration, ACL/grant, role, membership, secret, Render setting, deployment, restart, client route or user data changed.
+
+
+### 2026-12-02 — fresh Render read-only Auth Issuer ACL baseline after PR #317
+
+Workspace and database were resolved explicitly:
+- Render workspace: `ZAID Technologies` (workspace ID `tea-d9svua6417fc73bhcutg`).
+- PostgreSQL resource: `ghm-db` / database `ghm_db`, Frankfurt, available.
+- All SQL below was executed through the Render read-only query interface. The observed identity was `session_user=ghm_app_user`, `current_user=ghm_db_user`, `transaction_read_only=on`. This is not the guarded `ghm_migrator` forensic connection and must not replace the authoritative migration-ledger audit.
+
+Live Auth Issuer baseline:
+- `ghm_auth_issuer` has no `ghm` schema USAGE or CREATE.
+- It has zero direct EXECUTE grants on GHM auth functions and zero direct table/view/sequence privileges.
+- The ten-function issuer allow-list is not yet grantable as-is: nine functions exist, but `ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)` is absent.
+- `ghm_runtime` currently has EXECUTE on 24 auth functions, not the 18-function post-prerequisite state required by merged PR #317.
+- Relative to the documented 16-function overlap, the live runtime ACL has 11 extra functions and three missing functions: `auth_rehash_password_if_unchanged`, `auth_redeem_recovery_with_count`, and `auth_reset_password_with_recovery`. The two legacy readers `auth_read_account_email` and `auth_read_connect_identity_authority` are among the 11 extras and are intentionally retained in PR #317's 18-function pre-Stage-1 baseline after the nine other excess grants are removed.
+- The 63-function SECURITY DEFINER inventory has only five functions with exact `search_path=pg_catalog, ghm, pg_temp`; 58 remain outside that exact pinned state. No schema-scoped function default ACL row was returned by this connector query.
+- Role membership output continues to show the controlled `ghm_db_user` memberships and the `ghm_migrator` membership in `ghm_schema_owner`; this inspection made no membership or role changes.
+
+PR #317 status:
+- PR #317 is merged at `98ebe44be441c2c447b3dc10e2a06fcc742defef`, head `50c22916ce5a15615815e8cdaa327e3e15ce5bb8`.
+- Exact-head CI run #5912 (ID `46812498598`) completed successfully: `quality` and `web-quality` both passed. The quality job's staged issuer enablement/retirement/rollback qualification on disposable PostgreSQL also passed.
+- PR #317's source/runbook correction is now the current staged-cutover design: exact 18-function post-prerequisite baseline, Stage 1 removes the two unused legacy readers and leaves 16, Stage 1 rollback restores 18. This disposable qualification does not prove that production is already in the 18-function state.
+
+Disposition:
+- Production is not ready for Stage 1. The live state remains 24 runtime auth grants, the three expected prerequisite functions are absent, the 58 SECURITY DEFINER search paths are not in the exact pinned form, and issuer schema/function grants remain absent.
+- The 54-entry authoritative migration audit remains `PASS_WITH_PENDING`; only the guarded `ghm_migrator` path can establish the exact migration ledger. The restricted Render connector cannot do that.
+- Do not grant issuer privileges or execute the staged cutover. First qualify the exact contiguous prerequisite migration prefix and its rollback/data effects, complete fresh backup plus independent restore verification, and then repeat the guarded read-only production preflight.
+- `config/production-migration-batches.json` remains exactly `[]`. No production migration, SQL, ACL/grant, role, membership, secret, Render setting, deployment, restart, route, or user data changed during this inspection.
+
+
+### 2026-12-02 — source-to-live mapping of missing Auth Issuer prerequisite functions
+
+Reviewed the exact main-branch migration sources against the live read-only catalog inventory. This refines the earlier summary that referred to two missing Auth Issuer migrations: there are three relevant absent functions across three migrations, not just the two migrations highlighted previously.
+
+- `20261111230000_add_token_bound_recovery_revocation_result.sql` creates `ghm.auth_redeem_recovery_with_count(bytea)` (plus its internal token-bound implementation) and revokes the broad account-ID session-revocation runtime entry point. The public wrapper `auth_redeem_recovery_with_count(bytea)` is absent in production.
+- `20261112020000_add_token_bound_password_recovery_reset.sql` creates `ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)`. This function is absent in production.
+- `20261112030000_add_conditional_password_rehash.sql` creates `ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)`. This function is absent in production.
+- `20261112090000_pin_security_definer_search_path.sql` normalizes every GHM SECURITY DEFINER function to `pg_catalog, ghm, pg_temp`. The live catalog baseline showed only 5 of 63 at that exact setting, so this migration is a material prerequisite for the target privileged-function boundary, not cosmetic cleanup.
+- `20261112050000_revoke_public_default_function_execution.sql` changes default privileges for future functions owned by `ghm_schema_owner`; it does not by itself repair existing function ACLs.
+
+The first three source files contain transactional DDL and function replacement/creation, but successful transaction execution is not a post-commit rollback plan. In particular, the recovery changes affect token consumption, password credential updates, and session revocation; their production data and concurrent-call implications require explicit review and a restore/compensation plan.
+
+The current 24-function `ghm_runtime` ACL cannot be treated as an exact pre-Stage-1 baseline. PR #317's 18-function baseline is a post-prerequisite target after required migrations and exact excess-grant cleanup. No migration can be cherry-picked out of order: production runner and audit enforce a contiguous prefix.
+
+No production changes were made. The authoritative migration audit remains the source for the complete pending prefix and must be rerun through the guarded `ghm_migrator` connection before any execution plan. Do not add these migrations to `config/production-migration-batches.json`; it remains exactly `[]`.
+
+
+### 2026-12-02 — first-five contiguous-prefix live baseline and exact-head CI follow-up
+
+The latest PR #319 exact head before this handover entry was `17ef14218e83cae599c011802a70b2030c1a97e3`. Its workflow run #5920 (ID `46869043362`) has now completed successfully: both `quality` and `web-quality` passed. PR #319 remains draft and unmerged.
+
+Additional read-only checks of the first five pending migrations against the live `ghm_db` catalog/data (restricted Render connector identity `ghm_app_user` / `ghm_db_user`, transaction read-only) found:
+
+1. Supplier classification: `ghm.business` has 16 rows; all 16 have `is_supplier IS NULL`. The column exists but is nullable with no default. `ghm.update_business_supplier_classification(bigint,bigint,boolean)` does not exist. Migration 1 would normalize all 16 current rows to false, enforce NOT NULL/default false, and create the owner/administrator-authorized SECURITY DEFINER update function. The live row baseline must be preserved for reconciliation, although current null-to-false normalization is the intended migration semantics.
+2. Account onboarding: `ghm.account_onboarding_progress` does not exist. Migration 2 creates it with account FK cascade, unique account/journey/step, lifecycle constraints, runtime SELECT/INSERT/UPDATE, and sequence USAGE/SELECT. A table/sequence drop would be destructive if onboarding state is later written.
+3. Relationships/outcomes: all four tables (`relationship_type`, `business_relationship`, `outcome_type`, `outcome`) are absent. Migration 3 creates them, adds restrictive business/opportunity/account relationships, indexes, runtime SELECT-only access, and seeds five relationship types and six outcome types. Reversal after use requires preserving business relationship/outcome rows and taxonomy references.
+4. Storage cleanup: live `storage_object_lifecycle_check` still requires `available_at IS NOT NULL` for `deletion_pending`. The live `storage_mark_deletion_pending(bigint)` implementation only transitions `status='available'`; the migration broadens this to pending and available. Its ACL is currently owned by `ghm_schema_owner`, executable by `ghm_runtime`, and search path is `pg_catalog, ghm`. The migration changes lifecycle semantics and function body. Direct reads of `ghm.storage_object` are denied to the restricted Render connector, so no row counts or pending-object impact have been asserted. A separately authorised audit through the guarded audit connection is required before proposing execution or rollback.
+5. Capability governance: the three functions `create_capability_draft`, `update_capability_draft`, and `transition_capability_lifecycle` are absent. `ghm.capability` currently has nine rows, zero active and zero draft. Migration 5 replaces/creates three SECURITY DEFINER functions and changes their owners, search paths and ACLs to `ghm_runtime`. Capture exact function definitions, owners and ACLs before any future application; no function data state was changed by inspection.
+
+The attempted combined storage-row query failed with permission denied on `ghm.storage_object`; it was narrowed to accessible catalog-only checks. Do not treat missing visibility as zero rows or zero risk. No user data, schema, function, ACL, role, membership, migration ledger, or production configuration was changed.
+
+Disposition remains unchanged: the contiguous prefix cannot be skipped to reach Auth Issuer prerequisites. Do not apply these five migrations or create production batch entries until the storage lifecycle state is audited with suitable authority, business classification semantics are owner-confirmed where needed, new-table retention/rollback is specified, function definitions/ACLs are snapshotted, and a fresh independent backup restore is verified. `config/production-migration-batches.json` remains exactly `[]`.
+
+
+### 2026-12-02 — PR #319 exact-head CI completion and contiguous-prefix order confirmation
+
+PR #319 exact head `c39c080cb5097ffabf3473c63b79deb732945f84` has completed workflow run #5921 (ID `46877242403`) successfully:
+- `quality`: success
+- `web-quality`: success
+PR remains open, draft, unmerged, and reported mergeable. This qualifies the current draft branch's checks only; it does not authorise merging or production migration execution.
+
+The main-branch migration filename order confirms the Auth Issuer prerequisite functions are separated by multiple intervening product/security migrations:
+- First five pending prefix migrations: 20261110010000 through 20261110160000 (supplier classification, onboarding, relationship/outcome read models, storage pending cleanup, capability catalogue governance).
+- Subsequent prefix includes Actor Gateway principal/self-identity/business registration identity read/write and capability governance, cross-row invariants, supplier/profile cutovers, signed gateway actor bindings, business capability/saved-business/hours/trust-score/logo gateway migrations, projections, and account/external-identity access revocations.
+- Only after these does the sequence reach `20261111230000_add_token_bound_recovery_revocation_result.sql`, followed by `20261112020000_add_token_bound_password_recovery_reset.sql` and `20261112030000_add_conditional_password_rehash.sql`. Further runtime revocations and signed provisioning gateway changes follow, before `20261112090000_pin_security_definer_search_path.sql`.
+This confirms the Auth Issuer prerequisite migrations cannot be safely isolated into a short production batch while the migration runner enforces a contiguous pending prefix. Any proposal must assess the full intervening prefix, not only the three function migrations.
+
+No production action was taken. `config/production-migration-batches.json` remains `[]`. The exact-head CI run executed disposable PostgreSQL qualification only. Backup restore evidence and an appropriately authorised storage-object lifecycle audit remain outstanding.
+
+
+### 2026-12-02 — storage-object audit access boundary recheck
+
+A further read-only catalog query was run against Render `ghm-db` in the confirmed `ZAID Technologies` workspace. The connector still runs as `ghm_app_user` / `ghm_db_user` in a read-only transaction.
+
+For `ghm.storage_object`, PostgreSQL reports:
+- owner: `ghm_schema_owner`;
+- `has_table_privilege(current_user, ..., 'SELECT') = false`;
+- row-level security disabled;
+- `pg_class.reltuples = -1` (no planner row estimate available).
+
+This confirms the earlier direct-read denial is an ordinary table privilege boundary, not an RLS filter. The catalog does not expose the row-level lifecycle state, and the negative planner estimate must not be interpreted as an empty table. No object count, pending/deletion_pending count, provider reconciliation status, or rollback impact can be asserted from this connection.
+
+Disposition: do not attempt privilege escalation or use a security-definer application function as an audit bypass. The storage lifecycle audit must be performed through an already-authorized, explicitly read-only database identity with SELECT on `ghm.storage_object`, or by an owner-approved, narrowly scoped audit query. Capture grouped lifecycle counts and the minimum identifying metadata needed to reconcile pending/deletion_pending objects with provider state; do not export file contents or credentials. No grant, role, function, migration, database row, Render setting, or deployment was changed. Production migration manifest remains exactly `[]`.
+
+### 2026-12-02 — independent local restore verification of fresh Render backup
+
+A fresh Render `ghm_db` directory-format backup was downloaded and independently restored to an isolated local PostgreSQL database. This closes the earlier handover statement that an independent restore had not yet been verified, subject to the limitations below.
+
+#### Backup archive and structural checks
+
+- Archive: `C:\\Users\\zaidh\\Downloads\\2026-12-02T16_05Z.dir.tar.gz`
+- SHA-256: `79BE7E6B7ECE242F27571B7E40A926F1F1BD467696323C97EDAC462BB167943F`
+- Archive size: 81,836 bytes; `tar -tzf` completed with exit code 0 and listed 68 entries.
+- Extracted inspection directory: `C:\\Users\\zaidh\\Downloads\\ghm-db-recovery-inspection-2026-12-02\\2026-12-02T16_05Z\\ghm_db`
+- Directory dump contains `toc.dat` (493,562 bytes) and 65 numbered `.dat` payload files. No numbered payload file was zero bytes; their combined size was 537,326 bytes.
+- `pg_restore --list` completed with exit code 0. Dump metadata identifies PostgreSQL/pg_dump 18.7, directory format, and 760 TOC entries (755 visible restore-list entries).
+
+#### Comparison with the 2026-11-23 export
+
+The 2026-12-02 extracted directory was compared with the previously inspected 2026-11-23 export:
+
+- Both contain 65 numbered `.dat` files.
+- All 64 numbered payload files included in the hash comparison were byte-for-byte identical.
+- `toc.dat` was the only file that changed.
+- Both restore lists contain 755 visible entries, with no added or removed TOC entries.
+
+This means the new archive is structurally readable, but the numbered payloads do not show byte-level changes from the 2026-11-23 export. The TOC change alone is not evidence that underlying table data changed.
+
+#### Isolated restore and post-restore checks
+
+The archive was restored locally using PostgreSQL 18.6, on port 5433, into the newly created isolated database `ghm_recovery_verify_20261202`. Existing local databases were not used as targets or modified.
+
+- The target was checked empty before the successful restore (zero tables and zero routines).
+- An initial invocation did not run to completion because PowerShell treated native `pg_restore` stderr as a terminating error; the log was empty and the target remained empty.
+- The retry used adjusted PowerShell native-command error handling and `pg_restore --verbose --exit-on-error --single-transaction --no-owner --no-privileges`.
+- Retry exit code: 0.
+- Restore log: `C:\\Users\\zaidh\\AppData\\Local\\Temp\\ghm-recovery-restore-2026-12-02.log` (121,940 bytes).
+- Post-restore inspection reported approximately 14 MB; schemas `ghm` and `public`; 64 tables (59 in `ghm`, 5 in `public`); 1 view; 53 sequences; 224 indexes; and 78 functions.
+- The inspection reported zero invalid/not-ready indexes and zero unvalidated constraints.
+- Table row estimates showed populated relations, including estimates of 105 migration-history rows, 22 account identities, 16 businesses, 37 refresh credentials, and 4 storage objects. These are planner estimates, not exact counts.
+
+#### Result, limitations and production boundary
+
+**Restore test result: `RESTORE_TEST_PASS_WITH_PRIVILEGE_VALIDATION_PENDING`.**
+
+The directory-format backup was accepted by PostgreSQL 18.6 and restored successfully into an isolated local database. This is independent logical-restore evidence and supersedes the earlier statement that no independently restored copy had been verified.
+
+The restore used `--no-owner --no-privileges`; production object ownership, grants, role memberships, and application connectivity were therefore not validated. The source dump was produced by PostgreSQL 18.7 and restored with PostgreSQL 18.6. No exact row-by-row comparison with the live Render database was performed. The matching numbered payloads versus 2026-11-23 also mean this result does not establish freshness of the underlying table data relative to that earlier export.
+
+No Render database was modified. No production migration or SQL was executed. No production role, membership, ACL/grant, secret, Render setting, deployment, restart, route, or user data changed. Preserve the downloaded archive, extracted inspection directory, restore log, and isolated local verification database. This result is a logical restore test, not proof that a full production disaster-recovery exercise or privilege-preserving restore has passed.
+
+### 2026-12-03 — live Render service and Auth Issuer privilege recheck
+
+A focused read-only recheck was performed against current GHM main and the existing ZAID Technologies Render workspace to resume the production go-live sequence.
+
+#### Source and service deployment state
+
+- GHM `main` remains at `54667f2609495eec9ce9053447f21522d70c50ba`. The migration batch manifest on main remains `[]`; the authoritative 2026-12-02 ledger audit recorded 54 pending migrations with no allowlist mismatch.
+- Render workspace `ZAID Technologies` (Frankfurt):
+  - `ghm-auth-issuer` (`srv-dc3nfr59el5s73923deg`) exists on Free, branch `main`, auto-deploy off, health path `/readyz`. Latest deploy `dep-dc7ap540916s73f4bf80`, commit `f231830a027e40c475efc1a62eb84a10bdffb9d8`, built successfully but ended `update_failed`.
+  - The 2026-12-01 issuer logs show database identity, identity assertion, and privilege-inventory stages passed; `database_privilege_assertion` failed. The listener therefore did not start. No later successful issuer deploy was found.
+  - `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`) exists on Free, branch `main`, auto-deploy off. Its latest recorded deployment `dep-dc0b5lbm8hqs73dh2ds0` used older commit `0dc1b27c2b7de71c77d071966a9f374e13075e2b` and ended `update_failed`; no successful/live deployment was found.
+  - `GHM-Internal-Runtime` (`srv-damupsek1f9s73eq8kkg`) exists on Free, branch `main`, auto-deploy off. Its latest successful/live deployment record is from 2026-11-10 at commit `c7cf1ebaf4db5912983bfa45bd42747c0854cfaf`, which predates the current main head. Do not treat that older deployment as current-main release evidence.
+- These are existing Free services; no new service, plan, deployment, restart, or environment change was made.
+
+#### Fresh read-only production ACL snapshot
+
+A new Render Postgres read-only query was executed on 2026-12-03 against `ghm_db`. The observed identity was `session_user=ghm_app_user`, `current_user=ghm_db_user`, with `transaction_read_only=on`.
+
+- `ghm_auth_issuer`: schema USAGE=false; schema CREATE=false; zero executable GHM functions; zero direct relation privilege entries.
+- `ghm_runtime`: 24 auth functions remain executable.
+- SECURITY DEFINER inventory: 63 total, only 5 pinned to the required `pg_catalog, ghm, pg_temp` search path under `ghm_schema_owner`.
+- Global function default ACL rows for `ghm_schema_owner`: zero.
+- This confirms the current source verifier's failure is substantive and expected against the current production ACL state. It is not a missing `GHM_RUNTIME_DATABASE_URL` issue and is not resolved by restarting or redeploying the issuer.
+
+#### Required sequence and safety disposition
+
+- The issuer verifier requires an exact ten-function issuer allow-list, no direct relation privileges, safe function defaults and SECURITY DEFINER ownership/search-path state, and an exact allowed Resource API runtime auth-function set.
+- Production does not currently meet those preconditions. The 24 runtime grants, three missing expected runtime functions, nine excess grants, absent issuer schema/function grants, and unpinned SECURITY DEFINER inventory are documented in the preceding 2026-12-02 live ACL delta section.
+- The ordered production migration queue is still 54 pending entries from the 2026-12-02 authoritative audit. It is not safe to jump directly to the later Auth Issuer migrations: the runner accepts only a checksum-verified contiguous pending prefix. The first five entries have broad supplier classification, onboarding, relationship/outcome, storage lifecycle, and capability-governance effects; they are not an Auth-only batch.
+- Do not bypass the migration runner, populate the production batch manifest, grant issuer privileges manually, regrant legacy runtime functions, or weaken the startup verifier to make the service green. Any production migration execution must be an explicitly reviewed, checksum-verified contiguous batch with its data effects, compensating/rollback plan, and recovery evidence approved first.
+- The 2026-12-02 backup has since passed an isolated logical restore test, recorded above. Limitations remain: all 64 compared numbered payload files match the 2026-11-23 export; only `toc.dat` changed; restore used `--no-owner --no-privileges`; production ownership/grants and exact live row equality were not validated.
+- Amanda's Render role-separation guidance remains in force: keep the Dashboard-managed default user as controlled administrator; normal application execution uses dedicated SQL-created logins, and `ghm_db_user` is not a PostgreSQL superuser. Do not turn the issuer into an administrator or use the app identity to bypass owner-controlled ACLs.
+
+No production migration, SQL write, role/membership/ACL/grant, secret, Render environment setting, deployment, restart, DNS, client route, application build, APK upload, payment action, or user data changed during this recheck.
+
+### 2026-12-03 — launch infrastructure cost constraint and interim hosting decision
+
+The user confirmed the current infrastructure spend is limited to the existing Render database. ZAID Technologies does not currently pay for a VPS, always-on compute host, or other application hosting. Additional paid services/plans are explicitly deferred until the products are generating revenue.
+
+This is a hard launch constraint, not an open purchasing decision:
+
+- Do not recommend or provision paid Render web services, paid plans, VPS instances, or other paid compute before product revenue.
+- Use the existing Render Free application services where technically and security-wise viable; accept and clearly disclose their cold-start/sleep limitations for the early-access launch rather than treating paid always-on hosting as a prerequisite.
+- Do not weaken GHM authentication, database role separation, privilege assertions, or migration controls to accommodate Free-tier constraints.
+- If a specific service cannot safely operate on the existing Free tier, document that exact blocker and a no-cost alternative or a staged limitation. Do not silently convert it into a request for paid infrastructure.
+- Revisit paid hosting only after Connect and QuoteFlow are live and generating revenue, with an explicit business decision.
+
+The immediate go-live objective remains GHM, Connect, and QuoteFlow working on the existing paid database plus existing Free application services. No infrastructure plan was upgraded or new paid resource created by recording this decision.

@@ -1,6 +1,9 @@
 export type MigrationBatchEntry = { version: string; name: string; checksum: string };
 export type MigrationBatch = { id: string; purpose: string; migrations: MigrationBatchEntry[] };
 
+/** Hard upper bound for a single production migration transaction. */
+export const MAX_PRODUCTION_MIGRATIONS_PER_BATCH = 5;
+
 const identityKey = ({ version, name }: MigrationBatchEntry): string => `${version}_${name}`;
 
 /**
@@ -85,8 +88,9 @@ export const selectProductionMigrationBatch = (
   for (const batch of batches) {
     if (!batch || typeof batch.id !== 'string' || !/^[a-z0-9][a-z0-9-]{2,63}$/.test(batch.id) ||
         typeof batch.purpose !== 'string' || !batch.purpose.trim() ||
-        !Array.isArray(batch.migrations) || batch.migrations.length === 0) {
-      throw new Error('Production migration batch manifest contains an invalid batch');
+        !Array.isArray(batch.migrations) || batch.migrations.length === 0 ||
+        batch.migrations.length > MAX_PRODUCTION_MIGRATIONS_PER_BATCH) {
+      throw new Error(`Production migration batch manifest contains an invalid batch (each batch must contain 1-${MAX_PRODUCTION_MIGRATIONS_PER_BATCH} migrations)`);
     }
     if (ids.has(batch.id)) throw new Error(`Production migration batch manifest contains duplicate batch ID ${batch.id}`);
     ids.add(batch.id);
