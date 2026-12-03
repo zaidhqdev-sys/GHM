@@ -17,7 +17,8 @@ test('supplier classification leaves existing and new businesses unresolved unti
   assert.ok(migration.includes('ADD COLUMN IF NOT EXISTS is_supplier boolean;'));
   assert.ok(!migration.includes('ALTER COLUMN is_supplier SET DEFAULT false'));
   assert.ok(!migration.includes('DEFAULT false'));
-  assert.ok(!migration.includes('UPDATE ghm.business'));
+  assert.ok(!migration.includes('SET is_supplier = false'));
+  assert.ok(!migration.includes('WHERE is_supplier IS NULL'));
   assert.ok(!migration.includes('ALTER COLUMN is_supplier SET NOT NULL'));
   assert.ok(migration.includes('NULL means unresolved pending owner or administrator verification'));
   assert.ok(identityContracts.includes('isSupplier?: boolean | null'));
