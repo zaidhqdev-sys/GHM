@@ -13,7 +13,7 @@ const directoryRepository = fs.readFileSync(path.resolve(process.cwd(), 'src/res
 const directoryContracts = fs.readFileSync(path.resolve(process.cwd(), 'src/resources/directory/contracts.ts'), 'utf8');
 const http = fs.readFileSync(path.resolve(process.cwd(), 'src/http/app.ts'), 'utf8');
 
-test('supplier classification preserves unresolved legacy values and defaults only new rows', () => {
+test('supplier classification leaves existing and new businesses unresolved until owner verification', () => {
   assert.ok(migration.includes('ADD COLUMN IF NOT EXISTS is_supplier boolean;'));
   assert.ok(!migration.includes('ALTER COLUMN is_supplier SET DEFAULT false'));
   assert.ok(!migration.includes('DEFAULT false'));
