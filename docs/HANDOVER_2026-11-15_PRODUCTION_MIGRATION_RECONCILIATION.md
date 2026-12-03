@@ -782,3 +782,28 @@ A bounded read-only production catalog/data precondition review was performed th
 2. Qualify the onboarding and relationship/outcome additive migrations against their current mainline contract tests, runtime route wiring, schema grants and dependency order. They are the clearest schema-only candidates among this group, but still require the bounded batch runner's exact pending-prefix checks and explicit production authorization.
 3. Treat capability governance as a staged signed-Actor-Gateway cutover, not as an isolated function-creation migration. Review the full signed assertion migration chain and production gateway readiness before considering it.
 4. Re-run the exact production migration planner against the approved current source checkout before any future batch selection. Keep `config/production-migration-batches.json` empty until a separately authorized, reviewed execution decision is made.
+
+### 2026-12-03 — onboarding and relationship migration runtime qualification
+
+Follow-up qualification of the two additive candidates was performed against current `main` source and the production catalog.
+
+#### Source and CI qualification
+
+- Current main before this documentation-only update was `55ff229533d447579b3c5ce59404ce384288e35d` (PR #319, five-migration batch ceiling). CI run `47071470275` completed successfully on that exact source commit: `quality=success`, `web-quality=success`. The workflow applies all repository migrations to disposable PostgreSQL 18 and runs the full test command.
+- `package.json` includes both migrations' contract tests, repository tests, service tests and HTTP route tests in `npm test`; the same workflow also builds and applies all migrations to a disposable PostgreSQL database. This is CI qualification only, not production migration execution or a live authenticated production smoke test.
+- Resource API wiring exists in `src/http/app.ts`: default Postgres repositories/services are constructed and both route registrars are mounted. Resource registry grants onboarding read/create/update and relationship/outcome read operations.
+- Onboarding HTTP tests cover authentication, derive account identity from the GHM auth context, reject client-supplied account IDs, and validate journey/step identifiers. Repository tests verify account_id scoping, idempotent start, and mutually exclusive completed/dismissed timestamps. The migration grants runtime SELECT/INSERT/UPDATE and sequence USAGE/SELECT, while revoking DELETE/TRUNCATE/REFERENCES/TRIGGER.
+- Relationship/outcome HTTP/service/repository tests cover authentication, positive business IDs, bounded result limits, allowed lifecycle filters, membership checks, and non-member denial. The migration grants runtime SELECT only on the four new relations and explicitly revokes runtime DML. The migration seeds 5 relationship types and 6 outcome types.
+- Production base-key type check: `ghm.account_identity.id`, `ghm.business.id`, `ghm.opportunity.id`, and the `ghm.business_membership.business_id/account_id` columns are all NOT NULL bigint; `membership_status` is NOT NULL text. This matches the candidate migrations' bigint foreign-key columns and the current repository membership lookup.
+
+#### Qualification caveat — relationship/outcome visibility semantics
+
+The relationship/outcome model includes `visibility` values `private`, `participants`, `authenticated`, and `public`. The current repository read queries enforce active membership in the requested business, but do not add a visibility predicate; current repository tests also do not assert visibility behavior. The intended access semantics for those four values are not defined in the inspected source contracts/tests. Do not describe the read path as fully visibility-qualified or enable populated relationship/outcome reads until the policy is explicitly defined and enforced (including tests for source/target business membership, private records, and public/authenticated visibility). This is a source/runtime policy gap to resolve; it does not prevent the two tables from being created as schema-only objects, but it must be resolved before those read APIs are treated as production-ready.
+
+#### Production ordering and disposition
+
+- Current main's `config/pending-migrations.production.json` begins with `20261110010000_add_business_supplier_classification`, then onboarding `20261110100000`, then relationships/outcomes `20261110120000`, then storage `20261110140000`, then capability governance `20261110160000`.
+- The production batch selector requires an exact contiguous prefix of the live pending queue and a maximum of five migrations. Therefore onboarding and relationships/outcomes cannot be selected as a standalone pair while supplier classification remains the first pending migration. Any later execution plan must reconcile the supplier migration's 16-row NULL-to-false normalization and its gateway/security cutover/deployment sequence before selecting a prefix that reaches onboarding and relationship/outcome migrations.
+- No batch was added to `config/production-migration-batches.json`; it remains `[]`. No production migration or production data mutation was performed. Existing production schema/data observations remain those previously recorded; this follow-up only queried base-key column metadata.
+
+**Next safe action:** define and test the relationship/outcome visibility policy; independently complete the supplier-classification gateway cutover/deployment readiness review; then refresh the exact production migration planner on the current approved mainline checkout and assess a bounded prefix. Do not populate the manifest or execute migrations without separate explicit authorization.
