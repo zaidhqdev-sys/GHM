@@ -1040,3 +1040,29 @@ The live column comment has a materially different semantic contract: NULL means
 The production planner remains `PLAN_ONLY_NOT_EXECUTABLE`; its pending allowlist is complete, but the committed production batch manifest remains empty. No production SQL, migration, role/grant, secret, environment, Render setting, deployment, or application data was changed.
 
 **Next safe step:** inspect current-main history, related PRs, and Connect's supplier/contractor read/write contract to identify the provenance and intended semantics of the live nullable column. Keep migration execution blocked until the conflict is resolved.
+
+
+### 2026-12-03 — Supplier classification source-history and Connect contract trace
+
+A source-history and current Connect contract review followed the production catalog discovery. This was repository-only review; no production database access or mutation occurred.
+
+#### Feature provenance and intended contract
+
+- GHM PR #243, `feat(directory): add governed supplier classification for Connect Marketplace`, introduced the canonical Business `is_supplier` field and Marketplace supplier/contractor filtering.
+- PR #243's documented intended semantics were: preserve existing non-NULL values and normalize NULL legacy values to contractor (`false`). It explicitly identified production-like compatibility review of pre-existing `is_supplier` data and migration behavior as an open merge gate. Its validation was disposable PostgreSQL CI, not production qualification.
+- PR #243's own history records that the original SECURITY DEFINER update RPC accepted caller-supplied `p_account_id`, which allowed a shared `ghm_runtime` caller to spoof another active owner/admin. This was not accepted as the final security boundary.
+- The supplier implementation was consolidated into GHM PR #272. The approved source design routes supplier writes through the signed-assertion Actor Gateway; direct runtime execution of the legacy supplier RPC is not the intended final route. PR #272 also records that production gateway deployment, DB role/schema grants, fresh backup and migration/cutover authorization were not completed by that source work.
+- Current Connect `main` Marketplace reads use the GHM public Directory client and pass `businessType=suppliers|contractors`. Connect maps `isSupplier === true` to supplier and other values to its legacy false-shaped compatibility field. This reinforces that the meaning of a NULL value must be explicitly settled at the GHM API/data contract, not silently guessed in production.
+
+#### What this does and does not establish
+
+The PR history establishes the feature's intended product semantics and security evolution. It does **not** establish the provenance of the existing production column or its comment. PR #243 explicitly says no production database migration/data change was performed and leaves production compatibility review open. The observed live nullable column/comment therefore remains unexplained by the reviewed, approved source history. Do not assume it was created by PR #243, by Connect, or by a manual change without additional evidence.
+
+#### Disposition and next investigation
+
+- Keep migration `20261110010000_add_business_supplier_classification` out of every production batch.
+- Do not convert NULL values to false, change the column comment, set NOT NULL/default, create the legacy RPC, or alter ACLs to force migration convergence.
+- Do not merge or revive PR #243/#270 as independent paths; PR #272 is the consolidated historical integration, and current `main` migration/cutover source remains the authority to review.
+- The next useful evidence is a pre-existing approved schema-change record, backup/catalog snapshot from before the column appeared, or an existing migration/DDL record outside the current 105-row ledger. If no such provenance exists, resolve the semantic contract through a reviewed migration/source change and product decision before production reconciliation. Do not grant SELECT to `ghm_audit_login` merely to inspect row values; use an already-approved read-only operator path only if row-level values become necessary.
+
+No production SQL, data, role, grant, secret, environment, Render service, deployment, or application state was changed. The planner remains `PLAN_ONLY_NOT_EXECUTABLE`, and the production batch manifest remains empty.
