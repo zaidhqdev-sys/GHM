@@ -153,3 +153,13 @@ test('production migration allowlist rejects duplicate versions', () => {
     /contains duplicate version/,
   );
 });
+
+test('strips a transaction wrapper after leading SQL line comments', () => {
+  const sql = '-- legacy migration header\n-- compatibility note\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
+  assert.equal(normalizeMigrationSqlForExecution(sql), '-- legacy migration header\n-- compatibility note\nSELECT 1;\n');
+});
+
+test('strips a transaction wrapper after nested leading block comments', () => {
+  const sql = '/* header /* nested */ still header */\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
+  assert.equal(normalizeMigrationSqlForExecution(sql), '/* header /* nested */ still header */\nSELECT 1;\n');
+});
