@@ -28,7 +28,6 @@ export const RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS = [
   'ghm.calculate_business_trust_score(bigint, bigint)',
   'ghm.connect_service_assertion_consume(text, text, timestamp with time zone)',
   'ghm.create_campaign(bigint, bigint, text)',
-  'ghm.create_capability_draft(bigint, text, text, text, uuid, integer, text, integer)',
   'ghm.create_saved_business(bigint, bigint)',
   'ghm.delete_saved_business(bigint, bigint)',
   'ghm.get_business_directory_review_presentation(bigint, bigint)',
@@ -45,13 +44,10 @@ export const RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS = [
   'ghm.storage_get_public_business_logo(bigint)',
   'ghm.storage_mark_available(bigint, text)',
   'ghm.storage_mark_deleted(bigint)',
-  'ghm.storage_mark_deletion_pending(bigint)',
   'ghm.transition_business_capability_evidence(bigint, text, bigint, text)',
   'ghm.transition_business_capability_verification(bigint, text, text, bigint, text)',
-  'ghm.transition_capability_lifecycle(bigint, uuid, text, uuid, integer)',
   'ghm.update_business_registration_identity(bigint, bigint, text, text, text)',
   'ghm.update_campaign(bigint, bigint, text, text)',
-  'ghm.update_capability_draft(bigint, uuid, text, text, text, uuid, integer, text, integer)'
 ] as const;
 
 const CAMPAIGN_REVIEW_LEGACY_FUNCTIONS = [
@@ -85,12 +81,6 @@ const REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS = [
   'ghm.update_business_registration_identity(bigint, bigint, text, text, text)',
 ] as const;
 
-const CAPABILITY_GOVERNANCE_LEGACY_FUNCTIONS = [
-  'ghm.create_capability_draft(bigint, text, text, text, uuid, integer, text, integer)',
-  'ghm.update_capability_draft(bigint, uuid, text, text, text, uuid, integer, text, integer)',
-  'ghm.transition_capability_lifecycle(bigint, uuid, text, uuid, integer)',
-] as const;
-
 const BUSINESS_CAPABILITY_LEGACY_FUNCTIONS = [
   'ghm.replace_business_capability_assertions(bigint, bigint, jsonb)',
   'ghm.transition_business_capability_verification(bigint, text, text, bigint, text)',
@@ -119,7 +109,6 @@ const STORAGE_METADATA_LEGACY_FUNCTIONS = [
   'ghm.storage_get_object(bigint, bigint)',
   'ghm.storage_mark_available(bigint, text)',
   'ghm.storage_mark_deleted(bigint)',
-  'ghm.storage_mark_deletion_pending(bigint)',
 ] as const;
 
 // Every independently qualified runtime privilege transition is represented here.
@@ -130,7 +119,6 @@ export const RUNTIME_MANUAL_CUTOVER_FUNCTION_GROUPS = {
   authenticationIssuer: AUTH_ISSUER_REVOKED_RUNTIME_FUNCTIONS,
   registrationIdentityWrite: REGISTRATION_IDENTITY_WRITE_LEGACY_FUNCTIONS,
   registrationIdentityRead: REGISTRATION_IDENTITY_READ_LEGACY_FUNCTIONS,
-  capabilityGovernance: CAPABILITY_GOVERNANCE_LEGACY_FUNCTIONS,
   businessCapabilityMutations: BUSINESS_CAPABILITY_LEGACY_FUNCTIONS,
   savedBusiness: SAVED_BUSINESS_LEGACY_FUNCTIONS,
   businessHours: BUSINESS_HOURS_LEGACY_FUNCTIONS,
@@ -180,7 +168,7 @@ if (duplicateCutoverSignatures.length > 0 || cutoverSignaturesOutsideBaseline.le
   throw new Error('Runtime manual cutover groups overlap or contain signatures outside the reviewed baseline');
 }
 
-// There are 2^11 independently qualified runtime privilege-transition combinations.
+// There are 2^10 independently qualified runtime privilege-transition combinations.
 // The guard accepts only an exact combination of these reviewed revocations.
 const REVIEWED_RUNTIME_FUNCTION_STAGES = Array.from(
   { length: 2 ** cutoverGroups.length },
@@ -213,9 +201,9 @@ export const assertRuntimeDatabaseFunctionPrivileges = (
   const stages = REVIEWED_RUNTIME_FUNCTION_STAGES.map(stage =>
     stage.map(normalizeSignature).sort(),
   );
-  if (RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS.length !== 43
+  if (RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS.length !== 39
       || RUNTIME_POST_ALL_MANUAL_CUTOVERS_FUNCTIONS.length !== 8
-      || stages.length !== 2048) {
+      || stages.length !== 1024) {
     throw new Error('Runtime database function cutover stage inventory is incomplete');
   }
   if (!stages.some(expected => JSON.stringify(actual) === JSON.stringify(expected))) {
