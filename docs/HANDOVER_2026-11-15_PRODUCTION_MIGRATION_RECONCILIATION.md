@@ -874,3 +874,29 @@ No Render deployment, environment change, secret read/write, database permission
 - This confirms the configured issuer database connection works and the privilege metadata query completed. The root issue is a mismatch between the live production ACL/function state and the Auth Issuer's expected least-privilege contract. The categories are broad; they do not establish exact object names, grants, signatures, owners, or defaults.
 - Do not grant schema usage or execute privileges speculatively, alter default privileges, change function owners/search_path, or modify Resource Runtime grants based only on these category labels. Next step is source-to-catalog reconciliation: fetch the exact expected function allow-lists and query definitions, then perform narrow read-only catalog inspection using approved identities. Compare expected vs actual schema USAGE, issuer function signatures/grants, default ACLs, SECURITY DEFINER owner/search_path and executable grantees, and Resource Runtime auth function grants. Keep secret values and connection strings out of logs and handover.
 - No Render environment change, secret change, SQL mutation, grant, role alteration, or production migration occurred during this diagnosis. The Auth Issuer remains failed; do not treat its public URL as ready. Production migration manifest remains empty.
+
+
+### 2026-12-03 — Auth Issuer production catalog inspection completed (read-only)
+
+A read-only catalog inspection was successfully run against the Render production database `ghm_db` using the dedicated `ghm_auth_issuer` login. The transaction began with `BEGIN READ ONLY` and ended with `ROLLBACK`; no production data, ACLs, roles, function definitions, or configuration were changed.
+
+Observed identity and schema state:
+
+- `session_user=current_user=ghm_auth_issuer`, database `ghm_db`, transaction read-only.
+- Database CONNECT is true; database CREATE is false.
+- Schema `ghm` USAGE is false and CREATE is false. This directly confirms the Auth Issuer cannot resolve/use the schema under its current login.
+- The catalog query returned the GHM function inventory without requiring schema USAGE. Every returned function is owned by `ghm_schema_owner`.
+
+Function/ACL observations:
+
+- The inspection returned 143 function EXECUTE ACL rows. The displayed grantees include `ghm_schema_owner`, `ghm_runtime`, and `ghm_payment_provider`, as well as PUBLIC on several non-SECURITY-DEFINER trigger functions. No `ghm_auth_issuer` grantee appeared in the returned ACL rows.
+- The Resource Runtime check returned 24 executable `auth_*` functions. This confirms a broad runtime auth-function execution surface exists and needs comparison against the source allow-list; it must not be narrowed or expanded speculatively.
+- The expected-issuer-signature query returned zero matches for all ten expected entries. Important query limitation: its join compared strings produced by `pg_get_function_identity_arguments()` (which includes argument names in this server output) with expected signatures containing types only. Therefore these ten `function_exists=false` results are not reliable evidence that the functions are absent. Reconcile by function name plus normalized type identity, or by OID/catalog argument metadata, before deciding anything about the allow-list.
+- The query of `pg_default_acl` for function defaults owned by `ghm_schema_owner` returned zero rows. This means no explicit function default ACL entry was present in that scope; PostgreSQL's built-in default function EXECUTE behavior must be compared with the repository's exact verifier contract before classifying or changing it.
+- The inventory exposed SECURITY DEFINER functions with differing `search_path` settings, including some that do not match the required pinned `pg_catalog, ghm, pg_temp` form. Reconcile the exact affected OIDs and expected exceptions against current source before proposing a controlled change. Do not bulk alter function settings.
+
+Disposition:
+
+- The schema USAGE failure is confirmed. Other startup categories (issuer function allow-list mismatch, unsafe future function defaults, unsafe SECURITY DEFINER functions, and Resource Runtime auth-function allow-list mismatch) now have supporting catalog evidence, but exact function-level reconciliation is not yet complete.
+- Do not apply grants, default-privilege changes, function owner/search_path changes, or Resource Runtime ACL changes from this partial comparison. The ten-function existence check must first be corrected to avoid false negatives caused by argument-name formatting.
+- No Render redeploy, environment/secret change, production migration, or SQL mutation occurred. Auth Issuer remains failed and its public URL is not production-ready. Production migration batch manifest remains empty.
