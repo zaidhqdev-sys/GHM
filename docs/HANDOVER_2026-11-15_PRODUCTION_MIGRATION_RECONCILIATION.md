@@ -981,3 +981,35 @@ The production failures now map to known, ordered source prerequisites: two abse
 No production SQL, migration, role/grant/default-ACL change, function definition, search_path change, secret, Render configuration, deployment, or application data was changed. The production batch manifest remains empty and Auth Issuer remains not ready for redeployment.
 
 **Next safe step:** reconcile the full 54-entry current-main pending queue against a fresh read-only production ledger/checksum planner run from a clean, approved current-main checkout. Then continue the already documented contiguous-prefix qualification; do not cherry-pick the Auth migrations or execute either manual issuer cutover ahead of its guards.
+
+
+### 2026-12-03 — Fresh current-main production migration planner (read-only)
+
+A fresh planner run was completed from a clean detached worktree at current `main` commit `53d6dbfe6bc999eac8d0a73900a6333a29eadc60`, using lockfile-exact dependencies installed with `npm ci`. The run used the dedicated Render production audit connection; the connection string was entered through a hidden PowerShell prompt and was not recorded in this handover.
+
+#### Verified production planner evidence
+
+- Mode: `READ_ONLY_PLAN_ONLY`; `execution_performed=false`; `sql_migrations_executed=0`.
+- Authority passed: `current_user=session_user=ghm_audit_login`, database `ghm_db`, `transaction_read_only=on`, PostgreSQL `180006`, verified TLS.
+- Source migrations: 150. Production ledger rows: 105, comprising 95 current-source applied migrations and 10 ledger-only retained-history rows.
+- Checksum reconciliation: 24 canonical matches, 62 legacy-CRLF matches, 9 registered historical-exception matches; zero checksum mismatches and zero name mismatches.
+- Retained history: 10 registered and 10 verified; no retained failures, unrecognized ledger-only rows, redundant exceptions, or orphaned exceptions.
+- Pending queue: 55 migrations. The 55-entry production pending allowlist is complete and valid; zero invalid or omitted entries.
+- Actor Gateway principal preflight passed: role attributes match the required non-elevated login profile and the sole membership is `ghm_db_user -> ghm_actor_gateway` with admin=true, inherit=false, set=false. This is only the pre-migration principal check; it does not assert the post-migration schema/function grants exist.
+- Production batch manifest `config/production-migration-batches.json` is still an empty array. Planner result: `NO_AUTHORIZED_BATCH`; release gate `reviewed_batch_selectable=false`; verdict `PLAN_ONLY_NOT_EXECUTABLE`.
+
+#### Source review of the first five pending migrations
+
+The committed batch selector in `src/db/migration-batches.ts` permits only an exact contiguous prefix of the live pending queue, requires a committed batch ID, checks exact SHA-256 checksums, and caps a batch at five migrations. It also enforces signed replacement dependencies for later runtime revocations and the paired 20261120010000/20261120011000 migrations.
+
+The first five pending migrations are, in order:
+
+1. `20261110010000_add_business_supplier_classification`: adds and normalizes the supplier classification column and creates a SECURITY DEFINER business update function; its data and existing-object preconditions still need read-only production verification.
+2. `20261110100000_create_account_onboarding_progress`: creates an onboarding progress table and grants the runtime SELECT/INSERT/UPDATE plus sequence usage; existing schema/object and runtime contract preconditions still need verification.
+3. `20261110120000_create_business_relationship_outcome_read_models`: creates four read-model/catalogue tables and seeds relationship/outcome types; visibility semantics and consuming API qualification remain a known review requirement.
+4. `20261110140000_allow_pending_storage_object_cleanup`: changes the storage lifecycle constraint and deletion-pending function; production storage state has not been freshly verified, so this must not be assumed safe from backup-time inspection alone.
+5. `20261110160000_add_admin_capability_catalogue_governance`: creates three SECURITY DEFINER capability-governance functions and changes their ownership/ACLs; runtime/API contract and existing-object preconditions require qualification.
+
+No batch has been selected or committed. Do not populate the manifest merely to make the planner pass. Next safe action is a narrowly scoped read-only production preflight for the first pending migration(s), including existing column/function/table state and affected row/lifecycle conditions, followed by source/test/API dependency qualification. In particular, do not include the storage lifecycle migration until current production storage rows and constraint compatibility are verified. Select only a reviewed contiguous prefix of at most five migrations, with exact source checksums, after those gates pass.
+
+The planner process exited with code 2 because its designed verdict was `PLAN_ONLY_NOT_EXECUTABLE`; the TypeScript build itself succeeded. The three high-severity npm audit findings and the `argon2` install-script approval warning from `npm ci` were recorded; no dependency fixes or script approvals were made. The isolated worktree remained clean at the audited commit. No production SQL, migration, role, grant, secret, environment, Render deployment, or application data was changed.
