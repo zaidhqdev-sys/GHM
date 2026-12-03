@@ -166,3 +166,11 @@ test('pre-Stage-1 qualification models the exact 18-function production baseline
   assert.match(qualificationSource, /stage-one rollback must restore the exact 18-function post-prerequisite baseline/);
   assert.match(qualificationSource, /actorGatewayLegacyAuthAfterRetirement\.rows\[0\]\.remaining, 0/);
 });
+
+test('issuer startup emits only allow-listed non-secret privilege assertion categories', () => {
+  assert.match(server, /AUTH_ISSUER_PRIVILEGE_ASSERTION_PREFIX/);
+  assert.match(server, /safePrivilegeFailureCategories\(error\)/);
+  assert.match(server, /failure_categories: failureCategories/);
+  assert.match(server, /categories\.every\(category => allowed\.has\(category\)\)/);
+  assert.doesNotMatch(server, /failure_categories:.*error\.message/);
+});
