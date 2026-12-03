@@ -576,3 +576,17 @@ A new Render Postgres read-only query was executed on 2026-12-03 against `ghm_db
 - Amanda's Render role-separation guidance remains in force: keep the Dashboard-managed default user as controlled administrator; normal application execution uses dedicated SQL-created logins, and `ghm_db_user` is not a PostgreSQL superuser. Do not turn the issuer into an administrator or use the app identity to bypass owner-controlled ACLs.
 
 No production migration, SQL write, role/membership/ACL/grant, secret, Render environment setting, deployment, restart, DNS, client route, application build, APK upload, payment action, or user data changed during this recheck.
+
+### 2026-12-03 — launch infrastructure cost constraint and interim hosting decision
+
+The user confirmed the current infrastructure spend is limited to the existing Render database. ZAID Technologies does not currently pay for a VPS, always-on compute host, or other application hosting. Additional paid services/plans are explicitly deferred until the products are generating revenue.
+
+This is a hard launch constraint, not an open purchasing decision:
+
+- Do not recommend or provision paid Render web services, paid plans, VPS instances, or other paid compute before product revenue.
+- Use the existing Render Free application services where technically and security-wise viable; accept and clearly disclose their cold-start/sleep limitations for the early-access launch rather than treating paid always-on hosting as a prerequisite.
+- Do not weaken GHM authentication, database role separation, privilege assertions, or migration controls to accommodate Free-tier constraints.
+- If a specific service cannot safely operate on the existing Free tier, document that exact blocker and a no-cost alternative or a staged limitation. Do not silently convert it into a request for paid infrastructure.
+- Revisit paid hosting only after Connect and QuoteFlow are live and generating revenue, with an explicit business decision.
+
+The immediate go-live objective remains GHM, Connect, and QuoteFlow working on the existing paid database plus existing Free application services. No infrastructure plan was upgraded or new paid resource created by recording this decision.
