@@ -1,0 +1,44 @@
+# GHM Handover — 2026-12-03 Migration Wrapper and Runner Qualification
+
+## Scope
+
+This handover records the comment-aware migration transaction-wrapper fix in PR #321 and its isolated PostgreSQL qualification. It does not authorize production migration execution.
+
+- Repository: `zaidhqdev-sys/GHM`
+- PR: #321 — `fix(db): strip transaction wrapper after leading SQL comments`
+- Branch: `fix/comment-aware-migration-wrapper-20261203`
+- Verified branch head after normal push: `0443ba856e415f277ed81048184aee6d6a2f428d`
+- Branch was merged locally with latest `origin/main` and pushed without force; subsequent fetch confirmed local and remote heads matched.
+- PR remains draft; do not merge solely on the basis of this qualification.
+
+## Root cause and fix
+
+The migration runner wraps each migration in an outer transaction and normalizes migration SQL by removing top-level `BEGIN;` and trailing `COMMIT;`. The first pending migration, `20261110010000_add_business_supplier_classification.sql`, begins with SQL comments before its top-level `BEGIN;`. The previous normalizer failed to detect the wrapper when comments preceded it.
+
+The PR adds comment-aware leading-token discovery that skips whitespace, SQL line comments, and nested block comments while preserving leading comments. It strips the wrapper after leading trivia and rejects an unterminated leading block comment. Focused normalizer tests cover leading line comments and nested block comments.
+
+## Build and actual-runner qualification
+
+The merged PR worktree built successfully with `npm run build` (`tsc`). Qualification then invoked the actual compiled `dist/db/migrate.js` against a disposable local PostgreSQL 18.6 database, `ghm_runner_qualification_20261203`, on localhost port 5433. It did not use Render or the production database.
+
+The target was prepared with the existing local `ghm_migrator` and `ghm_schema_owner` roles after read-only inspection of their attributes and membership. Only this disposable database received the `ghm` schema owned by `ghm_schema_owner` and the database-level CREATE grant for that owner. No role attributes, passwords, memberships, or production roles were changed as part of target preparation.
+
+### Results
+
+1. **Comment-prefixed success path — PASS.** The actual compiled runner applied a bootstrap fixture and a migration with three leading SQL line comments before `BEGIN;`. The ledger contained both expected versions and checksums; the fixture table and inserted row were present.
+2. **Ledger-insert failure rollback — PASS.** A fixture trigger deliberately rejected the ledger insert for the next migration. The runner failed as expected. Verification showed the migration-created table, trigger function, and trigger were absent; no failed ledger row was recorded; the two baseline ledger rows remained.
+3. **Whole-batch rollback — PASS.** A two-migration pending batch created a table in the first migration and deliberately divided by zero in the second. The runner failed as expected. Verification showed both migration-created tables absent, no new ledger rows, and the two baseline ledger rows intact.
+
+All three actual-runner assertions passed. The expected failure cases returned PostgreSQL errors and non-zero runner exits; these were intentional test conditions.
+
+## Qualification boundaries and remaining actions
+
+- The qualification used temporary fixture SQL and the compiled runner; the temporary fixture directory was removed after the tests.
+- The local qualification database was intentionally left in place. Do not drop it or alter unrelated local databases without explicit approval.
+- This does not execute or authorize any Render/production migration, change the production batch manifest, or change production roles, grants, schema, or data.
+- `config/production-migration-batches.json` remains empty (`[]`); production migration planning remains non-executable until an explicit authorized batch is prepared and separately reviewed.
+- PR #321 remains draft pending CI/review and normal merge authorization.
+
+## Next step
+
+Verify PR #321 checks and review the final diff on the pushed branch. Keep production migration execution separate from this code qualification.
