@@ -19,19 +19,42 @@ export const matchesMigrationSqlChecksum = (storedChecksum: string, sql: string)
   return storedChecksum === legacyCrlfChecksum;
 };
 
+const findFirstSqlToken = (sql: string): number => {
+  let index = 0;
+  while (index < sql.length) {
+    while (/\s/.test(sql[index] ?? '')) index += 1;
+    if (sql.startsWith('--', index)) {
+      const newline = sql.indexOf('\n', index + 2);
+      index = newline < 0 ? sql.length : newline + 1;
+      continue;
+    }
+    if (sql.startsWith('/*', index)) {
+      index += 2;
+      let depth = 1;
+      while (index < sql.length && depth > 0) {
+        if (sql.startsWith('/*', index)) { depth += 1; index += 2; }
+        else if (sql.startsWith('*/', index)) { depth -= 1; index += 2; }
+        else index += 1;
+      }
+      if (depth !== 0) throw new Error('Unterminated SQL block comment in migration');
+      continue;
+    }
+    break;
+  }
+  return index;
+};
+
 /**
- * Prepare canonical migration SQL for the runner's already-open transaction.
- * Migration files may retain explicit outer BEGIN/COMMIT for standalone use;
- * strip only a leading BEGIN and trailing COMMIT when executing via this runner.
- * Checksum calculation always uses the untouched canonical SQL.
+ * Strip the runner-owned outer transaction wrapper while preserving comments
+ * and checksum input. Only a BEGIN following leading SQL trivia is removed.
  */
 export const normalizeMigrationSqlForExecution = (sql: string): string => {
   const withoutBom = sql.replace(/^\uFEFF/, '');
-  return withoutBom
-    .replace(/^\s*BEGIN\s*;\s*/i, '')
-    .replace(/\s*COMMIT\s*;\s*$/i, '\n');
+  const firstToken = findFirstSqlToken(withoutBom);
+  const prefix = withoutBom.slice(0, firstToken);
+  const body = withoutBom.slice(firstToken).replace(/^BEGIN\s*;\s*/i, '');
+  return (prefix + body).replace(/\s*COMMIT\s*;\s*$/, '\n');
 };
-
 
 /**
  * node-postgres replaces an explicitly supplied ssl object when SSL options
