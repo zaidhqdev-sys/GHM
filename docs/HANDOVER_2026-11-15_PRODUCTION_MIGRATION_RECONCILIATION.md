@@ -1202,3 +1202,12 @@ The owner clarified that **new businesses must also remain unresolved until the 
 - The separate supplier-classification qualification continues to test explicit owner/admin boolean changes through the signed Actor Gateway. This correction does not weaken authorization or alter the migration.
 - Connect exact-head quality run #409 passed. GHM exact-head CI requires a new run after this correction; no pass is claimed yet.
 - Production and recovery databases remain unchanged; no PR merged and no migration executed.
+
+
+### 2026-12-03 — Supplier classification backend PR #320 merged
+
+- PR #320 was squash-merged to `main` at merge commit `08217726a3adbc2cc429dad165ab6c16411b8b09` (source head `a0b577ba9a2d9ef5e3cbda32f8db71d0314cacd9`).
+- Exact-head CI before merge passed: quality and web-quality. The merge contains the owner-approved three-state supplier classification contract: `TRUE=supplier`, `FALSE=contractor`, `NULL=unresolved`; no default, no backfill, no NOT NULL.
+- The migration remains pending and has **not** been executed. The production batch manifest remains empty. Do not infer that merging source deploys the database migration or Actor Gateway cutover.
+- Production database and the 16 unresolved recovery snapshot businesses remain unchanged. No Render settings, secrets, roles, grants, or deployment settings were changed.
+- Coordinated Connect PR #76 is ready for review and its quality checks passed, but remains unmerged until the GHM API/Actor Gateway deployment and production migration/cutover are separately qualified. Do not merge/deploy Connect against an unavailable supplier classification endpoint.
