@@ -541,3 +541,38 @@ The directory-format backup was accepted by PostgreSQL 18.6 and restored success
 The restore used `--no-owner --no-privileges`; production object ownership, grants, role memberships, and application connectivity were therefore not validated. The source dump was produced by PostgreSQL 18.7 and restored with PostgreSQL 18.6. No exact row-by-row comparison with the live Render database was performed. The matching numbered payloads versus 2026-11-23 also mean this result does not establish freshness of the underlying table data relative to that earlier export.
 
 No Render database was modified. No production migration or SQL was executed. No production role, membership, ACL/grant, secret, Render setting, deployment, restart, route, or user data changed. Preserve the downloaded archive, extracted inspection directory, restore log, and isolated local verification database. This result is a logical restore test, not proof that a full production disaster-recovery exercise or privilege-preserving restore has passed.
+
+### 2026-12-03 — live Render service and Auth Issuer privilege recheck
+
+A focused read-only recheck was performed against current GHM main and the existing ZAID Technologies Render workspace to resume the production go-live sequence.
+
+#### Source and service deployment state
+
+- GHM `main` remains at `54667f2609495eec9ce9053447f21522d70c50ba`. The migration batch manifest on main remains `[]`; the authoritative 2026-12-02 ledger audit recorded 54 pending migrations with no allowlist mismatch.
+- Render workspace `ZAID Technologies` (Frankfurt):
+  - `ghm-auth-issuer` (`srv-dc3nfr59el5s73923deg`) exists on Free, branch `main`, auto-deploy off, health path `/readyz`. Latest deploy `dep-dc7ap540916s73f4bf80`, commit `f231830a027e40c475efc1a62eb84a10bdffb9d8`, built successfully but ended `update_failed`.
+  - The 2026-12-01 issuer logs show database identity, identity assertion, and privilege-inventory stages passed; `database_privilege_assertion` failed. The listener therefore did not start. No later successful issuer deploy was found.
+  - `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`) exists on Free, branch `main`, auto-deploy off. Its latest recorded deployment `dep-dc0b5lbm8hqs73dh2ds0` used older commit `0dc1b27c2b7de71c77d071966a9f374e13075e2b` and ended `update_failed`; no successful/live deployment was found.
+  - `GHM-Internal-Runtime` (`srv-damupsek1f9s73eq8kkg`) exists on Free, branch `main`, auto-deploy off. Its latest successful/live deployment record is from 2026-11-10 at commit `c7cf1ebaf4db5912983bfa45bd42747c0854cfaf`, which predates the current main head. Do not treat that older deployment as current-main release evidence.
+- These are existing Free services; no new service, plan, deployment, restart, or environment change was made.
+
+#### Fresh read-only production ACL snapshot
+
+A new Render Postgres read-only query was executed on 2026-12-03 against `ghm_db`. The observed identity was `session_user=ghm_app_user`, `current_user=ghm_db_user`, with `transaction_read_only=on`.
+
+- `ghm_auth_issuer`: schema USAGE=false; schema CREATE=false; zero executable GHM functions; zero direct relation privilege entries.
+- `ghm_runtime`: 24 auth functions remain executable.
+- SECURITY DEFINER inventory: 63 total, only 5 pinned to the required `pg_catalog, ghm, pg_temp` search path under `ghm_schema_owner`.
+- Global function default ACL rows for `ghm_schema_owner`: zero.
+- This confirms the current source verifier's failure is substantive and expected against the current production ACL state. It is not a missing `GHM_RUNTIME_DATABASE_URL` issue and is not resolved by restarting or redeploying the issuer.
+
+#### Required sequence and safety disposition
+
+- The issuer verifier requires an exact ten-function issuer allow-list, no direct relation privileges, safe function defaults and SECURITY DEFINER ownership/search-path state, and an exact allowed Resource API runtime auth-function set.
+- Production does not currently meet those preconditions. The 24 runtime grants, three missing expected runtime functions, nine excess grants, absent issuer schema/function grants, and unpinned SECURITY DEFINER inventory are documented in the preceding 2026-12-02 live ACL delta section.
+- The ordered production migration queue is still 54 pending entries from the 2026-12-02 authoritative audit. It is not safe to jump directly to the later Auth Issuer migrations: the runner accepts only a checksum-verified contiguous pending prefix. The first five entries have broad supplier classification, onboarding, relationship/outcome, storage lifecycle, and capability-governance effects; they are not an Auth-only batch.
+- Do not bypass the migration runner, populate the production batch manifest, grant issuer privileges manually, regrant legacy runtime functions, or weaken the startup verifier to make the service green. Any production migration execution must be an explicitly reviewed, checksum-verified contiguous batch with its data effects, compensating/rollback plan, and recovery evidence approved first.
+- The 2026-12-02 backup has since passed an isolated logical restore test, recorded above. Limitations remain: all 64 compared numbered payload files match the 2026-11-23 export; only `toc.dat` changed; restore used `--no-owner --no-privileges`; production ownership/grants and exact live row equality were not validated.
+- Amanda's Render role-separation guidance remains in force: keep the Dashboard-managed default user as controlled administrator; normal application execution uses dedicated SQL-created logins, and `ghm_db_user` is not a PostgreSQL superuser. Do not turn the issuer into an administrator or use the app identity to bypass owner-controlled ACLs.
+
+No production migration, SQL write, role/membership/ACL/grant, secret, Render environment setting, deployment, restart, DNS, client route, application build, APK upload, payment action, or user data changed during this recheck.
