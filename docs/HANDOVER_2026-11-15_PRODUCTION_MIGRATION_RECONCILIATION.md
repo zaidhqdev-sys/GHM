@@ -1157,7 +1157,7 @@ The owner explicitly approved preserving all 16 businesses in the 2026-12-02 rec
 - Kept the dedicated supplier classification operation strict boolean. An owner/administrator must explicitly choose true or false through the signed Actor Gateway; ordinary members and direct runtime SQL do not gain a write path.
 - Updated authenticated Business Identity and public Business/Directory contracts to represent `isSupplier` as `boolean | null`, and updated PostgreSQL row mappers to preserve SQL NULL instead of silently mapping it to false.
 - The Directory repository's existing exact predicate `b.is_supplier = $n` is intentionally unchanged. NULL records are therefore excluded from both supplier and contractor Marketplace filters until an owner/administrator classifies them.
-- Extended the disposable PostgreSQL qualification to insert a separate NULL classification fixture and assert that it remains NULL; cleanup includes that fixture.
+- Extended the disposable PostgreSQL qualification so its newly inserted Business has no explicit classification and is asserted to remain NULL; it separately verifies explicit owner supplier/contractor changes, member denial, NULL rejection, and direct-runtime denial.
 - Replaced migration contract tests to assert nullable/default semantics, null-preserving API mappings, exact supplier/contractor filter behavior, and the existing Actor Gateway authorization boundary.
 
 #### Validation and rollout boundary
