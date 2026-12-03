@@ -1327,3 +1327,150 @@ Following the confirmed comment-prefixed wrapper defect in the first pending sup
 - **Not yet qualified:** no TypeScript build, Node test execution, or disposable PostgreSQL transaction test has been run. The source-only simulation is not a substitute for those checks. In particular, review edge cases such as trailing comments after COMMIT, SQL escape-string literals, and wrapper syntax variants before considering the fix production-ready.
 - Next validation: run \`npm run build\` and the focused compiled \`dist/db/migration-checksum.test.js\` test from a clean checkout of the branch, then add/run a disposable PostgreSQL test proving migration effects and ledger insertion share the intended transaction. Only after those pass should the branch be rebased/updated against current main and a PR be considered.
 - The production batch manifest remains \`[]\`; no production SQL was executed. No production database, roles, grants, secrets, Render services, or deployments were changed.
+
+
+
+### 2026-12-03 — Rebased migration-wrapper fix onto current main
+
+The prior investigation branch had diverged because handover-only commits were added to \`main\` while the source correction was being prepared. To avoid merging stale history, a fresh branch \`fix/comment-aware-migration-wrapper-20261203\` was created directly from current \`main\`. Only the intended normalizer change and two regression tests were reapplied.
+
+- Fresh branch created from current \`main\`; updated \`src/db/migration-checksum.ts\` and \`src/db/migration-checksum.test.ts\` on that branch.
+- Normalizer change is limited to skipping leading whitespace, SQL line comments, and nested block comments before recognizing a leading \`BEGIN;\`; existing trailing \`COMMIT;\` stripping remains.
+- Added regression tests for line-comment and nested block-comment headers.
+- GitHub fetch-back is still required after this write checkpoint; no build, test, or PostgreSQL qualification is claimed yet.
+- The earlier diverged branch \`fix/migration-runner-per-migration-transactions-20261203\` remains an investigation artifact and must not be merged. The fresh branch is the only candidate for further qualification.
+- Next: fetch both changed files and compare the fresh branch with current \`main\`; then use repository CI (not a paid hosted runner) for build and focused tests if an existing workflow can be triggered safely. Do not add paid infrastructure or run production migrations.
+- Production migration batch manifest remains \`[]\`; no production SQL, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Draft PR #321 opened for comment-aware migration wrapper fix
+
+- Opened draft PR #321: \`fix(db): strip transaction wrapper after leading SQL comments\`, head \`fix/comment-aware-migration-wrapper-20261203\`, head SHA \`b7428e3ec9651b19f9f6a8c7a505d249af145820\`.
+- PR contains exactly two files: \`src/db/migration-checksum.ts\` and \`src/db/migration-checksum.test.ts\`; 41 additions and 8 deletions.
+- GitHub Actions checks \`quality\` and \`web-quality\` were in progress at last inspection; Cloudflare Pages preview deployment completed successfully. These statuses are not test pass evidence yet.
+- PR remains draft. Do not merge until the actual build, focused tests, and disposable PostgreSQL transaction-boundary qualification pass. The source adjustment only handles leading comments; trailing-comment/wrapper variants still need explicit consideration.
+- No production batch was authorized or executed; no production database, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — PR #321 CI progress update
+
+Latest observed GitHub Actions state for head \`b7428e3ec9651b19f9f6a8c7a505d249af145820\`:
+- \`web-quality\`: success.
+- Cloudflare Pages preview: success.
+- \`quality\`: still in progress at last poll; not a completed green result.
+- Within \`quality\`, completed successfully: Node build; all repository migrations applied to disposable PostgreSQL; isolated Auth Issuer principal qualification; isolated Actor Gateway principal qualification; Actor Gateway local Workers runtime smoke test; Argon2id WASM/native PHC interoperability; provider attestation provisioning; storage dual-proof transitions; and legacy storage metadata grant revocation/rollback.
+- The job was currently executing signed Connect Business provisioning, membership isolation, and rollback qualification. The overall test suite and remaining later steps had not yet been reached at last inspection.
+- A workflow job log download attempt returned a storage 404, so no log-derived claims are made.
+- PR #321 remains draft and must remain unmerged until \`quality\` finishes successfully and the focused wrapper tests are confirmed to have run. Disposable PostgreSQL migration application is useful integration evidence but is not a substitute for checking the specific new regression tests and the transaction-boundary assertion.
+- No production batch, production SQL, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Clean follow-up branch for comment-prefixed wrapper correction
+
+To avoid carrying the earlier investigation branch's divergent handover-only commits, the correction was reapplied cleanly on a new branch created directly from current \`main\`:
+
+- Branch: \`fix/comment-prefixed-migration-wrapper-20261203\`
+- \`src/db/migration-checksum.ts\`: leading trivia scanner skips whitespace, SQL line comments, and nested block comments before detecting/removing a leading \`BEGIN;\`; trailing outer \`COMMIT;\` remains stripped. Original SQL is still used for checksums.
+- \`src/db/migration-checksum.test.ts\`: two tests added for line-comment and nested block-comment headers.
+- Both changed files were fetched back from this branch and verified. Latest test-file commit: \`353289b515b0ae7f4ee6326b67cd7d9f5d51a0f8\`.
+- No GitHub Actions run was found for that commit. No CI was triggered manually because this is a private repository and Actions usage is a constrained cost; no local checkout/build runner is available in this connector-only step. Therefore build/test status remains **unverified**, not passed.
+- The previous investigation branch \`fix/migration-runner-per-migration-transactions-20261203\` remains unmerged and should be considered superseded by this clean branch; no PR opened.
+- Before merge: run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\` in a local checkout; then qualify transaction + ledger atomicity on disposable PostgreSQL. Check trailing-comment wrapper syntax and verify actual normalized output from the exact first pending supplier migration.
+- Production batch manifest remains empty. No production SQL, database state, permissions, secrets, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Exact first-migration wrapper and local validation handoff
+
+Re-fetched the clean branch source and exact first pending migration after the prior handover entry:
+
+- \`database/migrations/20261110010000_add_business_supplier_classification.sql\` is confirmed to have three leading SQL comment lines, a blank line, then \`BEGIN;\`; it ends with a standalone \`COMMIT;\` followed by a newline.
+- The branch normalizer's leading-trivia scanner skips the line-comment header, detects the wrapper, and the trailing wrapper expression matches this file's final \`COMMIT;\`. No SQL body is intended to be removed.
+- Branch comparison against \`main\`: exactly two source/test files changed; branch is two commits ahead and one behind because the handover itself advanced on main. No unrelated code changes are in the branch diff.
+- The branch has no build/test result yet. The remaining validation must be run in a separate local worktree, not the user's existing possibly dirty \`C:\\GHM-main\` worktree. Suggested isolated worktree: \`C:\\GHM-comment-wrapper-20261203\`.
+- Safe local validation sequence: inspect \`git status --short --branch\` and \`git worktree list\` in \`C:\\GHM-main\`; fetch the named branch; add the isolated worktree only if that path does not already exist; run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\`. Do not run \`npm run migrate\`, \`npm run plan:migrations:production\`, or any production DB command for this code-only qualification.
+- If tests pass, next add a disposable PostgreSQL integration test for atomic migration effects + ledger insert, then update branch against current main and open a PR. Until those are complete, no production authorization.
+- No production database, migration, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Local validation preflight received; dirty worktrees preserved
+
+User supplied the PowerShell preflight from \`C:\\GHM-main\`:
+
+- \`C:\\GHM-main\` is on \`feat/actor-gateway-production-migration-batches\`, behind \`origin\` by 6, with numerous staged, unstaged, and untracked changes, including Actor Gateway migration/cutover work, package files, tests, scripts, a backup artifact, and other files.
+- Other existing worktrees are present, including \`C:\\GHM-pr296-reconcile\` on \`main\` and \`C:\\GHM-production-planner-20261203\`; none are to be altered for this validation.
+- Dedicated path \`C:\\GHM-comment-wrapper-20261203\` does not exist and is available.
+- Do not stash, reset, clean, switch, pull, or otherwise modify \`C:\\GHM-main\` or the other existing worktrees. Create a detached validation worktree at the available path from the fetched clean wrapper-fix branch.
+- Next local-only actions: fetch the exact branch, add detached worktree, confirm branch and clean status, run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\`. Stop on first failure and report exact output. No migration runner, planner, production DB connection, or deployment commands.
+- No repository-local worktree or user file was modified by the preflight; this handover note records the preservation boundary.
+
+
+
+### 2026-12-03 — Isolated local validation worktree created
+
+User ran the approved PowerShell sequence successfully:
+
+- Fetched \`origin/fix/comment-prefixed-migration-wrapper-20261203\`.
+- Created \`C:\\GHM-comment-wrapper-20261203\` as a detached worktree at commit \`353289b5\`.
+- Verified clean status (\`## HEAD (no branch)\`), expected source scanner \`findFirstSqlToken\`, and both new comment-prefixed wrapper tests.
+- Existing dirty \`C:\\GHM-main\` and all other worktrees were left untouched.
+- Next step is to run \`npm ci\`, \`npm run build\`, then \`node --test dist/db/migration-checksum.test.js\` from the isolated worktree only. Stop on first failure. Do not run migrations/planner/production DB commands.
+- No source changes, production database operations, or deployments occurred during worktree creation.
+
+
+
+### 2026-12-03 — Comment-prefixed wrapper fix passes build and focused tests
+
+User ran validation in the isolated clean worktree \`C:\\GHM-comment-wrapper-20261203\` at commit \`353289b5\`:
+
+- \`npm ci\`: passed; 167 packages installed. npm reported 3 high-severity audit findings and an \`argon2@0.41.1\` install-script approval warning. No \`npm audit fix\` or install-script approval was run.
+- \`npm run build\`: passed (\`tsc\`).
+- \`node --test dist/db/migration-checksum.test.js\`: 17 tests passed, 0 failed, including both new leading line-comment and nested block-comment wrapper regressions.
+- Final git status remained clean (\`## HEAD (no branch)\`).
+- This establishes build and unit-test qualification for the current code snapshot only. It does not yet establish database-level atomicity between migration effects and ledger insertion.
+- Next: inspect available existing disposable-PostgreSQL qualification harnesses and run a transaction/ledger rollback proof against a disposable local database only. Do not use Render production, recovery, or audit databases. If no safe disposable database is available, request a local isolated PostgreSQL test target and do not infer atomicity.
+- No migration execution against production, no production schema/permission changes, no Render deployments, and no dependency remediation were performed.
+
+
+### 2026-12-03 — Disposable PostgreSQL 18 transaction/ledger qualification
+
+User created a new isolated local database `ghm_runner_qualification_20261203` on PostgreSQL 18.6 at `127.0.0.1:5433`, authenticated as local `postgres`. The database was verified writable and initially contained zero user tables. The existing recovery database `ghm_recovery_verify_20261202` and all other pre-existing databases were left untouched.
+
+A temporary Node.js qualification harness was run against only the new database. It imported the compiled branch normalizer from `dist/db/migration-checksum.js` and exercised the same outer transaction/advisory-lock/normalized-migration/ledger-write ordering used by the runner. Results supplied by the user:
+
+- Comment-prefixed migration wrapper: passed; migration schema effect and ledger row committed together.
+- Forced duplicate ledger insert: failed as intended; the migration's preceding DDL was rolled back.
+- Two-migration batch with deliberate failure in the second migration: failed as intended; both migrations' schema effects and ledger rows were absent after rollback.
+- Final result: `ALL THREE TRANSACTION CHECKS PASSED`.
+- Temporary qualification script was removed. No repository source files were modified by the test.
+
+**Qualification boundary:** this proves PostgreSQL 18 transaction behavior for the tested normalized SQL and transaction sequence. It is not an invocation of the full production `src/db/migrate.ts` runner, does not qualify every migration in the proposed production batch, and does not authorize production execution. The comment-aware normalizer's focused 17-test suite and TypeScript build were separately reported passing in the clean local worktree at `353289b5`.
+
+Next safe work: inspect the exact full diff and current CI state for PR #321 / branch `fix/comment-prefixed-migration-wrapper-20261203`; confirm the source change and focused tests are the intended ones; then add a reproducible repository-owned PostgreSQL qualification test or harness that directly exercises the production runner path (with safe local/disposable target guards). Keep the production batch manifest empty and do not run Render migrations until the actual runner path and the exact first batch migration chain are qualified and reviewed.
+
+No production SQL or migration was executed. No production database, role, grant, credential, secret, Render service, deployment, or existing local database was changed.
+
+
+### 2026-12-03 — PostgreSQL 18 transaction/ledger qualification completed
+
+The owner ran the disposable qualification against the newly created local database `ghm_runner_qualification_20261203` on PostgreSQL 18.6 at `127.0.0.1:5433`. The test authenticated as local `postgres`, verified the expected database identity and writable mode, and did not connect to Render or any existing local database.
+
+The temporary Node.js harness imported the compiled `normalizeMigrationSqlForExecution` from the isolated wrapper-fix worktree and exercised the runner's outer transaction, advisory transaction lock, normalized migration SQL, and ledger-write ordering:
+
+- Comment-prefixed transaction wrapper: passed; the schema effect and ledger row committed together.
+- Forced duplicate ledger insert: failed as intended; the migration DDL was rolled back.
+- Two-migration test batch with a deliberate failure in migration two: passed; schema effects and ledger rows from both test migrations were rolled back.
+- Final result supplied by the owner: `ALL THREE TRANSACTION CHECKS PASSED`.
+- The temporary qualification script was removed; repository source files were not changed by the test.
+
+The exact first five production-pending migrations were also rechecked on current `main`. All five have standalone top-level `BEGIN;` and trailing `COMMIT;` wrappers. The first supplier-classification migration has three leading SQL line comments before `BEGIN;`; the other four begin with `BEGIN;` on their first line. No other first-five transaction-wrapper placement was identified in this inspection.
+
+**Qualification boundary:** the PostgreSQL test exercises the real compiled normalizer and PostgreSQL transaction mechanics using the same outer transaction/advisory-lock/normalized-SQL/ledger ordering as the runner. It does not invoke the full `src/db/migrate.ts` entry point, does not use the real `ghm_migrator`/`ghm_schema_owner` identities or GHM ledger, and does not qualify the semantic/security behavior of the five real migrations. It must not be described as an end-to-end production runner test or as authorization to execute migrations.
+
+PR #321 remains open and draft at head `b7428e3ec9651b19f9f6a8c7a505d249af145820`; it has the two intended source/test files. The local isolated worktree build and focused test run at `353289b5` passed earlier (TypeScript build; 17 focused tests). Keep the PR draft pending a reproducible repository-owned qualification that exercises the actual runner path safely, plus final review of the exact proposed migration batch and its security cutover ordering. Do not merge or execute production migrations on the strength of the harness alone.
+
+The local qualification database `ghm_runner_qualification_20261203` is intentionally left in place; do not drop it or modify the pre-existing `ghm_recovery_verify_20261202`, `ghm_restore_20261116`, or `ghm_payfast_qualification` databases. The production batch manifest remains empty. No production SQL, database, role, grant, secret, Render service, or deployment was changed.
