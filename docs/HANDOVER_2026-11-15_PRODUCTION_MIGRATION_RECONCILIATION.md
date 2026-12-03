@@ -807,3 +807,36 @@ The relationship/outcome model includes `visibility` values `private`, `particip
 - No batch was added to `config/production-migration-batches.json`; it remains `[]`. No production migration or production data mutation was performed. Existing production schema/data observations remain those previously recorded; this follow-up only queried base-key column metadata.
 
 **Next safe action:** define and test the relationship/outcome visibility policy; independently complete the supplier-classification gateway cutover/deployment readiness review; then refresh the exact production migration planner on the current approved mainline checkout and assess a bounded prefix. Do not populate the manifest or execute migrations without separate explicit authorization.
+
+### 2026-12-03 — Render Actor Gateway and Auth Issuer deployment diagnosis
+
+Read-only Render inspection was performed in the ZAID Technologies workspace. No deployment was triggered, no environment variables were read or changed, and no database setting or credential was changed.
+
+#### Existing service configuration confirmed
+
+- Existing ghm-actor-gateway: service srv-dc09scl9el5s73fdgj1g, Frankfurt, Free plan, branch main, auto-deploy disabled, build npm ci --include=dev && npm run build, start npm run start:actor-gateway, health path /healthz, public URL https://ghm-actor-gateway.onrender.com.
+- Existing ghm-auth-issuer: service srv-dc3nfr59el5s73923deg, Frankfurt, Free plan, branch main, auto-deploy disabled, build npm ci && npm run build, start npm run start:auth-issuer, health path /readyz, public URL https://ghm-auth-issuer.onrender.com.
+- Both service configurations currently allow inbound traffic from 0.0.0.0/0. This is a configuration observation, not an endorsement that the public ingress policy is appropriate. Review required before production exposure.
+- Render's service listing does not expose environment variable values or a safe key-presence inventory in this inspection. No secret values were requested or displayed; environment-variable completeness is therefore not established.
+
+#### Actor Gateway deploy history
+
+- Four recorded deploy attempts on 20 November 2026 were returned; each ended update_failed / non-zero process exit. The latest is dep-dc0b5lbm8hqs73dh2ds0, source commit 0dc1b27c2b7de71c77d071966a9f374e13075e2b (Diagnose Actor Gateway startup failure safely).
+- The latest build completed successfully, but the service deploy failed. Render's event history reports a non-zero exit, not an eviction.
+- Render log retrieval for the exact latest deploy window returned no application logs. Therefore the failing startup stage and exact cause are not established from available Render evidence.
+- Current main source src/actor-gateway/server.ts requires GHM_ACTOR_GATEWAY_DATABASE_URL, GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET, and ES256 verification keys; it then checks the database principal and an exact database function/privilege allow-list before listening. The database identity must be ghm_actor_gateway for both session/current user, with NOINHERIT and no elevated role flags or untrusted role memberships. The privilege assertion also requires no direct schema relation privileges, no runtime direct gateway-function execution, no PUBLIC function execution, and exact expected gateway signatures. These are source-defined gates, not proof that Render's configured environment or production database currently meets them.
+- Because no app logs were returned for the gateway deploy, do not claim a missing variable or a particular database ACL mismatch as its root cause. The next diagnostic must surface only safe startup stage/category and non-secret PostgreSQL error code, and must not print connection strings, assertion secrets, JWT material, or detailed environment values.
+
+#### Auth Issuer failure stage independently reconfirmed
+
+- Latest recorded deploy remains dep-dc7ap540916s73f4bf80, commit f231830a027e40c475efc1a62eb84a10bdffb9d8. Its build succeeded; the service exited non-zero.
+- Available app logs show successful startup checks for database_identity, database_identity_assertion, and database_privileges, followed by failure at database_privilege_assertion. The current source src/auth-issuer/database-privileges.ts compares exact issuer executable-function allow-lists, direct table/sequence privileges, SECURITY DEFINER ownership/search_path, PUBLIC execute grants, unsafe grantees, and the expected ghm_runtime auth-function allow-list.
+- The logged failure intentionally suppresses the assertion's detailed failure labels; only the stage and generic error name are visible. Thus the failing assertion is confirmed, but the specific mismatch is not. Do not infer that GHM_AUTH_ISSUER_DATABASE_URL is missing: the successful database identity and privilege-query stages show the configured database connection was established and the privilege query completed.
+- A safe next diagnostic should report the assertion's fixed failure labels (which are non-secret structural metadata) while retaining suppression of SQL text, credential values, JWT/private key material and other secrets. Then reconcile only the failing expected-vs-actual privilege categories through an approved read-only inspection path.
+
+#### Disposition and next action
+
+- No redeploy, environment update, service setting update, SQL mutation, permission change, credential rotation, or production migration occurred.
+- Do not redeploy either service yet. First add/verify safe diagnostic output for the gateway startup stage and issuer privilege assertion, qualify the exact source with CI, then reconcile production ACL state using the dedicated identities and approved read-only access.
+- The gateway's public ingress allowlist and both services' Free-plan cold-start implications should be reviewed before treating either URL as production-ready.
+- Production migration batch manifest remains empty; no production migration has run.
