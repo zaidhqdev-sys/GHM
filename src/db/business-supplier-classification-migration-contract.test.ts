@@ -45,5 +45,6 @@ test('public profile and directory preserve null while exact filters exclude unr
 
 test('supplier classification is not represented as verified capability or Trust evidence', () => {
   assert.ok(migration.includes('Not a verified capability or Trust signal'));
-  assert.ok(!/insurance_verified\\s*=|jobs_completed\\s*=/.test(migration));
+  assert.ok(!migration.includes('insurance_verified ='));
+  assert.ok(!migration.includes('jobs_completed ='));
 });
