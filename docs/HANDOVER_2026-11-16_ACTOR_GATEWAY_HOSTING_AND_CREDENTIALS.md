@@ -2673,3 +2673,44 @@ A fresh Render catalog-only inspection confirms the live Auth Issuer cutover pre
 - Applying only the two issuer function-creation migrations would not produce the required baseline. The three missing signatures and nine revocations must be reconciled with the whole ordered prefix, including the earlier storage, capability, supplier, business-profile and Actor Gateway transitions. The migration manifest remains exactly `[]`.
 - Do not run the Stage 1 manual SQL against this state: its exact 18-function precondition would fail. Do not grant issuer schema USAGE or function EXECUTE to work around the failed precondition.
 - No production migration, SQL write, ACL/grant, role, membership, secret, Render setting, deployment, restart, route, build, APK, payment action or user data was changed by this follow-up.
+
+## 2026-12-03 follow-up — Actor Gateway failed-deploy investigation
+
+### Render service state (read-only)
+
+- Existing service: `ghm-actor-gateway`, ID `srv-dc09scl9el5s73fdgj1g`.
+- URL: `https://ghm-actor-gateway.onrender.com`; health check: `/healthz`.
+- Frankfurt, Free plan, one instance; branch `main`; auto-deploy OFF; not suspended.
+- Public ingress allowlist remains `0.0.0.0/0`. This is not a private-network qualification.
+- Latest deployment remains `dep-dc0b5lbm8hqs73dh2ds0`, source `0dc1b27c2b7de71c77d071966a9f374e13075e2b` ("Diagnose Actor Gateway startup failure safely"), status `update_failed`, finished 2026-11-20 20:52:45Z. Render events show its build succeeded at 20:51:51Z and deployment failed with non-zero process exit at 20:52:45Z. The three earlier returned deploys also failed. No successful deploy is evidenced.
+- Render service metadata does not expose environment-variable values or a safe environment-key inventory. The Render log query returned no app-log records; the event query for the service's current event window also returned no records. The available historical deployment event proves process exit, but does not identify its startup stage. Do not invent a missing-variable or database error from this absence of logs.
+
+### Current source startup contract (main)
+
+The current `src/actor-gateway/server.ts` loads configuration before opening the database pool and has these mandatory inputs:
+- `GHM_ACTOR_GATEWAY_DATABASE_URL`
+- `GHM_JWT_ES256_PUBLIC_KEY_PEM`
+- `GHM_JWT_ES256_KID`
+- `GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET`
+
+It also validates optional paired previous public-key inputs, `DATABASE_SSL_MODE`, and `GHM_ACTOR_GATEWAY_STARTUP_STAGE` (default `pre_business_capability_create`; allowed values are that value or `full`). The gateway requires only the public ES256 verification key; do not provision the JWT private key to this service.
+
+After configuration, startup performs:
+1. A database identity query and strict assertion that `session_user=current_user=ghm_actor_gateway`, LOGIN=true, NOINHERIT, no elevated role attributes, and only the explicitly bounded `ghm_db_user` incoming membership with ADMIN=true / INHERIT=false / SET=false.
+2. A database privilege inventory and exact Actor Gateway function allow-list assertion, including database CONNECT, schema USAGE, no CREATE, no direct relation grants, no runtime/PUBLIC function execution, and safe SECURITY DEFINER defaults/ownership.
+3. HTTP listen on Render's assigned `PORT`.
+
+The deployed diagnostic source commit adds fixed stage/category logging for initialization, database identity query/assertion, database privilege query/assertion, and HTTP listen. This can distinguish the startup phase only if the process logs are available. No current stage log was retrievable from Render.
+
+### Database and operational interpretation
+
+The earlier administrator/catalogue evidence in this handover found `ghm_actor_gateway` lacked `ghm` schema USAGE and had no gateway wrapper functions installed. The later 2026-12-02 production readiness reconciliation still records the gateway migrations/cutovers as pending and the production batch manifest as exactly `[]`. These are strong reasons not to expect the database privilege assertion to pass against the previously inspected production state, but they are not a fresh 2026-12-03 live ACL query and must not be represented as the proven cause of deployment `dep-dc0b5lbm8hqs73dh2ds0`.
+
+### Next safe action
+
+1. In the Render Dashboard, inspect the Actor Gateway Environment page and confirm presence only (not values) of the four mandatory variables above, plus whether previous-key variables are paired and the startup-stage variable is one of the accepted values. Do not paste values or PEM material into chat.
+2. Open the failed deployment's app logs in Render Dashboard and capture only the fixed `actor_gateway_startup_failed` stage/category/name/code fields. Redact any accidental values. The connected Render log API returned no records, so the dashboard is currently the only evidenced way to obtain the failed process output.
+3. If the stage is `initialization`, fix only the identified configuration gap after verifying the secret source and approved custody. If it is `database_identity_assertion` or `database_privileges_assertion`, do not weaken checks or hand-grant privileges; first refresh the authoritative production catalogue/ledger and backup evidence, then use the reviewed migration/role-admin process.
+4. Do not redeploy, alter Actor Gateway or Runtime environment variables, change database roles/grants, execute migrations, or set `GHM_ACTOR_GATEWAY_URL` on GHM-Internal-Runtime until the service has a successful deploy, healthy `/healthz`, and verified private DB/ingress topology. The Free service and public allowlist are not production qualification.
+
+No Render deployment/restart, environment change, secret read/write, database query/write, role/grant/membership change, migration, manifest edit, or Runtime URL change was performed during this investigation. The existing no-additional-spend and empty production migration batch boundaries remain in force.
