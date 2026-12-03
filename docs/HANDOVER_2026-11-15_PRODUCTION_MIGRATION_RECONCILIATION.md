@@ -697,3 +697,21 @@ The user checked the known local audit configuration locations and Windows envir
 - A repository search for the literal `GHM_MIGRATION_AUDIT_DATABASE_URL` and `ghm_audit_login` returned no indexed source matches; this does not establish that the credential was never configured outside source control.
 
 No credential value was requested, displayed, copied, reset, or changed. No database connection, migration, SQL write, role/ACL change, Render environment update, deployment, or application data change occurred. The audit remains stopped pending recovery of the already-authorized `ghm_audit_login` connection configuration from its original secure source. Do not substitute runtime, migrator, or application credentials.
+
+
+## 2026-12-03 — dedicated read-only audit planner refresh
+
+A fresh production read-only planner was run from the user's local `C:\\GHM-migration-audit` checkout on 2026-12-03. The dedicated audit credential was loaded into that PowerShell process without displaying or committing the URL. The planner completed successfully and reported:
+
+- Mode: `READ_ONLY_PLAN_ONLY`; `execution_performed=false`; `sql_migrations_executed=0`.
+- Identity: `current_user=session_user=ghm_audit_login`; database `ghm_db`; `transaction_read_only=on`; PostgreSQL `180006`; verified TLS true.
+- Actor Gateway principal preflight: pass. Role is LOGIN/NOINHERIT with all elevated attributes false. Exact observed membership remains `ghm_db_user` -> `ghm_actor_gateway`, ADMIN OPTION=true, INHERIT=false, SET=false.
+- Source migrations: 149. Ledger rows: 105; current source applied: 95; registered ledger-only history: 10.
+- Checksums: 24 canonical, 62 legacy-CRLF, 9 registered historical exceptions; zero checksum mismatches and zero name mismatches.
+- Retained history: 10/10 verified; no unrecognized ledger-only rows, redundant exceptions, or orphaned exceptions.
+- Pending migrations: 54. The planner saw a 54-entry matching pending allowlist and reported no invalid or omitted entries.
+- Batch manifest: empty; `NO_AUTHORIZED_BATCH`. Release gate `reviewed_batch_selectable=false`; `production_execution_authorized=false`. Final verdict: `PLAN_ONLY_NOT_EXECUTABLE`.
+
+**Important checkout provenance:** the local checkout reported `HEAD (no branch)` at `9a77bddc`, with `config/pending-migrations.production.json` modified and `.env.before-target-correction.bak` untracked. The 54-entry allowlist pass is therefore evidence about that modified local working tree, not proof that the same allowlist is committed to `main`. Both local changes were left untouched. The production batch manifest on `main` remains empty. No production SQL, migration, grant, role, credential, environment, or deployment change was made.
+
+**Next safe step:** inspect the first-five migration data effects, beginning with a read-only storage-object lifecycle inventory for migration `20261110140000_allow_pending_storage_object_cleanup`. First confirm the audit login has SELECT on `ghm.storage_object`; if not, stop and obtain an approved read-only evidence path. Do not grant access or use the app/migrator identity as a substitute.
