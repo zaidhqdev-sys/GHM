@@ -697,7 +697,6 @@ The user checked the known local audit configuration locations and Windows envir
 - A repository search for the literal `GHM_MIGRATION_AUDIT_DATABASE_URL` and `ghm_audit_login` returned no indexed source matches; this does not establish that the credential was never configured outside source control.
 
 No credential value was requested, displayed, copied, reset, or changed. No database connection, migration, SQL write, role/ACL change, Render environment update, deployment, or application data change occurred. The audit remains stopped pending recovery of the already-authorized `ghm_audit_login` connection configuration from its original secure source. Do not substitute runtime, migrator, or application credentials.
-
 ## 2026-12-03 — dedicated read-only audit planner refresh
 
 A fresh production read-only planner was run from the user's local `C:\\GHM-migration-audit` checkout on 2026-12-03. The dedicated audit credential was loaded into that PowerShell process without displaying or committing the URL. The planner completed successfully and reported:
@@ -938,3 +937,47 @@ The live production state fails multiple independent parts of that contract. Do 
 No grants, role changes, function definitions, default ACLs, search_path settings, migrations, Render configuration, environment variables, secrets, deployments, or application data were changed. Auth Issuer remains failed and is not ready for redeployment. The production migration batch manifest remains empty.
 
 **Next safe step:** inspect the exact source migrations for the two missing functions, the default-function ACL hardening, and SECURITY DEFINER search_path pinning; then reconcile their versions against the latest authoritative production migration ledger and the PR #317 staged-cutover guard. Do not execute any migration or ACL cutover during this source/ledger reconciliation.
+
+### 2026-12-03 — Auth Issuer missing-function and hardening migration source reconciliation
+
+Current `main` source and `config/pending-migrations.production.json` were inspected after the exact production catalog output. This was a repository/source review only; no production database access or mutation was performed in this step.
+
+#### Two absent functions are defined by pending migrations
+
+- `database/migrations/20261112020000_add_token_bound_password_recovery_reset.sql` creates `ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)`, owned by `ghm_schema_owner`, revokes PUBLIC EXECUTE, and grants EXECUTE to `ghm_runtime`.
+- `database/migrations/20261112030000_add_conditional_password_rehash.sql` creates `ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)`, owned by `ghm_schema_owner`, revokes PUBLIC EXECUTE, and grants EXECUTE to `ghm_runtime`.
+- Both versions are present in the current main production pending-migration allowlist, in that order. Their absence in the production catalog is therefore consistent with the recorded pending migration state; it is not evidence of a missing or broken source definition.
+- These functions are required by the Auth Issuer's ten-function allow-list. The issuer enablement cutover cannot be run until both functions exist.
+
+#### Default ACL and SECURITY DEFINER hardening are also pending
+
+- `database/migrations/20261112050000_revoke_public_default_function_execution.sql` runs `ALTER DEFAULT PRIVILEGES FOR ROLE ghm_schema_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`. The migration comment explains that a per-schema default-privilege REVOKE cannot cancel PostgreSQL's global default PUBLIC function EXECUTE grant. The production pending allowlist contains this version. Thus the absence of a `pg_default_acl` entry and the verifier's `unsafe_future_function_defaults` result are consistent with this migration not yet being applied. Do not hand-create a different default ACL.
+- `database/migrations/20261112090000_pin_security_definer_search_path.sql` first asserts that every SECURITY DEFINER function in schema `ghm` is owned by `ghm_schema_owner`, then sets every such function's path to `pg_catalog, ghm, pg_temp`. The production pending allowlist contains this version. The 58 live path mismatches are therefore consistent with this hardening migration remaining unapplied. Do not bulk ALTER FUNCTION manually.
+- The source migration is global across all current GHM SECURITY DEFINER functions, not just the Auth Issuer ten-function list. Its preflight and full affected-function scope must be retained in any future execution review.
+
+#### Queue ordering and staged-cutover dependency
+
+The current main `config/pending-migrations.production.json` has 54 entries and places these Auth-related prerequisites after the earlier Actor Gateway and other migration work:
+
+- Position 33: `20261112020000_add_token_bound_password_recovery_reset`
+- Position 34: `20261112030000_add_conditional_password_rehash`
+- Position 36: `20261112050000_revoke_public_default_function_execution`
+- Position 39: `20261112090000_pin_security_definer_search_path`
+
+The production batch manifest remains `[]`. The bounded batch runner only authorizes an exact contiguous prefix of the pending queue (maximum five per batch); these later migrations cannot be cherry-picked into an early standalone production batch. The earlier pending migrations and their Actor Gateway/service/ACL dependencies must be qualified in order. The latest planner evidence recorded elsewhere in this handover reports 54 pending migrations and no authorized batch; its local checkout provenance caveat still applies, so refresh the authoritative planner against the approved current `main` checkout before selecting any batch.
+
+#### Correct manual cutover files
+
+- `database/cutovers/20261112010000_authentication_issuer_privilege_cutover.sql` is explicitly deprecated and marked DO NOT USE for new cutovers. It is retained as historical qualification reference only.
+- The current Stage 1 manual cutover is `database/cutovers/20261201010000_authentication_issuer_enablement.sql`. It requires the exact 18-function post-prerequisite Resource Runtime baseline (the 16-function overlap plus the two historical account-ID readers), removes those two readers, enables schema USAGE and the exact issuer function grants, and leaves Resource Runtime's 16-function overlap intact. It also requires the approved operator identity `session_user=ghm_migrator` and `current_user=ghm_schema_owner`.
+- Stage 1 must not run against the observed 24-function runtime state. Its guard is designed to fail closed unless the exact 18-function baseline exists.
+- Stage 2 is separate: `database/cutovers/20261201020000_authentication_runtime_auth_retirement.sql`. It requires the issuer to have exactly ten function grants, runtime to have exactly the 16-function overlap, issuer schema USAGE/no CREATE, successful issuer and product-route qualification, rollback readiness, a fresh restore-verified backup, and explicit owner approval. It then retires Resource Runtime auth lifecycle execution.
+- Do not use the deprecated combined cutover, bypass the Stage 1/Stage 2 guards, or manually approximate their grants/revocations.
+
+#### Disposition
+
+The production failures now map to known, ordered source prerequisites: two absent functions are in pending migrations; the missing global default-ACL hardening and SECURITY DEFINER search-path pinning are also in pending migrations; the issuer schema/function ACLs belong to the later Stage 1 manual cutover; and the Resource Runtime's 24-function state must first reach the exact 18-function prerequisite baseline through the ordered migration/cutover process.
+
+No production SQL, migration, role/grant/default-ACL change, function definition, search_path change, secret, Render configuration, deployment, or application data was changed. The production batch manifest remains empty and Auth Issuer remains not ready for redeployment.
+
+**Next safe step:** reconcile the full 54-entry current-main pending queue against a fresh read-only production ledger/checksum planner run from a clean, approved current-main checkout. Then continue the already documented contiguous-prefix qualification; do not cherry-pick the Auth migrations or execute either manual issuer cutover ahead of its guards.
