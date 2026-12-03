@@ -30,6 +30,8 @@ test('supplier classification writes remain explicit owner or administrator deci
   assert.ok(migration.includes("membership_status = 'active'"));
   assert.ok(migration.includes("membership_role IN ('owner', 'administrator')"));
   assert.ok(migration.includes('SET search_path = pg_catalog, ghm'));
+  assert.ok(migration.includes('REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM PUBLIC, ghm_runtime, ghm_migrator'));
+  assert.ok(!migration.includes('GRANT EXECUTE ON FUNCTION ghm.update_business_supplier_classification'));
   assert.ok(gatewayMigration.includes('REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM ghm_runtime'));
   assert.ok(gatewayMigration.includes('GRANT EXECUTE ON FUNCTION ghm.gateway_update_business_supplier_classification(bigint, bigint, boolean) TO ghm_actor_gateway'));
   assert.ok(gatewayMigration.includes('REVOKE ALL ON FUNCTION ghm.gateway_update_business_supplier_classification(bigint, bigint, boolean) FROM ghm_runtime'));
