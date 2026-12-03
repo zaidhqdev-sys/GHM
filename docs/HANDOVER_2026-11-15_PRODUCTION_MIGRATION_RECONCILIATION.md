@@ -854,3 +854,13 @@ Commits: `b9bb057133313da10f8a36940f598f30edc7bd6a` (Auth Issuer server), `02c8e
 The four commits were pushed sequentially to main. Earlier per-commit CI runs were cancelled as subsequent commits arrived; the final commit's push-triggered CI run was still in progress at the time of this handover entry. Therefore the source edits are committed and fetched back for verification, but CI qualification is not yet confirmed. Do not redeploy either Render service until the final CI run completes successfully and the precise Auth Issuer failure categories are inspected. Actor Gateway root cause remains unestablished because its previous failed deploy returned no app logs.
 
 No Render deployment, environment change, secret read/write, database permission change, SQL mutation, or production migration occurred. The production migration manifest remains empty.
+
+
+### 2026-12-03 — Auth Issuer diagnostic deployment triggered after CI success
+
+- Push-triggered GitHub Actions CI run #5930 for final diagnostic source commit `0d3a2dbb4a18c8028ada494ba1771e853c838a96` completed successfully.
+- Because the existing Auth Issuer Render service has auto-deploy disabled, a manual deployment was triggered: `dep-dc8kp1c9v7es739geo3g`, source commit `7c815926bbfdb5bd7dc6a18d935fb847978e4f8a` (the handover-only commit atop the diagnostic source commits).
+- Render confirmed deployment and build start at 2026-12-03 11:03:33Z. Build logs show repository checkout, Node.js 26.14.0 selection, successful `npm ci` (167 packages installed), and TypeScript build command `tsc` started. Render still reported `build_in_progress` on the latest status poll; no runtime startup logs or diagnostic failure categories are available yet.
+- Build output also reported 3 high-severity npm audit vulnerabilities. This is recorded as a dependency-security follow-up; no `npm audit fix` or dependency upgrade was run because that would be a separate change requiring review and CI.
+- Do not trigger another deployment while this one is in progress. After it reaches a terminal status, inspect its runtime logs for the safe Auth Issuer `failure_categories`. Do not change database grants based on inference; use the exact emitted categories and approved read-only verification first.
+- No environment variables, secrets, database permissions, or production data were changed. No production migrations were executed; migration manifest remains empty.
