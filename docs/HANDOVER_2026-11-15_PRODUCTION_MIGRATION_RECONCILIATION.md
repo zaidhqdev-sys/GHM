@@ -1394,3 +1394,16 @@ Re-fetched the clean branch source and exact first pending migration after the p
 - Safe local validation sequence: inspect \`git status --short --branch\` and \`git worktree list\` in \`C:\\GHM-main\`; fetch the named branch; add the isolated worktree only if that path does not already exist; run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\`. Do not run \`npm run migrate\`, \`npm run plan:migrations:production\`, or any production DB command for this code-only qualification.
 - If tests pass, next add a disposable PostgreSQL integration test for atomic migration effects + ledger insert, then update branch against current main and open a PR. Until those are complete, no production authorization.
 - No production database, migration, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Local validation preflight received; dirty worktrees preserved
+
+User supplied the PowerShell preflight from \`C:\\GHM-main\`:
+
+- \`C:\\GHM-main\` is on \`feat/actor-gateway-production-migration-batches\`, behind \`origin\` by 6, with numerous staged, unstaged, and untracked changes, including Actor Gateway migration/cutover work, package files, tests, scripts, a backup artifact, and other files.
+- Other existing worktrees are present, including \`C:\\GHM-pr296-reconcile\` on \`main\` and \`C:\\GHM-production-planner-20261203\`; none are to be altered for this validation.
+- Dedicated path \`C:\\GHM-comment-wrapper-20261203\` does not exist and is available.
+- Do not stash, reset, clean, switch, pull, or otherwise modify \`C:\\GHM-main\` or the other existing worktrees. Create a detached validation worktree at the available path from the fetched clean wrapper-fix branch.
+- Next local-only actions: fetch the exact branch, add detached worktree, confirm branch and clean status, run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\`. Stop on first failure and report exact output. No migration runner, planner, production DB connection, or deployment commands.
+- No repository-local worktree or user file was modified by the preflight; this handover note records the preservation boundary.
