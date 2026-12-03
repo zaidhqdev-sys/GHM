@@ -1193,3 +1193,12 @@ The owner clarified that **new businesses must also remain unresolved until the 
 - Disposable PostgreSQL qualification now verifies that a newly inserted business without an explicit classification returns `is_supplier IS NULL`; the same qualification verifies explicit owner supplier/contractor changes and denial of unauthorized/member/direct runtime writes.
 - This supersedes the earlier branch-handover bullets that described `DEFAULT false` for new rows or a separate NULL fixture. The final migration has no default and the new-business fixture itself is unresolved.
 - PR #320 remains draft/unmerged; CI must qualify the latest head. The production manifest remains empty. No production or recovery data/schema/permissions were changed.
+
+
+### 2026-12-03 — GHM CI correction for unresolved supplier profile compatibility
+
+- Exact-head CI run #5940 failed only in the pre-existing disposable Business Profile qualification script: two legacy-column assertions expected `is_supplier=false` after ordinary profile updates.
+- Under the owner-approved three-state contract, the disposable fixture is inserted without a classification and must remain `NULL`; ordinary profile updates must preserve that unresolved value. Both stale assertions were changed to expect `NULL`.
+- The separate supplier-classification qualification continues to test explicit owner/admin boolean changes through the signed Actor Gateway. This correction does not weaken authorization or alter the migration.
+- Connect exact-head quality run #409 passed. GHM exact-head CI requires a new run after this correction; no pass is claimed yet.
+- Production and recovery databases remain unchanged; no PR merged and no migration executed.
