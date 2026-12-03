@@ -328,3 +328,27 @@ The function EXECUTE allow-list check is conditional in production and runs only
 Use the existing dedicated `ghm_audit_login` psql terminal, first verify both transaction read-only settings are `on`, then inspect the exact runtime principal identity/attributes/memberships and the effective privileges that the startup assertion evaluates. Do not use Render's generic SQL connector for this: it connects as `ghm_app_user`/`ghm_db_user`, not `ghm_runtime`. Do not change any role, grant, environment variable, or deploy until the identity evidence is compared with the assertion's exact predicate.
 
 No deployment, restart, environment change, database mutation, or migration execution occurred in this follow-up. PR #322 remains open/draft/unmerged; production batch manifest remains empty.
+
+
+## Runtime principal audit follow-up — 2026-12-03 20:28Z
+
+The dedicated production psql terminal was re-verified before the activity query:
+- `current_user=session_user=ghm_audit_login`, database `ghm_db`.
+- `transaction_read_only=on` and `default_transaction_read_only=on`.
+
+The exact `ghm_runtime` role catalog query returned:
+- LOGIN true; INHERIT, SUPERUSER, CREATEDB, CREATEROLE, REPLICATION, and BYPASSRLS all false.
+- Database CONNECT true / CREATE false.
+- Schema `ghm` USAGE true / CREATE false.
+
+The membership query returned two rows with `ghm_db_user` as the member of `ghm_runtime`; neither row showed `ghm_runtime` as a member of another role. Both rows are permitted by the current `src/db/runtime-principal.ts` membership predicate, which allows `ghm_db_user` as the only role member of `ghm_runtime`. The role attributes and privilege predicates therefore match the source's expected role-level conditions.
+
+The subsequent `pg_stat_activity` query returned zero rows for `ghm_runtime`, `ghm_db_user`, and `ghm_app_user`. A visibility check then showed `pg_read_all_stats=false`, one visible database session, and one visible username (the audit session). Therefore the empty result is **not evidence that no Runtime connection exists**; the audit login cannot see other users' activity. The audit terminal's identity is not the Runtime connection identity.
+
+No production roles, grants, memberships, settings, environment variables, services, or deployments were changed. No SQL mutations or migrations were executed.
+
+### Current diagnostic conclusion
+
+The source at failed deployment commit `fe5a82d856f8733d0094e7d4599733da93537719` unconditionally calls `assertRuntimeDatabaseIdentity` after its first database query and before listening. The role-level attributes and privilege predicates pass the read-only catalog inspection, but the decisive condition `session_user=current_user='ghm_runtime'` has not been observed on an actual Runtime connection. The latest failed deployment remains a post-build process exit 1; Render's deployment detail does not expose the thrown startup message, and the prior log query returned no entries.
+
+Consequently the identity assertion remains a plausible startup failure point, but it is not confirmed. Do not alter the assertion, grant `pg_read_all_stats`, change the Runtime login, or redeploy speculatively. The next useful evidence must come from an approved, secret-safe startup diagnostic or an authorized way to observe the actual Runtime connection identity. The production batch manifest remains `[]`; PR #322 remains open/draft/unmerged.
