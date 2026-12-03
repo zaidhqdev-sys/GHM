@@ -1169,3 +1169,14 @@ The owner explicitly approved preserving all 16 businesses in the 2026-12-02 rec
 - Connect owner-facing classification selection is a coordinated application follow-up: expose the unresolved state to Business owners/admins, require an explicit supplier/contractor choice before directory submission, and retain the current free/early-access scope. Until that UI ships with this backend contract, unresolved businesses stay out of the supplier and contractor filtered lists.
 
 No production or recovery data/schema was changed by this source work. The production batch manifest remains empty; the planner remains non-executable until separately reviewed migrations are selected.
+
+
+### 2026-12-03 — Draft PR #320 opened for owner-verified supplier classification
+
+- Draft review PR: https://github.com/zaidhqdev-sys/GHM/pull/320
+- Branch: `fix/preserve-unresolved-supplier-classification-20261203`.
+- The PR changes only the pending supplier migration, GHM supplier contracts/mappers, supplier migration contract test, disposable supplier qualification, and this handover.
+- The branch was compared with main: 10 commits ahead, 0 behind at the initial PR head; nine files changed. PR #320 is draft and unmerged.
+- Exact-head GitHub Actions was queried for initial head `9cc604cfda32fd8995380452070441e446fc15af`; no workflow run/status was returned at the time of this entry. Do not claim CI pass. A follow-up test-only commit simplifies a static boundary assertion; CI must qualify the final PR head.
+- The Connect owner-facing explicit selection UI is not part of PR #320. It remains a separate coordinated change: owners/admins must see an unresolved state and explicitly choose supplier or contractor before directory submission. Until then, NULL rows remain excluded from both filtered lists.
+- No PR merge, production migration, recovery DB mutation, production data change, permission change, Render/Vercel setting change or deployment occurred.
