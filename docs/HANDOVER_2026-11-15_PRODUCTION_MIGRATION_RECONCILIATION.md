@@ -1351,3 +1351,17 @@ The prior investigation branch had diverged because handover-only commits were a
 - GitHub Actions checks \`quality\` and \`web-quality\` were in progress at last inspection; Cloudflare Pages preview deployment completed successfully. These statuses are not test pass evidence yet.
 - PR remains draft. Do not merge until the actual build, focused tests, and disposable PostgreSQL transaction-boundary qualification pass. The source adjustment only handles leading comments; trailing-comment/wrapper variants still need explicit consideration.
 - No production batch was authorized or executed; no production database, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — PR #321 CI progress update
+
+Latest observed GitHub Actions state for head \`b7428e3ec9651b19f9f6a8c7a505d249af145820\`:
+- \`web-quality\`: success.
+- Cloudflare Pages preview: success.
+- \`quality\`: still in progress at last poll; not a completed green result.
+- Within \`quality\`, completed successfully: Node build; all repository migrations applied to disposable PostgreSQL; isolated Auth Issuer principal qualification; isolated Actor Gateway principal qualification; Actor Gateway local Workers runtime smoke test; Argon2id WASM/native PHC interoperability; provider attestation provisioning; storage dual-proof transitions; and legacy storage metadata grant revocation/rollback.
+- The job was currently executing signed Connect Business provisioning, membership isolation, and rollback qualification. The overall test suite and remaining later steps had not yet been reached at last inspection.
+- A workflow job log download attempt returned a storage 404, so no log-derived claims are made.
+- PR #321 remains draft and must remain unmerged until \`quality\` finishes successfully and the focused wrapper tests are confirmed to have run. Disposable PostgreSQL migration application is useful integration evidence but is not a substitute for checking the specific new regression tests and the transaction-boundary assertion.
+- No production batch, production SQL, role, grant, secret, Render service, or deployment was changed.
