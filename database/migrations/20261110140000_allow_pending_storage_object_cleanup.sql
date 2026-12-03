@@ -42,7 +42,6 @@ $$;
 
 ALTER FUNCTION ghm.storage_mark_deletion_pending(bigint) OWNER TO ghm_schema_owner;
 ALTER FUNCTION ghm.storage_mark_deletion_pending(bigint) SET search_path = pg_catalog, ghm;
-REVOKE ALL ON FUNCTION ghm.storage_mark_deletion_pending(bigint) FROM PUBLIC, ghm_migrator;
-GRANT EXECUTE ON FUNCTION ghm.storage_mark_deletion_pending(bigint) TO ghm_runtime;
+REVOKE ALL ON FUNCTION ghm.storage_mark_deletion_pending(bigint) FROM PUBLIC, ghm_runtime, ghm_migrator;
 
 COMMIT;
