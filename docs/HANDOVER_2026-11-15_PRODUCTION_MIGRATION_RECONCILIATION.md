@@ -722,3 +722,21 @@ A fresh production read-only planner was run from the user's local `C:\\GHM-migr
 The dedicated production audit login was checked in a `BEGIN READ ONLY` transaction on 2026-12-03. Observed identity was `current_user=session_user=ghm_audit_login`, database `ghm_db`, and `transaction_read_only=on`. PostgreSQL returned `has_table_privilege(current_user, 'ghm.storage_object', 'SELECT') = false`. The transaction was rolled back.
 
 Therefore the dedicated audit login cannot directly inventory production `ghm.storage_object` rows. No query against the table was attempted, and no grants, role changes, credential substitutions, production data changes, or migrations were made. Do not grant SELECT merely to complete this audit. Next evidence path to assess: use the already verified isolated 2026-12-02 local recovery restore for read-only storage lifecycle counts, clearly labelling it as point-in-time backup evidence rather than a live production count; alternatively obtain an explicitly approved read-only production evidence route from the database owner. The storage migration remains unqualified for production batch selection until row-state/data-effect evidence and backup freshness implications are reviewed.
+
+
+### 2026-12-03 — isolated recovery storage lifecycle inventory
+
+The user completed the read-only storage lifecycle inventory against the isolated local recovery database on 2026-12-03.
+
+- Correct local target: PostgreSQL 18.6 on port 5433, database `ghm_recovery_verify_20261202`. The initial attempt used port 5432, which belongs to the separate PostgreSQL 17 service; that attempt failed password authentication and did not execute the inventory.
+- Confirmed inventory session identity: `current_user=session_user=postgres`; `transaction_read_only=on`; relation `ghm.storage_object` resolved successfully.
+- Grouped result: `deleted` = 2 rows, with both `available_at` and `deleted_at` set; `pending` = 2 rows, with both timestamps NULL.
+- Total rows inspected: 4.
+- Rows violating the proposed lifecycle constraint from migration `20261110140000_allow_pending_storage_object_cleanup`: 0.
+- Transaction completed with explicit `ROLLBACK`.
+
+This is evidence only for the isolated 2026-12-02 recovery snapshot. It does not establish current production row counts, prove that no later production changes occurred, or reconcile provider-side object state. It is not a live production inventory and does not independently authorize selection or execution of the storage migration.
+
+No Render database query against `ghm.storage_object`, production SQL write, migration, role/grant/ACL change, credential change, deployment, or application-data change occurred during this local inventory. The production migration manifest remains empty; no production migration has been executed.
+
+**Next safe step:** retain this backup-time inventory as supporting evidence, then determine whether a minimally scoped, owner-approved read-only production inventory can be provided without granting the audit login broad table access. Until current production state and provider reconciliation are qualified, keep the storage migration out of any execution batch.
