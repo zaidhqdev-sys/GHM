@@ -7,9 +7,9 @@ This handover records the comment-aware migration transaction-wrapper fix in PR 
 - Repository: `zaidhqdev-sys/GHM`
 - PR: #321 — `fix(db): strip transaction wrapper after leading SQL comments`
 - Branch: `fix/comment-aware-migration-wrapper-20261203`
-- Verified branch head after normal push: `0443ba856e415f277ed81048184aee6d6a2f428d`
-- Branch was merged locally with latest `origin/main` and pushed without force; subsequent fetch confirmed local and remote heads matched.
-- PR remains draft; do not merge solely on the basis of this qualification.
+- Source branch was merged locally with latest `origin/main` and pushed without force; subsequent fetch confirmed local and remote heads matched at `0443ba856e415f277ed81048184aee6d6a2f428d`.
+- Qualification handover and PR description were then committed to the same branch; the current PR head is `497907676e2ba36ade25ccf046280ad86cf74eab`.
+- PR #321 is now marked ready for review, remains open, and is not merged.
 
 ## Root cause and fix
 
@@ -31,14 +31,18 @@ The target was prepared with the existing local `ghm_migrator` and `ghm_schema_o
 
 All three actual-runner assertions passed. The expected failure cases returned PostgreSQL errors and non-zero runner exits; these were intentional test conditions.
 
+## CI and review state
+
+At the current PR head, GitHub Actions checks `quality` and `web-quality` completed successfully, and the Cloudflare Pages preview deployment completed successfully. The PR was reviewed for the changed source, focused tests, and added handover; no blocking review threads or submitted reviews were present at the time checked. It was marked ready for review, not merged.
+
 ## Qualification boundaries and remaining actions
 
 - The qualification used temporary fixture SQL and the compiled runner; the temporary fixture directory was removed after the tests.
 - The local qualification database was intentionally left in place. Do not drop it or alter unrelated local databases without explicit approval.
 - This does not execute or authorize any Render/production migration, change the production batch manifest, or change production roles, grants, schema, or data.
 - `config/production-migration-batches.json` remains empty (`[]`); production migration planning remains non-executable until an explicit authorized batch is prepared and separately reviewed.
-- PR #321 remains draft pending CI/review and normal merge authorization.
+- PR #321 remains open pending review/merge decision. No production migration is authorized by this code qualification.
 
 ## Next step
 
-Verify PR #321 checks and review the final diff on the pushed branch. Keep production migration execution separate from this code qualification.
+Obtain review/merge authorization for PR #321. Keep production migration execution separate from this code qualification.
