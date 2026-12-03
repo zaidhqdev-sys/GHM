@@ -58,7 +58,6 @@ ALTER FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boole
   OWNER TO ghm_schema_owner;
 ALTER FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean)
   SET search_path = pg_catalog, ghm;
-REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) TO ghm_runtime;
+REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM PUBLIC, ghm_runtime, ghm_migrator;
 
 COMMIT;
