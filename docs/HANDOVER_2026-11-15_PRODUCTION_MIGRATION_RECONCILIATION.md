@@ -623,3 +623,11 @@ The query was read-only. It did not inspect storage-object row contents, because
 - Before any production execution, rerun the authoritative migration audit using `ghm_audit_login` with verified TLS and read-only transaction; verify the pending prefix and checksums against current main; obtain a suitable read-only storage lifecycle inventory; retain the business classification null-to-false impact evidence; qualify new-table and function rollback/compensation; and review the exact five-entry batch manifest and execution plan.
 - The successful isolated restore remains a logical restore only. It used `--no-owner --no-privileges`, and the 2026-12-02 numbered data payloads matched the 2026-11-23 export. It does not replace the current live ledger audit or storage-row inventory.
 - No production migration, SQL write, role, membership, ACL, grant, Render setting, secret, deployment, restart, DNS, Connect route, QuoteFlow backend, APK, payment action, or user data changed during this PR merge and read-only recheck.
+
+### 2026-12-03 — migration-ledger access boundary during post-merge preflight
+
+After PR #319 was merged, a read-only attempt to query `ghm.ghm_schema_migrations` through the Render Postgres query connector returned `permission denied for table ghm_schema_migrations`. The connector's effective identity remains the restricted `ghm_app_user` / `ghm_db_user`, not `ghm_audit_login`.
+
+This is an access boundary, not an empty ledger and not evidence of a ledger failure. No privilege escalation, role switch, grant, or alternate application identity was attempted. The authoritative fresh ledger/checksum/pending-prefix audit must use the already-provisioned `ghm_audit_login` with verified TLS and a read-only transaction, using the repository's `scripts/plan-production-migrations.mjs` audit path. Until that audit is available, do not populate the production batch manifest or execute a migration.
+
+At the time of this note, post-merge CI run #47071470275 on main commit `55ff229533d447579b3c5ce59404ce384288e35d` had `web-quality` passed and `quality` still running its test suite, with no failure reported. The exact-head pre-merge CI run #47070139229 had both jobs passed.
