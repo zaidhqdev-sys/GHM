@@ -33,7 +33,7 @@ const mapBusiness = (row: any): BusinessIdentity => ({
   avatarLetter: row.avatar_letter ?? null,
   avatarColor: row.avatar_color ?? null,
   yearsInBusiness: row.years_in_business === null || row.years_in_business === undefined ? null : Number(row.years_in_business),
-  isSupplier: row.is_supplier === true,
+  isSupplier: row.is_supplier === null || row.is_supplier === undefined ? null : row.is_supplier === true,
   logoUrl: row.logo_storage_object_id === null || row.logo_storage_object_id === undefined ? null : `/api/v1/public/businesses/${Number(row.id)}/logo`,
   insuranceVerified: row.insurance_verified === true,
   jobsCompleted: Number(row.jobs_completed ?? 0),
