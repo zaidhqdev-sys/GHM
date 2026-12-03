@@ -30,6 +30,16 @@ test('rejects a checksum for genuinely different migration SQL', () => {
   assert.equal(matchesMigrationSqlChecksum(checksum, 'SELECT 2;\n'), false);
 });
 
+test('strips a transaction wrapper after leading SQL line comments', () => {
+  const sql = '-- legacy migration header\n-- compatibility note\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
+  assert.equal(normalizeMigrationSqlForExecution(sql), '-- legacy migration header\n-- compatibility note\nSELECT 1;\n');
+});
+
+test('strips a transaction wrapper after nested leading block comments', () => {
+  const sql = '/* header /* nested */ still header */\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
+  assert.equal(normalizeMigrationSqlForExecution(sql), '/* header /* nested */ still header */\nSELECT 1;\n');
+});
+
 test('strips a leading UTF-8 BOM before executing SQL without changing checksum input', () => {
   const withBom = '\uFEFFSELECT 1;\n';
   assert.equal(normalizeMigrationSqlForExecution(withBom), 'SELECT 1;\n');
