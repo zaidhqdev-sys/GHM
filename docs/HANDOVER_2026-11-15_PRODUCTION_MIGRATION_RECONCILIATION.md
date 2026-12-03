@@ -1474,3 +1474,22 @@ The exact first five production-pending migrations were also rechecked on curren
 PR #321 remains open and draft at head `b7428e3ec9651b19f9f6a8c7a505d249af145820`; it has the two intended source/test files. The local isolated worktree build and focused test run at `353289b5` passed earlier (TypeScript build; 17 focused tests). Keep the PR draft pending a reproducible repository-owned qualification that exercises the actual runner path safely, plus final review of the exact proposed migration batch and its security cutover ordering. Do not merge or execute production migrations on the strength of the harness alone.
 
 The local qualification database `ghm_runner_qualification_20261203` is intentionally left in place; do not drop it or modify the pre-existing `ghm_recovery_verify_20261202`, `ghm_restore_20261116`, or `ghm_payfast_qualification` databases. The production batch manifest remains empty. No production SQL, database, role, grant, secret, Render service, or deployment was changed.
+
+
+### 2026-12-03 — PR #321 actual compiled-runner qualification and merge (supersedes earlier qualification boundary above)
+
+The earlier same-day notes correctly described the initial normalizer-only/transaction-harness evidence at that point in time. They are superseded by the completed actual-runner qualification below; retain them as chronological history, not as the current status.
+
+- PR #321, `fix(db): strip transaction wrapper after leading SQL comments`, was merged to `main` after all final-head checks passed.
+- Squash merge commit: `50e86338cf5600fe686f59b91d55f0e19ffe0432`.
+- GitHub final-head checks on `3d5ac79a9840f7ce67fcea99f89ea78df79cf5f9`: `quality` PASS, `web-quality` PASS, Cloudflare Pages PASS.
+- Post-merge GitHub verification: PR #321 is closed/merged and `main` resolves to the merge commit.
+- The full compiled entry point `dist/db/migrate.js` was invoked against the disposable local PostgreSQL 18.6 database `ghm_runner_qualification_20261203` using the local `ghm_migrator` / `ghm_schema_owner` role model. This is stronger than the earlier normalizer-only harness and does exercise the actual runner.
+- Actual runner success path: bootstrap plus a migration with three leading SQL comments before `BEGIN;`; both ledger entries/checksums and the fixture row were verified.
+- Actual runner ledger-insert rejection path: failed as intended; migration-created table, trigger function, trigger and ledger row were absent after rollback.
+- Actual runner multi-migration failure path: failed as intended; earlier and failing migration DDL and new ledger entries were rolled back. Two baseline ledger rows remained.
+- All three actual-runner assertions passed. The detailed evidence and exact boundaries are recorded in `docs/06_Implementation/HANDOVER_2026-12-03_MIGRATION_WRAPPER_QUALIFICATION.md`.
+
+**Current boundary:** this qualifies the runner's transaction/wrapper/ledger atomicity behavior on a disposable local database. It does not qualify the semantics/security of the first five real production migrations, does not verify current production migration ledger state, and does not authorize production execution. `config/production-migration-batches.json` remains `[]`. The local qualification database is intentionally retained; do not drop it. No Render/production database, role, grant, secret, service, deployment or data was changed.
+
+**Next action:** continue with a read-only, exact migration-batch reconciliation against the current mainline and authoritative production ledger evidence. Resolve the existing Auth Issuer/runtime ACL prerequisite and backup/restore gates before proposing any batch. Do not execute production migrations or populate the manifest without separate explicit authorization.
