@@ -250,6 +250,11 @@ jobs:
       - name: Apply all migrations to disposable PostgreSQL
         run: npm run migrate
 
+      - name: Qualify exact first-five migration ledger and legacy RPC ACLs
+        run: |
+          node --check scripts/qualify-initial-runtime-rpc-grant-remediation-postgres.mjs
+          node scripts/qualify-initial-runtime-rpc-grant-remediation-postgres.mjs
+
       - name: Qualify Business Analytics runtime grants, deduplication, trigger and dashboard on disposable PostgreSQL
         run: node scripts/qualify-business-analytics-postgres.mjs
 
