@@ -6,7 +6,8 @@ This is a source-only security remediation proposal for three pending migrations
 
 - Repository: `zaidhqdev-sys/GHM`
 - Branch: `fix/pending-migration-runtime-rpc-grants`
-- Base: current `main` at branch creation
+- Base: `main` at `a3872ccd0db8dd75b756d716e70fa2139994b4db`
+- Qualified branch head: `79beb50835f37bf5a46d48370aba24bf20f22ad3`
 - Status: source remediation and explicit first-five disposable migration ledger/checksum + runtime ACL qualification passed in exact-head CI run #5967; production read-only planner refresh remains outstanding
 - Production batch manifest remains `[]`
 - No production SQL, grants, role changes, data changes, Render deployment, or migration execution performed
@@ -33,7 +34,7 @@ The exact-head CI run for commit `bdb65b57025a12ee10ff945078f3671c7c742eac` comp
 
 The first PR CI run exposed an expected integration gap: the exact runtime SECURITY DEFINER EXECUTE allowlist still modeled the legacy capability and storage functions as present before their later manual cutovers. The isolated Actor Gateway principal qualification therefore failed before later qualification steps could run. The web-quality job passed. These stale expectations were corrected in the branch, and the latest exact-head run now passes both CI jobs.
 
-The branch now removes the four no-longer-runtime-executable signatures from the reviewed pre-cutover runtime baseline, removes the capability-governance group from the manual-cutover stage model, and removes the deletion-pending function from the later storage metadata cutover group. This keeps the staged runtime allowlist aligned with the new initial-migration ACLs rather than treating these already-revoked functions as future revocations. The corresponding 10-group / 1,024-stage model and tests have been updated. Exact-head CI must confirm this reconciliation.
+The branch now removes the four no-longer-runtime-executable signatures from the reviewed pre-cutover runtime baseline, removes the capability-governance group from the manual-cutover stage model, and removes the deletion-pending function from the later storage metadata cutover group. This keeps the staged runtime allowlist aligned with the new initial-migration ACLs rather than treating these already-revoked functions as future revocations. The corresponding 10-group / 1,024-stage model and tests have been updated. This reconciliation was confirmed by exact-head CI run #5967.
 
 ## Tests changed
 
@@ -45,7 +46,7 @@ The existing migration contract tests now assert that the three legacy RPC sets 
 - `src/db/runtime-database-privileges.ts`
 - `src/db/runtime-database-privileges.test.ts`
 
-The initial exact-head CI run failed at the Actor Gateway principal qualification because the runtime allowlist still expected the removed signatures. The allowlist and stage tests have since been corrected; exact-head CI is now green. The CI suite includes disposable PostgreSQL storage persistence, signed provider workflow, and storage ACL revocation/rollback qualification. The explicit first-five disposable migration ledger/checksum and ACL qualification passed in exact-head CI run #5967 on commit `7ccac019a2049b3b853cf16d650e94c21c2072d5`.
+The initial exact-head CI run failed at the Actor Gateway principal qualification because the runtime allowlist still expected the removed signatures. The allowlist and stage tests have since been corrected; exact-head CI run #5967 is green. The CI suite includes disposable PostgreSQL storage persistence, signed provider workflow, and storage ACL revocation/rollback qualification. The explicit first-five disposable migration ledger/checksum and ACL qualification passed in exact-head CI run #5967 on commit `7ccac019a2049b3b853cf16d650e94c21c2072d5`. The handover was subsequently updated on the same PR branch; the current head is `79beb50835f37bf5a46d48370aba24bf20f22ad3`.
 
 ## Explicit first-five disposable migration qualification
 
@@ -65,6 +66,12 @@ These are pending source migrations, not migrations recorded as applied in the l
 
 The previously recorded production plan was non-executable and showed no authorized batch. That snapshot must not be represented as refreshed by this source change.
 
+### Source-prefix reconciliation performed 2026-12-03
+
+The current `main` still contains the pre-remediation versions of the three edited migrations; PR #322 is intentionally unmerged. The remediation branch is based on the current main SHA above. Direct repository inspection of the branch's `config/pending-migrations.production.json` confirms 55 allowlisted pending entries and that the first five are exactly, in order: `20261110010000`, `20261110100000`, `20261110120000`, `20261110140000`, `20261110160000`. These match the five migration versions explicitly qualified in CI run #5967. The branch's `config/production-migration-batches.json` remains `[]`.
+
+This is a source/allowlist prefix check only. The production planner has not yet been rerun because it requires the existing dedicated `ghm_audit_login` connection with verified TLS, database `ghm_db`, and the explicit Render host. Do not substitute the Render generic read-only SQL connector or another database principal: the planner asserts exact `current_user=session_user=ghm_audit_login` and a read-only transaction. Run the planner from a clean worktree of this remediation branch using the user's existing ignored `.env` audit configuration; do not copy or print credentials into GitHub or chat.
+
 ## Explicit non-actions
 
 - No production migration or SQL was executed.
@@ -72,7 +79,7 @@ The previously recorded production plan was non-executable and showed no authori
 - No manifest entries were added.
 - No changes were made directly to `main`.
 - No Render service or product routing was changed.
-- No claim is made that the full test suite or disposable PostgreSQL semantic qualification has passed for this branch.
+- Exact-head CI run #5967 passed `quality` and `web-quality`; the explicit first-five disposable migration ledger/checksum/ACL qualification passed. This is not production ledger/ACL evidence.
 
 ## Next step
 
