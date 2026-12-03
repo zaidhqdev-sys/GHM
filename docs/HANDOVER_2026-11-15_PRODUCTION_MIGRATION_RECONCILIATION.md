@@ -1420,3 +1420,17 @@ User ran the approved PowerShell sequence successfully:
 - Existing dirty \`C:\\GHM-main\` and all other worktrees were left untouched.
 - Next step is to run \`npm ci\`, \`npm run build\`, then \`node --test dist/db/migration-checksum.test.js\` from the isolated worktree only. Stop on first failure. Do not run migrations/planner/production DB commands.
 - No source changes, production database operations, or deployments occurred during worktree creation.
+
+
+
+### 2026-12-03 — Comment-prefixed wrapper fix passes build and focused tests
+
+User ran validation in the isolated clean worktree \`C:\\GHM-comment-wrapper-20261203\` at commit \`353289b5\`:
+
+- \`npm ci\`: passed; 167 packages installed. npm reported 3 high-severity audit findings and an \`argon2@0.41.1\` install-script approval warning. No \`npm audit fix\` or install-script approval was run.
+- \`npm run build\`: passed (\`tsc\`).
+- \`node --test dist/db/migration-checksum.test.js\`: 17 tests passed, 0 failed, including both new leading line-comment and nested block-comment wrapper regressions.
+- Final git status remained clean (\`## HEAD (no branch)\`).
+- This establishes build and unit-test qualification for the current code snapshot only. It does not yet establish database-level atomicity between migration effects and ledger insertion.
+- Next: inspect available existing disposable-PostgreSQL qualification harnesses and run a transaction/ledger rollback proof against a disposable local database only. Do not use Render production, recovery, or audit databases. If no safe disposable database is available, request a local isolated PostgreSQL test target and do not infer atomicity.
+- No migration execution against production, no production schema/permission changes, no Render deployments, and no dependency remediation were performed.
