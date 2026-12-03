@@ -352,3 +352,16 @@ No production roles, grants, memberships, settings, environment variables, servi
 The source at failed deployment commit `fe5a82d856f8733d0094e7d4599733da93537719` unconditionally calls `assertRuntimeDatabaseIdentity` after its first database query and before listening. The role-level attributes and privilege predicates pass the read-only catalog inspection, but the decisive condition `session_user=current_user='ghm_runtime'` has not been observed on an actual Runtime connection. The latest failed deployment remains a post-build process exit 1; Render's deployment detail does not expose the thrown startup message, and the prior log query returned no entries.
 
 Consequently the identity assertion remains a plausible startup failure point, but it is not confirmed. Do not alter the assertion, grant `pg_read_all_stats`, change the Runtime login, or redeploy speculatively. The next useful evidence must come from an approved, secret-safe startup diagnostic or an authorized way to observe the actual Runtime connection identity. The production batch manifest remains `[]`; PR #322 remains open/draft/unmerged.
+
+
+## Exact-head CI and PR state refresh — 2026-12-03 20:49Z
+
+Rechecked PR #322 directly after the Cloudflare/browser concern:
+- PR remains open, draft, unmerged; base `main`; current head `21e256f9a48ee23a53097b3bce9c8e70f9986c30`.
+- Exact-head workflow run #5978 (`47196713686`) completed successfully.
+- Both `quality` and `web-quality` jobs completed successfully.
+- The quality job completed the explicit `Qualify exact first-five migration ledger and legacy RPC ACLs` disposable PostgreSQL qualification and the broader test/security qualification steps.
+- The web-quality job completed its build, tests, and dependency/security checks.
+- Browser/Cloudflare challenge is therefore separate from CI execution; it is not a CI failure.
+
+The latest handover update is documentation-only. Production batch manifest remains `[]`. The migration-prefix/exposure-window and fresh restore-verified backup requirements remain separate production gates. No merge, deployment, production SQL, grant change, or migration execution was performed.
