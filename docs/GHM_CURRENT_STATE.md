@@ -16,6 +16,36 @@ Recovery-token delivery remains unavailable: generic password-recovery and Quote
 
 Production issuer deployment/cutover remains blocked by the Render PostgreSQL role/ownership resolution, a fresh independently verified production backup (the last known backup is 4 November 2026), reviewed role/network/TLS topology, recovery delivery decision, exact-head qualification, and separately approved deployment/routing/cutover/rollback sequencing. No production database, credentials, secrets, service, deployment, or product routing was changed by this construction work. No paid infrastructure was introduced.
 
+## Current execution checkpoint — 2026-12-03 (supersedes earlier dated status below)
+
+**Verified main:** `43f965427c7990588630c379db3f4b26ba613766` at the time this entry was written. This is a documentation-only reconciliation after PR #321.
+
+### Recently merged work
+
+- **PR #321** comment-aware migration transaction-wrapper normalization merged as `50e86338cf5600fe686f59b91d55f0e19ffe0432`. Final exact-head `quality`, `web-quality`, and Cloudflare Pages checks passed. The actual compiled `dist/db/migrate.js` was qualified on disposable local PostgreSQL 18.6 for comment-prefixed success, ledger-insert rollback, and whole-batch rollback. Full evidence: [migration wrapper qualification handover](06_Implementation/HANDOVER_2026-12-03_MIGRATION_WRAPPER_QUALIFICATION.md).
+- **PR #320** preserves supplier classification as three-state TRUE/FALSE/NULL; all 16 Supabase-era businesses in the recovery snapshot remain unresolved NULL, and new businesses also remain NULL until explicit owner/admin choice. No backfill or contractor inference. The legacy 16 rows are not a GHM go-live blocker. Connect owner UI is a post-launch workflow requirement, not a database/startup gate.
+- **PR #319** enforces the five-migration production batch ceiling; merged as `55ff229533d447579b3c5ce59404ce384288e35d`.
+- **PR #305** production migration batch guard is merged as `bdbc6af93197c26f6a34549177025c4806f51745`.
+
+### Current production boundary
+
+- `config/production-migration-batches.json` remains `[]`. PR #321's runner qualification does not authorize production migration execution.
+- The actual-runner qualification proves wrapper/transaction/ledger atomicity on a disposable local database only. It does not qualify the semantic/security behavior of the proposed first five real migrations or establish current production ledger state.
+- The latest recorded production Auth Issuer inventory still shows a mismatch between the live runtime's executable auth functions and the staged issuer cutover's expected overlap. The Stage 1/Stage 2 cutover artifacts must not be run until the exact pending migration sequence, runtime ACL reconciliation, backup/restore evidence, and cutover rollback are reconciled.
+- No production SQL, role, grant, credential, secret, Render service, deployment, or traffic change was made by PRs #319–#321 or this documentation reconciliation.
+
+### Open PR disposition from current GitHub inventory
+
+- **#243** supplier-classification predecessor is a historical stacked PR; the consolidated Actor Gateway path was merged via #272, with current NULL semantics subsequently merged via #320. Do not merge #243 independently.
+- **#285** production batch execution predecessor is historical/superseded by merged #305/#319. Preserve it; do not merge independently.
+- **#286** storage metadata runtime ACL cutover model remains an old draft based on an obsolete main checkpoint. Do not merge or deploy it without a fresh source/production reconciliation.
+- **#233** PayFast ITN timestamp change remains parked because provider timezone semantics are unverified; payments remain out of active scope.
+- **#201** QuoteFlow legal acceptance is a later legal-document capability, not a prerequisite for the free early-access Connect/QuoteFlow launch. Preserve the draft; do not let it gate launch.
+
+### Next actionable work
+
+Continue with the product-first GHM launch path: refresh the read-only production migration/ACL planner against the current merged mainline and authoritative migrator ledger evidence, then reconcile the exact contiguous first batch and its security exposure window. Keep the batch manifest empty until the proposed batch and backup/rollback evidence are reviewed and separately authorized. In parallel, do not treat the 16 unresolved supplier classifications or later legal acceptance as launch blockers.
+
 ## Purpose
 
 This document is the current navigation point for GHM construction state. It reconciles the living architecture/evidence record against the consolidated mainline and explicitly separates qualified construction capability from remaining production-replacement work.
