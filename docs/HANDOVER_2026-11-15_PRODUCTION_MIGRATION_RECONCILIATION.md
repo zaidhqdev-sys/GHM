@@ -1235,3 +1235,17 @@ This entry supersedes earlier historical draft-status notes in this handover:
 - Source review identified a pre-production security/transaction review item: the supplier migration grants `EXECUTE` on its SECURITY DEFINER function to `ghm_runtime`, while the signed Actor Gateway cutover is later in the pending chain. The earlier capability-governance migration also grants runtime execution to caller-account-ID SECURITY DEFINER functions before its gateway cutover. Do not execute these earlier migrations until the complete contiguous sequence and exposure window are explicitly reviewed; do not bypass the batch selector.
 - The migration runner opens an outer transaction, but individual migration files contain their own explicit `BEGIN`/`COMMIT` boundaries (including the first pending migrations). Therefore do not assume the selected five-migration batch is one atomic database transaction. This transaction behavior requires a focused runner qualification before production migration execution.
 - No Render database changes, grants, role changes, service deployments, or Connect merges were made during this review. Connect PR #76 remains unmerged pending a live, qualified GHM endpoint.
+
+
+
+### 2026-12-03 — Owner clarification: legacy Supabase businesses are not a GHM launch blocker
+
+The owner clarified that the 16 businesses in the 2026-12-02 recovery snapshot originally registered while Connect was live on Supabase. Their supplier/contractor classification is not a prerequisite for GHM launch.
+
+- Preserve their existing `is_supplier IS NULL` values during migration. Do not infer supplier or contractor status, backfill NULL, or require the 16 owners to classify before GHM goes live.
+- Once Connect is live on GHM, each Business account owner/administrator can explicitly choose Supplier or Contractor in the owner-facing profile flow.
+- Unresolved businesses may remain excluded from supplier/contractor-filtered Marketplace results until their owners verify the classification. This is expected product behavior, not a platform/database release blocker.
+- New businesses also remain NULL until explicit owner/administrator choice, as implemented by merged GHM PR #320.
+- The coordinated Connect owner UI in PR #76 remains necessary for the intended post-launch owner workflow, but the historical 16 unresolved rows do not block migration or GHM service startup.
+- Keep separate technical release gates intact: the production migration runner's handling of transaction boundaries must be qualified/fixed; the selected contiguous migration batch and supplier security cutover sequence must be reviewed; required GHM services must be manually deployed and health/route qualified. Do not use the legacy NULL population as a reason to delay launch.
+- Production batch manifest remains empty. No production SQL, row data, role, grant, secret, Render setting, or deployment was changed by this clarification.
