@@ -181,12 +181,8 @@ ALTER FUNCTION ghm.create_capability_draft(bigint,text,text,text,uuid,integer,te
 ALTER FUNCTION ghm.update_capability_draft(bigint,uuid,text,text,text,uuid,integer,text,integer) SET search_path = pg_catalog, ghm;
 ALTER FUNCTION ghm.transition_capability_lifecycle(bigint,uuid,text,uuid,integer) SET search_path = pg_catalog, ghm;
 
-REVOKE ALL ON FUNCTION ghm.create_capability_draft(bigint,text,text,text,uuid,integer,text,integer) FROM PUBLIC, ghm_migrator;
-REVOKE ALL ON FUNCTION ghm.update_capability_draft(bigint,uuid,text,text,text,uuid,integer,text,integer) FROM PUBLIC, ghm_migrator;
-REVOKE ALL ON FUNCTION ghm.transition_capability_lifecycle(bigint,uuid,text,uuid,integer) FROM PUBLIC, ghm_migrator;
-
-GRANT EXECUTE ON FUNCTION ghm.create_capability_draft(bigint,text,text,text,uuid,integer,text,integer) TO ghm_runtime;
-GRANT EXECUTE ON FUNCTION ghm.update_capability_draft(bigint,uuid,text,text,text,uuid,integer,text,integer) TO ghm_runtime;
-GRANT EXECUTE ON FUNCTION ghm.transition_capability_lifecycle(bigint,uuid,text,uuid,integer) TO ghm_runtime;
+REVOKE ALL ON FUNCTION ghm.create_capability_draft(bigint,text,text,text,uuid,integer,text,integer) FROM PUBLIC, ghm_runtime, ghm_migrator;
+REVOKE ALL ON FUNCTION ghm.update_capability_draft(bigint,uuid,text,text,text,uuid,integer,text,integer) FROM PUBLIC, ghm_runtime, ghm_migrator;
+REVOKE ALL ON FUNCTION ghm.transition_capability_lifecycle(bigint,uuid,text,uuid,integer) FROM PUBLIC, ghm_runtime, ghm_migrator;
 
 COMMIT;
