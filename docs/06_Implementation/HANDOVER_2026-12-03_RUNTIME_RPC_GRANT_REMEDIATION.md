@@ -283,3 +283,20 @@ The source-at-historical-successful-deploy shows that the last known successfull
 ### Next investigation
 
 Diagnose the 2026-11-15 failed deployment `dep-dbsva6c9v7es73bordlg` and preceding build failure `dep-dbsv8cuk1f9s73ada3ig` from Render's available event/build details or the dashboard's deploy log view. The Render logs API query returned no entries for the latest failed window, so obtain the exact failure reason before changing source, configuration, or triggering another deployment. Keep Actor Gateway deployment blocked until its own failure cause is similarly established. No deploy should be triggered merely to refresh status.
+
+
+## Follow-up — classify the 2026-11-15 Runtime deploy failure — 2026-12-03
+
+Further Render event inspection refined the earlier failure record:
+
+- Event `evt-dbsv8fjo00dc73clb5lg`: the 2026-11-15 18:04:45Z build for `dep-dbsv8cuk1f9s73ada3ig` failed with non-zero exit 2. The existing 2026-11-15 build handover records TypeScript missing declaration errors because the build command omitted devDependencies.
+- Event `evt-dbsvab19aqoc73ac97gg`: the later build for `dep-dbsva6c9v7es73bordlg` succeeded at 18:08:44Z.
+- Event `evt-dbsvaenj5k9c73f58d20`: that later deployment ended failed at 18:08:58Z with `failure.nonZeroExit=1`, `evicted=false`. This is a post-build process/startup failure, not another TypeScript build failure.
+- Current Render service metadata reports Build Command `npm ci --include=dev && npm run build` and Start Command `npm start` (which resolves in the checked source's `package.json` to `node dist/server.js`). This confirms the dev-dependency build-command correction is currently reflected in service configuration; it does not resolve the later startup exit.
+- The 2026-11-15 deployment commit `fe5a82d...` changed only the handover document, not runtime source. At that source revision, `src/server.ts` performs startup checks in this order: database connection/query, strict runtime principal assertion (both session_user and current_user must be `ghm_runtime`, with least-privilege flags and no untrusted memberships), then—only when non-production or `GHM_RUNTIME_FUNCTION_ALLOWLIST_ENFORCED=true`—the exact SECURITY DEFINER EXECUTE allow-list assertion; it then listens on the configured port. Module initialization also requires production `GHM_RUNTIME_DATABASE_URL`, `INVITE_CODE`, `CORS_ORIGINS`, and `DATABASE_SSL=true`.
+- These are source-level candidate failure points only. Render's event reason reports only non-zero exit 1. The Render logs API returned no application/build log records for the 18:08:35–18:09:30Z window, and no event exposes the thrown startup message. Therefore the exact cause is still unconfirmed; do not select one candidate as the cause or change production environment/DB privileges speculatively.
+- No redeploy, restart, environment change, database mutation, migration execution, or service configuration change was made during this investigation.
+
+### Next diagnostic gate
+
+Obtain the exact application startup output for deploy `dep-dbsva6c9v7es73bordlg` from the Render dashboard's deploy/runtime log view. The safe error handler in this source intentionally logs only error name and optional code, not the exception message; the startup event itself may therefore remain insufficient even if recovered. If the dashboard exposes only the same sanitized event, use a reviewed diagnostic change that reports a safe, non-secret startup stage and stable error code (never connection strings, credentials, SQL parameters, or raw error messages) before another controlled deploy is considered. Keep PR #322 open/draft, production batch manifest empty, and no migrations authorized.
