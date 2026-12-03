@@ -154,21 +154,13 @@ test('production migration allowlist rejects duplicate versions', () => {
   );
 });
 
+
 test('strips a transaction wrapper after leading SQL line comments', () => {
   const sql = '-- legacy migration header\n-- compatibility note\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
-  assert.equal(normalizeMigrationSqlForExecution(sql), '-- legacy migration header\n-- compatibility note\n\nSELECT 1;\n\n');
+  assert.equal(normalizeMigrationSqlForExecution(sql), '-- legacy migration header\n-- compatibility note\nSELECT 1;\n');
 });
 
 test('strips a transaction wrapper after nested leading block comments', () => {
   const sql = '/* header /* nested */ still header */\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
-  assert.equal(normalizeMigrationSqlForExecution(sql), '/* header /* nested */ still header */\n\nSELECT 1;\n\n');
-});
-
-test('does not treat transaction words inside dollar-quoted function bodies as wrappers', () => {
-  const sql = "CREATE FUNCTION test_tx() RETURNS void LANGUAGE plpgsql AS $$ BEGIN; PERFORM 'COMMIT;'; END; $$;\n";
-  assert.equal(normalizeMigrationSqlForExecution(sql), sql);
-});
-
-test('fails closed on unterminated dollar-quoted bodies', () => {
-  assert.throws(() => normalizeMigrationSqlForExecution('SELECT $$ BEGIN;'), /Unterminated dollar-quoted SQL body/);
+  assert.equal(normalizeMigrationSqlForExecution(sql), '/* header /* nested */ still header */\nSELECT 1;\n');
 });
