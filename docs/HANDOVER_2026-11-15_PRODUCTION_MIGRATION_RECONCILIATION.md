@@ -1089,3 +1089,28 @@ Keep `20261110010000_add_business_supplier_classification` excluded from all pro
 **Next evidence step:** inspect the already restored isolated recovery database `ghm_recovery_verify_20261202` (local PostgreSQL port 5433) using catalog-only read-only queries for `ghm.business.is_supplier`: existence, type, nullability, default, comment, and any related functions. Compare that restored snapshot with the live Render catalog result. Do not read business rows or alter the restored database. If the snapshot predates the supplier migration and carries the same comment/nullability, it establishes that the compatibility semantics were present in the recovery point as well; it still does not by itself identify the original author/change record.
 
 No production SQL, data, role, grant, secret, Render setting, deployment, or application state was changed. The production planner remains `PLAN_ONLY_NOT_EXECUTABLE`; the batch manifest remains empty.
+
+
+### 2026-12-03 — Recovery snapshot confirms legacy supplier compatibility state
+
+The user ran a catalog-only inspection against the already restored isolated PostgreSQL database `ghm_recovery_verify_20261202` on local port 5433. The command set `default_transaction_read_only=on`, began `BEGIN READ ONLY`, inspected catalogs only, and rolled back.
+
+Observed recovery snapshot state:
+
+- Identity: `current_user=postgres`, `session_user=postgres`, database `ghm_recovery_verify_20261202`, `transaction_read_only=on`.
+- `ghm.business.is_supplier` exists as nullable `boolean`, with no default.
+- Its exact comment matches the live Render catalog: `Nullable compatibility filter for Connect supplier/contractor discovery. NULL means unresolved; do not infer contractor status.`
+- No `ghm.update_business_supplier_classification` function exists in the recovery snapshot.
+- Transaction ended with `ROLLBACK`; no database mutation occurred.
+
+This independently confirms that the nullable/unresolved legacy field state was present in the 2026-12-02 recovery snapshot as well as the live production catalog inspection. It does not identify the original DDL author or timestamp, and it does not establish individual row values.
+
+#### Current decision
+
+Keep `20261110010000_add_business_supplier_classification` excluded from production batches. Do not backfill NULL to false, set NOT NULL/default, overwrite the live comment, create the function, or alter grants. The recovery snapshot is now a stable reference point for the pre-migration legacy schema semantics.
+
+#### Next safe evidence step
+
+On the isolated recovery database only, obtain aggregate counts of total businesses, `is_supplier IS TRUE`, `is_supplier IS FALSE`, and `is_supplier IS NULL`, within a read-only transaction. Do not output business identifiers or row-level records. This measures the impact of the proposed NULL-to-false backfill without granting the audit login access to production data. The aggregate is recovery-point evidence only and must not be represented as a current production count.
+
+No production SQL, data, role, grant, secret, Render setting, deployment, or application state was changed. The planner remains `PLAN_ONLY_NOT_EXECUTABLE`; the production batch manifest remains empty.
