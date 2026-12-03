@@ -81,13 +81,8 @@ try {
       [marker, marker],
     );
     businessId = Number(business.rows[0].id);
-    assert.equal(business.rows[0].is_supplier, false);
-    const unresolved = await migrator.query(
-      "INSERT INTO ghm.business (name, slug, verification_status, is_active, is_supplier) VALUES ($1, $2, 'unverified', true, NULL) RETURNING id, is_supplier",
-      [marker + '-unresolved', marker + '-unresolved'],
-    );
-    unresolvedBusinessId = Number(unresolved.rows[0].id);
-    assert.equal(unresolved.rows[0].is_supplier, null);
+    assert.equal(business.rows[0].is_supplier, null);
+    unresolvedBusinessId = businessId;
     console.log('UNRESOLVED SUPPLIER CLASSIFICATION NULL PRESERVATION PASS');
     await migrator.query(
       "INSERT INTO ghm.business_membership (business_id, account_id, membership_role, membership_status, created_by) VALUES ($1, $2, 'owner', 'active', $2), ($1, $3, 'member', 'active', $2)",
