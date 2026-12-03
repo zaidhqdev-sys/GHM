@@ -684,3 +684,16 @@ The user supplied the output from a local PowerShell preflight in `C:\\GHM-migra
 - No migration, SQL statement, database role/ACL, credential, secret, Render setting, deployment, or application data was changed.
 - This is a local audit-environment configuration issue, not evidence that the production ledger is empty or that the audit login lacks privileges. Do not substitute `GHM_RUNTIME_DATABASE_URL`, the migrator URL, or the application URL.
 - Next safe action: locate the existing dedicated audit connection configuration without printing secret values; verify only whether `GHM_MIGRATION_AUDIT_DATABASE_URL` is present and whether its source is the approved `ghm_audit_login` credential. Configure it in the local audit checkout/process, then rerun the read-only planner and storage inventory. Keep the production batch manifest empty until the fresh authoritative report and storage inventory are available.
+
+
+### 2026-12-03 — audit credential location checks: local scopes and Render inventory
+
+The user checked the known local audit configuration locations and Windows environment scopes on 2026-12-03:
+
+- `C:\\GHM-migration-audit\\.env` has no `GHM_MIGRATION_AUDIT_DATABASE_URL` entry.
+- The previously checked `C:\\GHM-pr305-ci-20261123\\.env`, `C:\\GHM-pr305-ci-20261123\\.env.local`, and `C:\\GHM-main\\.env` also had no dedicated audit URL entry.
+- Process, User, and Machine environment scopes all report the variable absent. The related non-secret settings `GHM_MIGRATION_AUDIT_DATABASE`, `GHM_MIGRATION_AUDIT_HOST`, and `DATABASE_SSL` are also absent from the current process environment.
+- The connected Render workspace inventory confirms the existing Auth Issuer, Actor Gateway, and GHM Internal Runtime services are present on Free plans. The Render service-detail response exposes service configuration but not environment-variable names or values; it therefore cannot establish whether a dedicated audit URL is stored in a service environment. No Render environment was changed.
+- A repository search for the literal `GHM_MIGRATION_AUDIT_DATABASE_URL` and `ghm_audit_login` returned no indexed source matches; this does not establish that the credential was never configured outside source control.
+
+No credential value was requested, displayed, copied, reset, or changed. No database connection, migration, SQL write, role/ACL change, Render environment update, deployment, or application data change occurred. The audit remains stopped pending recovery of the already-authorized `ghm_audit_login` connection configuration from its original secure source. Do not substitute runtime, migrator, or application credentials.
