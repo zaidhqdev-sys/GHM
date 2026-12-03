@@ -96,6 +96,9 @@ const safeErrorDetails = (error: unknown, stage: string = startupStage): {
   category: string;
 } => {
   const name = error instanceof Error ? error.name : 'UnknownError';
+  const code = error instanceof Error && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined;
   const categoryByStage: Record<string, string> = {
     initialization: 'startup_initialization_failed',
     database_identity_query: 'database_connection_or_identity_query_failed',
@@ -108,6 +111,7 @@ const safeErrorDetails = (error: unknown, stage: string = startupStage): {
     name,
     stage,
     category: categoryByStage[stage] ?? 'startup_failed',
+    ...(code ? { code } : {}),
   };
 };
 
