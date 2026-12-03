@@ -7,9 +7,10 @@ This handover records the comment-aware migration transaction-wrapper fix in PR 
 - Repository: `zaidhqdev-sys/GHM`
 - PR: #321 — `fix(db): strip transaction wrapper after leading SQL comments`
 - Branch: `fix/comment-aware-migration-wrapper-20261203`
-- Source branch was merged locally with latest `origin/main` and pushed without force; subsequent fetch confirmed local and remote heads matched at `0443ba856e415f277ed81048184aee6d6a2f428d`.
-- Qualification handover and PR description were then committed to the same branch; the current PR head is `497907676e2ba36ade25ccf046280ad86cf74eab`.
-- PR #321 is now marked ready for review, remains open, and is not merged.
+- The branch was rebased by merging latest `origin/main` locally and pushed without force.
+- PR #321 was merged after all required checks passed.
+- Squash merge commit on `main`: `50e86338cf5600fe686f59b91d55f0e19ffe0432`.
+- Post-merge verification confirmed PR #321 is closed/merged and `main` points to the same merge commit.
 
 ## Root cause and fix
 
@@ -19,7 +20,7 @@ The PR adds comment-aware leading-token discovery that skips whitespace, SQL lin
 
 ## Build and actual-runner qualification
 
-The merged PR worktree built successfully with `npm run build` (`tsc`). Qualification then invoked the actual compiled `dist/db/migrate.js` against a disposable local PostgreSQL 18.6 database, `ghm_runner_qualification_20261203`, on localhost port 5433. It did not use Render or the production database.
+The qualified worktree built successfully with `npm run build` (`tsc`). Qualification invoked the actual compiled `dist/db/migrate.js` against a disposable local PostgreSQL 18.6 database, `ghm_runner_qualification_20261203`, on localhost port 5433. It did not use Render or the production database.
 
 The target was prepared with the existing local `ghm_migrator` and `ghm_schema_owner` roles after read-only inspection of their attributes and membership. Only this disposable database received the `ghm` schema owned by `ghm_schema_owner` and the database-level CREATE grant for that owner. No role attributes, passwords, memberships, or production roles were changed as part of target preparation.
 
@@ -31,9 +32,9 @@ The target was prepared with the existing local `ghm_migrator` and `ghm_schema_o
 
 All three actual-runner assertions passed. The expected failure cases returned PostgreSQL errors and non-zero runner exits; these were intentional test conditions.
 
-## CI and review state
+## CI and merge result
 
-At the current PR head, GitHub Actions checks `quality` and `web-quality` completed successfully, and the Cloudflare Pages preview deployment completed successfully. The PR was reviewed for the changed source, focused tests, and added handover; no blocking review threads or submitted reviews were present at the time checked. It was marked ready for review, not merged.
+On the final PR head `3d5ac79a9840f7ce67fcea99f89ea78df79cf5f9`, GitHub Actions checks `quality` and `web-quality` completed successfully, and the Cloudflare Pages preview deployment completed successfully. PR #321 was then squash-merged as `50e86338cf5600fe686f59b91d55f0e19ffe0432`. GitHub API verification confirmed the PR is closed with `merged=true`, and `main` resolves to the merge commit.
 
 ## Qualification boundaries and remaining actions
 
@@ -41,8 +42,8 @@ At the current PR head, GitHub Actions checks `quality` and `web-quality` comple
 - The local qualification database was intentionally left in place. Do not drop it or alter unrelated local databases without explicit approval.
 - This does not execute or authorize any Render/production migration, change the production batch manifest, or change production roles, grants, schema, or data.
 - `config/production-migration-batches.json` remains empty (`[]`); production migration planning remains non-executable until an explicit authorized batch is prepared and separately reviewed.
-- PR #321 remains open pending review/merge decision. No production migration is authorized by this code qualification.
+- No production migration is authorized by this code merge.
 
 ## Next step
 
-Obtain review/merge authorization for PR #321. Keep production migration execution separate from this code qualification.
+Reconcile the current GHM mainline handovers/objectives and open PRs before selecting the next live-readiness task. Keep production migration execution separate from this code qualification.
