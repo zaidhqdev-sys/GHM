@@ -132,3 +132,42 @@ This refresh closes the outstanding dedicated read-only production ledger/checks
 ## Next step
 
 Complete the separate security/exposure-window review and confirm fresh restore-verified backup/rollback evidence before considering any production batch. Keep the manifest empty and do not merge PR #322 or execute production migrations until those reviews and explicit approval are complete.
+
+## Security exposure-window and backup/rollback review — 2026-12-03
+
+### Scope and source review
+
+Reviewed the three changed initial migrations and the later gateway/cutover migrations on the current PR branch head `d37f2fecf4728d13a58917a6eca8fb5ef6e7728e`, against `main` at `a3872ccd0db8dd75b756d716e70fa2139994b4db`. PR #322 remains open, draft, and unmerged. The production batch manifest was read directly and remains exactly `[]`.
+
+The five initial migrations revoke direct execution of the legacy SECURITY DEFINER RPCs from `PUBLIC`, `ghm_runtime`, and `ghm_migrator`; the functions are owned by `ghm_schema_owner`. The intended Actor Gateway replacement paths are later in the strict pending queue:
+
+- Supplier classification: legacy direct RPC grant is removed in `20261110010000`; the gateway wrapper is introduced in `20261110260000` (12th pending migration), and signed assertion binding follows in `20261111030000` (16th).
+- Capability governance: the three legacy direct RPC grants are removed in `20261110160000` (5th); gateway wrappers are introduced in `20261110250000` (11th), and signed assertion binding follows in `20261111020000` (15th).
+- Storage deletion-pending: the legacy direct RPC grant is removed in `20261110140000` (4th); the signed storage metadata gateway wrapper is introduced in `20261112140000` (40th).
+
+### Exposure and cutover finding
+
+The source establishes a sequencing gap between removal of the legacy shared-runtime grants and availability of the replacement gateway SQL functions in the production database. The first-five prefix removes direct execution for all five legacy functions, while the corresponding wrappers/assertion paths are later migrations. Therefore, applying only the first five as a production batch would close the direct-RPC access path before all three replacement gateway paths exist in the database. That is a potential **availability/cutover gap**, not evidence that the gateway wrappers are already live in production.
+
+The planner's refreshed ledger confirms these migrations remain pending; it does not inventory the live ACLs of the five functions or prove which deployed application route is currently invoking them. Consequently:
+- Do not describe the current production exposure as closed by PR #322; its SQL is unmerged and unapplied.
+- Do not select or execute the first-five batch as a standalone product cutover without reconciling the live ACLs and proving the deployed callers are compatible with the intermediate migration states.
+- Before any batch selection, map each affected deployed route to its exact migration dependency and decide whether the intermediate state is safely unavailable/feature-gated or whether a different approved contiguous batch sequence is required. The maximum-five selector and strict contiguous order still apply; do not skip migrations to reach later wrappers.
+- The disposable PostgreSQL qualification proves the ACL state of the first five after application, not production caller compatibility or production ACL state.
+
+### Production backup and rollback evidence
+
+Read the current Render resource metadata for production `ghm-db` (`dpg-dag0sdtbedkc7389vi2g-a`): Frankfurt, PostgreSQL 18, status available, 1 GB disk, plan `0.1c-256mb`. The metadata endpoint exposes no backup inventory, restore point, restore-test result, or PITR evidence. No Render backup/restore operation was performed.
+
+The previously recorded 2026-11-23 export (65 `.dat` files, zero zero-byte files) is an export-integrity check only; it is not fresh backup evidence and does not prove a successful restore. No restore-verified backup or rollback evidence has therefore been established for this review. The disposable migration-runner rollback qualification remains useful test evidence but is not a substitute for restoring the production backup.
+
+### Current decision
+
+Security source review is **not sufficient to authorize a production batch** because of the identified intermediate cutover gap and missing live ACL/caller compatibility evidence. Fresh restore-verified production backup evidence is also outstanding. Keep `config/production-migration-batches.json` empty, do not merge PR #322, and do not execute production migrations.
+
+### Next evidence required
+
+1. Using the dedicated read-only `ghm_audit_login` session on `ghm_db`, capture the current owner, SECURITY DEFINER flag, and effective EXECUTE grantees for the five exact legacy function signatures. Verify the session identity and `transaction_read_only=on` first; do not use the Render generic SQL connector, which has previously connected as the application principals.
+2. Reconcile those live ACLs with the actual deployed Connect/Actor Gateway callers and the intermediate states created by the strict migration order. Identify any feature route that would be unavailable between the initial revocation and later wrapper/assertion migrations.
+3. Obtain a fresh production backup/snapshot through the Render dashboard or supported Render workflow, record its timestamp and retention/restore-point details, then perform a restore verification to an isolated target without touching production. Record the restored database identity, schema/ledger checks, and application-level smoke checks. Do not create a new paid database or change the production plan as part of this review.
+4. Only after those findings are reviewed should a separately approved migration batch be considered. The manifest remains empty pending explicit owner approval.
