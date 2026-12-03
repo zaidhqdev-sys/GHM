@@ -698,7 +698,6 @@ The user checked the known local audit configuration locations and Windows envir
 
 No credential value was requested, displayed, copied, reset, or changed. No database connection, migration, SQL write, role/ACL change, Render environment update, deployment, or application data change occurred. The audit remains stopped pending recovery of the already-authorized `ghm_audit_login` connection configuration from its original secure source. Do not substitute runtime, migrator, or application credentials.
 
-
 ## 2026-12-03 — dedicated read-only audit planner refresh
 
 A fresh production read-only planner was run from the user's local `C:\\GHM-migration-audit` checkout on 2026-12-03. The dedicated audit credential was loaded into that PowerShell process without displaying or committing the URL. The planner completed successfully and reported:
@@ -900,3 +899,42 @@ Disposition:
 - The schema USAGE failure is confirmed. Other startup categories (issuer function allow-list mismatch, unsafe future function defaults, unsafe SECURITY DEFINER functions, and Resource Runtime auth-function allow-list mismatch) now have supporting catalog evidence, but exact function-level reconciliation is not yet complete.
 - Do not apply grants, default-privilege changes, function owner/search_path changes, or Resource Runtime ACL changes from this partial comparison. The ten-function existence check must first be corrected to avoid false negatives caused by argument-name formatting.
 - No Render redeploy, environment/secret change, production migration, or SQL mutation occurred. Auth Issuer remains failed and its public URL is not production-ready. Production migration batch manifest remains empty.
+
+### 2026-12-03 — Auth Issuer exact production function/ACL reconciliation (read-only)
+
+The user completed the corrected read-only catalog inspection against Render production database `ghm_db` using `ghm_auth_issuer`. The SQL transaction began with `BEGIN` in read-only mode and ended with `ROLLBACK`; no production mutation occurred.
+
+#### Exact issuer function findings
+
+The corrected comparison distinguishes function existence from EXECUTE privilege:
+
+- Of the ten source-required Auth Issuer functions, eight exist in `ghm` and are owned by `ghm_schema_owner`.
+- The two functions absent from the production catalog are:
+  - `ghm.auth_rehash_password_if_unchanged(bigint,text,text,integer,integer,integer)`
+  - `ghm.auth_reset_password_with_recovery(bytea,text,text,integer,integer,integer)`
+- None of the eight existing functions is executable by `ghm_auth_issuer`. Their returned EXECUTE ACL entries show `ghm_runtime` and `ghm_schema_owner`; no `ghm_auth_issuer` grantee was present.
+- The schema `ghm` still has USAGE=false and CREATE=false for the issuer login. Database CONNECT=true and CREATE=false.
+- The earlier statement that the ten-function existence query was unreliable because of argument-name formatting is superseded by this corrected output. The corrected catalog result explicitly shows eight matching function objects and two missing objects. The separate `actually_executable=false` values mean the issuer role lacks EXECUTE; they do not mean those eight functions are absent.
+
+#### Resource Runtime and function hardening findings
+
+- `ghm_runtime` can execute 24 `auth_*` functions. The actual list includes the eight existing issuer functions, the two expected runtime lookup functions, and 14 additional auth functions. It is not the exact 16-function pre-cutover overlap baseline or the exact two-function final state.
+- The two expected runtime lookup functions are present: `auth_lookup_external_identity(text,text)` and `auth_lookup_business_external_mapping(text,text)`.
+- The 58-row SECURITY DEFINER inventory reports `search_path_not_pinned` for every listed function. The current Auth Issuer verifier requires the exact per-function setting `search_path=pg_catalog, ghm, pg_temp`; the live settings shown in the inventory differ, including `pg_catalog, ghm`, `ghm, pg_temp`, and `pg_catalog, ghm` with spacing/setting normalization to be checked before any change. All listed functions are owned by `ghm_schema_owner`.
+- No SECURITY DEFINER function executable by PUBLIC was returned.
+- No explicit `pg_default_acl` row for `ghm_schema_owner` function defaults was returned. The current source verifier treats absence of the global function default-ACL entry as unsafe; do not infer that built-in PostgreSQL defaults satisfy the verifier. Reconcile the exact migration and rollback contract before changing default privileges.
+
+#### Source contract and disposition
+
+Current `src/auth-issuer/database-privileges.ts` requires: database CONNECT; no database CREATE; schema USAGE but no schema CREATE; no direct relation privileges; exact ten-function issuer EXECUTE allow-list; safe function defaults; SECURITY DEFINER owner/search_path hardening; no PUBLIC EXECUTE on SECURITY DEFINER functions; no unexpected executable grantees on the issuer functions; and Resource Runtime auth EXECUTE matching either the exact 16-function overlap baseline or exact two-function final state.
+
+The live production state fails multiple independent parts of that contract. Do not repair this with ad hoc grants or broad ACL changes. In particular:
+
+1. The two missing issuer functions must be reconciled with their owning source migrations and the authoritative production migration ledger. The repository's pending migration history previously showed the password-reset and conditional-rehash migrations as pending; do not assume they have since been applied.
+2. The issuer's exact schema/function grants must be derived from the staged Auth Issuer cutover migration, not manually improvised.
+3. The 24-function runtime state must be compared with the corrected 18-function live baseline and the Stage 1 transition/rollback contract in merged PR #317. Do not revoke runtime functions until the prerequisite functions exist and a fresh backup/restore gate is satisfied.
+4. SECURITY DEFINER search_path and global function default-ACL changes must follow the reviewed migration definitions and tests; do not bulk ALTER FUNCTION or ALTER DEFAULT PRIVILEGES from this inventory.
+
+No grants, role changes, function definitions, default ACLs, search_path settings, migrations, Render configuration, environment variables, secrets, deployments, or application data were changed. Auth Issuer remains failed and is not ready for redeployment. The production migration batch manifest remains empty.
+
+**Next safe step:** inspect the exact source migrations for the two missing functions, the default-function ACL hardening, and SECURITY DEFINER search_path pinning; then reconcile their versions against the latest authoritative production migration ledger and the PR #317 staged-cutover guard. Do not execute any migration or ACL cutover during this source/ledger reconciliation.
