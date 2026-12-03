@@ -1,17 +1,14 @@
 -- Canonical GHM supplier/contractor classification used by Connect Marketplace.
 -- Classification is descriptive marketplace metadata, not a capability or Trust assertion.
--- Existing unresolved NULL values are preserved for owner verification. New rows default to contractor (false).
+-- Existing and new Businesses remain unresolved until an owner or administrator explicitly classifies them.
 
 BEGIN;
 
 ALTER TABLE ghm.business
-  ADD COLUMN IF NOT EXISTS is_supplier boolean DEFAULT false;
-
-ALTER TABLE ghm.business
-  ALTER COLUMN is_supplier SET DEFAULT false;
+  ADD COLUMN IF NOT EXISTS is_supplier boolean;
 
 COMMENT ON COLUMN ghm.business.is_supplier IS
-  'Owner-managed Marketplace classification. TRUE means supplier; FALSE means contractor; NULL means unresolved pending owner or administrator verification. New rows default to FALSE. Not a verified capability or Trust signal.';
+  'Owner-managed Marketplace classification. TRUE means supplier; FALSE means contractor; NULL means unresolved pending owner or administrator verification. New rows remain NULL until explicitly classified. Not a verified capability or Trust signal.';
 
 CREATE OR REPLACE FUNCTION ghm.update_business_supplier_classification(
   p_account_id bigint,
