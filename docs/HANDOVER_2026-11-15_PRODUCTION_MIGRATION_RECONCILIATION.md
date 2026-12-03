@@ -590,3 +590,36 @@ This is a hard launch constraint, not an open purchasing decision:
 - Revisit paid hosting only after Connect and QuoteFlow are live and generating revenue, with an explicit business decision.
 
 The immediate go-live objective remains GHM, Connect, and QuoteFlow working on the existing paid database plus existing Free application services. No infrastructure plan was upgraded or new paid resource created by recording this decision.
+
+### 2026-12-03 — PR #319 merged; refreshed first-five production-prefix baseline
+
+PR #319, `fix(db): enforce five-migration production batch ceiling`, was moved from draft to ready after exact-head checks passed and was squash-merged on 2026-12-03.
+
+- PR: https://github.com/zaidhqdev-sys/GHM/pull/319
+- Merged commit: `55ff229533d447579b3c5ce59404ce384288e35d`
+- Exact merged head: `839d89eb3865bd4dde8c6ca5b78019d20991bd05`
+- Pre-merge exact-head CI run #47070139229 passed both `quality` and `web-quality`.
+- Post-merge CI run #47071470275 was still in progress at this handover update: `web-quality` passed; `quality` remained in the test suite with no reported failures. Record its terminal result separately when complete.
+- Main now exports `MAX_PRODUCTION_MIGRATIONS_PER_BATCH = 5`; manifest validation rejects any reviewed batch over five before selection/execution.
+- `config/production-migration-batches.json` on main was read back as exactly `[]`. The merge authorizes the five-entry ceiling only; it does not authorize a production batch or migration execution.
+
+#### 2026-12-03 read-only recheck of the first five pending migrations
+
+A new read-only catalog/data query was run against Render `ghm_db` through the existing restricted connector identity. The following observed state still matches the 2026-12-02 first-five baseline:
+
+1. Supplier classification: 16 business rows; all 16 still have `is_supplier IS NULL`; the column remains nullable without a default; `ghm.update_business_supplier_classification(bigint,bigint,boolean)` remains absent.
+2. Account onboarding: `ghm.account_onboarding_progress` remains absent.
+3. Relationship/outcome read models: `ghm.relationship_type`, `ghm.business_relationship`, `ghm.outcome_type`, and `ghm.outcome` remain absent.
+4. Storage cleanup: `ghm.storage_object` exists; its current lifecycle constraint still requires `available_at IS NOT NULL` for `deletion_pending`. The current `ghm.storage_mark_deletion_pending(bigint)` function only transitions `status='available'`. The restricted connector cannot SELECT storage-object rows, so live pending/deletion_pending row counts and provider-state reconciliation remain unknown.
+5. Capability governance: `ghm.capability` still has 9 rows (0 active, 0 draft); the three capability governance functions remain absent.
+
+The query was read-only. It did not inspect storage-object row contents, because the current connector lacks SELECT on that table. Do not infer zero storage rows or zero lifecycle risk.
+
+#### Go-live disposition after PR #319
+
+- The five-migration ceiling is now on main and its exact-head CI passed before merge.
+- The first five pending migrations remain the exact contiguous production prefix identified in the 2026-12-02 audit. The production manifest remains empty.
+- The first five are not an Auth-only batch. Their supplier classification, onboarding, relationship/outcome, storage lifecycle and capability governance effects must be qualified together as a contiguous prefix.
+- Before any production execution, rerun the authoritative migration audit using `ghm_audit_login` with verified TLS and read-only transaction; verify the pending prefix and checksums against current main; obtain a suitable read-only storage lifecycle inventory; retain the business classification null-to-false impact evidence; qualify new-table and function rollback/compensation; and review the exact five-entry batch manifest and execution plan.
+- The successful isolated restore remains a logical restore only. It used `--no-owner --no-privileges`, and the 2026-12-02 numbered data payloads matched the 2026-11-23 export. It does not replace the current live ledger audit or storage-row inventory.
+- No production migration, SQL write, role, membership, ACL, grant, Render setting, secret, deployment, restart, DNS, Connect route, QuoteFlow backend, APK, payment action, or user data changed during this PR merge and read-only recheck.
