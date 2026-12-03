@@ -2714,3 +2714,18 @@ The earlier administrator/catalogue evidence in this handover found `ghm_actor_g
 4. Do not redeploy, alter Actor Gateway or Runtime environment variables, change database roles/grants, execute migrations, or set `GHM_ACTOR_GATEWAY_URL` on GHM-Internal-Runtime until the service has a successful deploy, healthy `/healthz`, and verified private DB/ingress topology. The Free service and public allowlist are not production qualification.
 
 No Render deployment/restart, environment change, secret read/write, database query/write, role/grant/membership change, migration, manifest edit, or Runtime URL change was performed during this investigation. The existing no-additional-spend and empty production migration batch boundaries remain in force.
+
+
+### 2026-12-03 follow-up — seven-day log gap and deployment event history
+
+The user confirmed that the Render Dashboard shows no Actor Gateway logs for the last seven days. The Render Logs API also returned an empty application-log result. This is an observability gap, not evidence of a healthy service or a particular startup failure.
+
+A fresh read-only query of the Render deployment/event history for 2026-11-19 through 2026-11-22 confirms all four recorded deployment attempts:
+- `dep-dc09sd59el5s73fdgl0g` — build succeeded; deployment ended `update_failed`, non-zero exit 1.
+- `dep-dc09u849v7es73b3et20` — build succeeded; deployment ended `update_failed`, non-zero exit 1.
+- `dep-dc0a1t6tlv9c739kgmbg` — build succeeded; deployment ended `update_failed`, non-zero exit 1.
+- `dep-dc0b5lbm8hqs73dh2ds0` — build succeeded; deployment ended `update_failed`, non-zero exit 1.
+
+The latest failed deployment event is `evt-dc0b678nsojs73a2np0g` at 2026-11-20 20:52:45Z. Its event payload records only `deployStatus=failed` and `failure.nonZeroExit=1`; it does not contain the application startup stage or error. Its build event `evt-dc0b5pqllimc73a3vus0` records build success at 20:51:51Z. The current Render service metadata still reports branch `main`, auto-deploy off, health check `/healthz`, Free plan, and public IP allowlist `0.0.0.0/0`.
+
+No additional diagnosis can be responsibly made from these event records. Do not state that the database identity or privilege assertion is the proven cause. The next useful evidence must come from a verified environment-key presence check (without revealing values) and/or a new explicitly approved diagnostic deployment that retains the safe fixed-stage logging and has a reliable way to collect its logs. Do not redeploy automatically: first confirm the mandatory environment-key presence and resolve the already documented production DB/role/migration readiness gaps. No environment, deployment, database, role, grant, migration, or service setting was changed.
