@@ -300,3 +300,31 @@ Further Render event inspection refined the earlier failure record:
 ### Next diagnostic gate
 
 Obtain the exact application startup output for deploy `dep-dbsva6c9v7es73bordlg` from the Render dashboard's deploy/runtime log view. The safe error handler in this source intentionally logs only error name and optional code, not the exception message; the startup event itself may therefore remain insufficient even if recovered. If the dashboard exposes only the same sanitized event, use a reviewed diagnostic change that reports a safe, non-secret startup stage and stable error code (never connection strings, credentials, SQL parameters, or raw error messages) before another controlled deploy is considered. Keep PR #322 open/draft, production batch manifest empty, and no migrations authorized.
+
+
+## Follow-up — isolate new Runtime startup guard introduced before failed deploys — 2026-12-03
+
+Compared the actual last-known-successful Runtime source (`c7cf1ebaf4db5912983bfa45bd42747c0854cfaf`) with the source used by both failed 2026-11-15 attempts (`8f3ee5748679c736aaefc7bcf9f6716b5453314a` and `fe5a82d856f8733d0094e7d4599733da93537719`).
+
+Verified file-content SHA-256 identifiers from GitHub file metadata:
+- `src/server.ts`: historical successful `a289d198444621cbb05fe9b9c3f4797652163ccd`; failed-deploy source `bdc0103cd5146f47a1827be69194f7c9c560702a`.
+- `src/config.ts`: historical successful `2b5f17f31cec6ba2d159d906ed890f3034070dda`; failed-deploy source `f2d096d23cf3fe38e9919e13eed4368ef5f28efb`.
+- `src/runtime-principal.ts` and `src/db/runtime-database-privileges.ts` did not exist at the historical successful commit; both exist in the failed-deploy source.
+- The two failed-deploy commits are documentation-only commits relative to one another; their `src/server.ts`, `src/config.ts`, and runtime guard file hashes are identical. Both deployment triggers reported `envUpdated=false`.
+
+The historical successful `src/server.ts` performed a simple `SELECT 1` database connectivity check before listening. The failed-deploy source instead queries the database identity and unconditionally calls `assertRuntimeDatabaseIdentity` before listening. That assertion requires:
+- `session_user = current_user = ghm_runtime`;
+- database CONNECT true / CREATE false;
+- schema `ghm` USAGE true / CREATE false;
+- login true, INHERIT false, and no superuser, createdb, createrole, replication, or bypass-RLS attributes;
+- no untrusted role memberships under the source's exact membership predicate.
+
+The function EXECUTE allow-list check is conditional in production and runs only if `GHM_RUNTIME_FUNCTION_ALLOWLIST_ENFORCED=true`; it is not the unconditional first new guard. Production config also changed from `DATABASE_URL` to required `GHM_RUNTIME_DATABASE_URL`, alongside required `INVITE_CODE`, `CORS_ORIGINS`, and `DATABASE_SSL=true`. The user has previously confirmed that `GHM_RUNTIME_DATABASE_URL` is configured for the dedicated runtime login; its secret value was not read or exposed.
+
+**Leading code-level hypothesis:** the newly introduced runtime identity assertion is the first clear startup behavior change between the last known successful deploy and the failed deploys, and is therefore the leading candidate for the exit-1 startup failure. This is not yet proven: Render's failure event exposes only non-zero exit 1, and its log API returned no application logs. Configuration validation or database connectivity remain alternative causes. Do not change the guard or database grants based only on this hypothesis.
+
+### Required read-only production verification
+
+Use the existing dedicated `ghm_audit_login` psql terminal, first verify both transaction read-only settings are `on`, then inspect the exact runtime principal identity/attributes/memberships and the effective privileges that the startup assertion evaluates. Do not use Render's generic SQL connector for this: it connects as `ghm_app_user`/`ghm_db_user`, not `ghm_runtime`. Do not change any role, grant, environment variable, or deploy until the identity evidence is compared with the assertion's exact predicate.
+
+No deployment, restart, environment change, database mutation, or migration execution occurred in this follow-up. PR #322 remains open/draft/unmerged; production batch manifest remains empty.
