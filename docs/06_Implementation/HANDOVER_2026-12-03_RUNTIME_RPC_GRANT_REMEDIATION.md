@@ -7,7 +7,7 @@ This is a source-only security remediation proposal for three pending migrations
 - Repository: `zaidhqdev-sys/GHM`
 - Branch: `fix/pending-migration-runtime-rpc-grants`
 - Base: current `main` at branch creation
-- Status: source remediation and exact-head CI passed on 2026-12-03; focused first-five migration-sequence qualification and refreshed production read-only planner remain outstanding
+- Status: source remediation and prior exact-head CI passed; added an explicit first-five migration ledger/checksum and runtime ACL qualification to CI; latest exact-head run is pending; production read-only planner refresh remains outstanding
 - Production batch manifest remains `[]`
 - No production SQL, grants, role changes, data changes, Render deployment, or migration execution performed
 
@@ -45,7 +45,13 @@ The existing migration contract tests now assert that the three legacy RPC sets 
 - `src/db/runtime-database-privileges.ts`
 - `src/db/runtime-database-privileges.test.ts`
 
-The initial exact-head CI run failed at the Actor Gateway principal qualification because the runtime allowlist still expected the removed signatures. The allowlist and stage tests have since been corrected; exact-head CI is now green. The CI suite includes disposable PostgreSQL storage persistence, signed provider workflow, and storage ACL revocation/rollback qualification. The focused qualification of the exact first-five pending production migration prefix remains outstanding.
+The initial exact-head CI run failed at the Actor Gateway principal qualification because the runtime allowlist still expected the removed signatures. The allowlist and stage tests have since been corrected; exact-head CI is now green. The CI suite includes disposable PostgreSQL storage persistence, signed provider workflow, and storage ACL revocation/rollback qualification. The explicit first-five disposable migration ledger/checksum and ACL qualification has been added to CI and remains unconfirmed until the new exact-head run completes.
+
+## Explicit first-five disposable migration qualification
+
+The existing CI workflow applies the full ordered migration set to the isolated `ghm_disposable_test` database using the actual `npm run migrate` runner. To make the reviewed first-five batch's result explicit rather than infer it from full migration completion, the branch adds `scripts/qualify-initial-runtime-rpc-grant-remediation-postgres.mjs` and runs it immediately after the migration step.
+
+The qualification is restricted to the disposable database and checks the first five exact migration version/name/checksum ledger rows against the branch source, then verifies that all five reviewed legacy SECURITY DEFINER functions are owned by `ghm_schema_owner` and are not executable by `ghm_runtime`. It uses the isolated `ghm_migrator` login with `SET ROLE ghm_schema_owner` in a read-only transaction. It does not execute or mutate production SQL. Added in commits `86a687a`, `7eb3d14`, and CI wiring `0ad434e`; exact-head CI must pass before this qualification can be claimed.
 
 ## Migration and production implications
 
