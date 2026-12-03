@@ -1313,3 +1313,17 @@ The preceding conclusion that the existing leading/trailing wrapper normalizer s
 Required next step: add a regression test for leading line comments and block comments before a wrapper; implement SQL-lexer-aware detection of the first and last top-level transaction-wrapper statements (respect nested block comments, quoted strings/identifiers, and dollar-quoted PL/pgSQL bodies); preserve checksum bytes; then run the actual build and focused tests in CI or a local checkout. Do not use a broad regex that can remove tokens from function bodies or comments. If the normalizer cannot safely classify a file, fail closed rather than execute uncertain transaction control.
 
 This finding supersedes the immediately preceding statement that the first pending migration is already safely normalized. The production migration batch manifest remains empty, so no batch is authorized. Do not run production migrations or create/approve a batch until the fix and transaction behavior are tested. No production database or service was changed.
+
+
+
+### 2026-12-03 — Comment-aware leading transaction-wrapper fix prepared on investigation branch
+
+Following the confirmed comment-prefixed wrapper defect in the first pending supplier migration, a narrow source correction and regression tests were prepared on branch \`fix/migration-runner-per-migration-transactions-20261203\`.
+
+- \`src/db/migration-checksum.ts\`: leading SQL trivia scanner now skips whitespace, line comments, and nested block comments before identifying the first SQL token. It removes a leading \`BEGIN;\` after that trivia, preserves the comments, strips the trailing outer \`COMMIT;\`, and leaves checksum calculation based on the original SQL.
+- \`src/db/migration-checksum.test.ts\`: added regression cases for line comments and nested block comments before the wrapper.
+- The first pending migration's source was rechecked: its leading comment header precedes \`BEGIN;\`; applying the corrected prefix handling removes the leading transaction wrapper and trailing commit in the local logic simulation.
+- Branch source and test files were fetched back after writes. Branch is five commits ahead and two commits behind current \`main\` because handover corrections were added to main during this investigation; compare reports only the two intended source/test files changed. No PR has been opened.
+- **Not yet qualified:** no TypeScript build, Node test execution, or disposable PostgreSQL transaction test has been run. The source-only simulation is not a substitute for those checks. In particular, review edge cases such as trailing comments after COMMIT, SQL escape-string literals, and wrapper syntax variants before considering the fix production-ready.
+- Next validation: run \`npm run build\` and the focused compiled \`dist/db/migration-checksum.test.js\` test from a clean checkout of the branch, then add/run a disposable PostgreSQL test proving migration effects and ledger insertion share the intended transaction. Only after those pass should the branch be rebased/updated against current main and a PR be considered.
+- The production batch manifest remains \`[]\`; no production SQL was executed. No production database, roles, grants, secrets, Render services, or deployments were changed.
