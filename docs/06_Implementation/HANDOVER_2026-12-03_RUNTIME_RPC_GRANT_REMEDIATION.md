@@ -171,3 +171,29 @@ Security source review is **not sufficient to authorize a production batch** bec
 2. Reconcile those live ACLs with the actual deployed Connect/Actor Gateway callers and the intermediate states created by the strict migration order. Identify any feature route that would be unavailable between the initial revocation and later wrapper/assertion migrations.
 3. Obtain a fresh production backup/snapshot through the Render dashboard or supported Render workflow, record its timestamp and retention/restore-point details, then perform a restore verification to an isolated target without touching production. Record the restored database identity, schema/ledger checks, and application-level smoke checks. Do not create a new paid database or change the production plan as part of this review.
 4. Only after those findings are reviewed should a separately approved migration batch be considered. The manifest remains empty pending explicit owner approval.
+
+
+## Live production storage ACL audit — 2026-12-03 20:12Z
+
+The dedicated production psql audit session was verified as `current_user=session_user=ghm_audit_login`, database `ghm_db`, with both `transaction_read_only=on` and `default_transaction_read_only=on`. A connection drop/reconnect reset both settings to `off`; no catalogue query was run in that state. Read-only mode was explicitly restored and re-verified before continuing.
+
+Four live legacy storage RPCs were checked individually using `to_regprocedure` against their exact signatures and effective EXECUTE privileges:
+
+| Legacy function | Owner | SECURITY DEFINER | `ghm_runtime` EXECUTE | `ghm_actor_gateway` EXECUTE |
+|---|---|---:|---:|---:|
+| `ghm.storage_mark_deletion_pending(bigint)` | `ghm_schema_owner` | yes | yes | no |
+| `ghm.storage_get_object(bigint,bigint)` | `ghm_schema_owner` | yes | yes | no |
+| `ghm.storage_mark_available(bigint,text)` | `ghm_schema_owner` | yes | yes | no |
+| `ghm.storage_mark_deleted(bigint)` | `ghm_schema_owner` | yes | yes | no |
+
+For each row, the corresponding gateway wrapper was also looked up using the exact expected signature from the source migration. No matching wrapper row was returned for any of those four signatures. This is an exact-signature finding; it does not rule out a wrapper under a different signature or schema. The live definition of `ghm.storage_mark_deletion_pending(bigint)` was also read: it is SECURITY DEFINER, has fixed search_path `pg_catalog, ghm`, and changes an available storage object to `deletion_pending` or raises if no eligible row is found.
+
+A separate initial discovery query over the five legacy function names changed by PR #322 found only `storage_mark_deletion_pending` among those five in schema `ghm`; the other four names were not found there. This must not be interpreted as proof that their revocation migrations have been applied: PR #322 remains unmerged and the planner still reports the five migrations pending.
+
+### Impact
+
+The live production evidence now confirms that the four checked legacy storage functions remain directly executable by `ghm_runtime`, while `ghm_actor_gateway` lacks direct EXECUTE on those legacy functions and the expected gateway wrapper signatures were not found. This supports the earlier finding that the production storage gateway cutover is not established. It does not prove which deployed application build or route is currently invoking each function.
+
+Do not merge PR #322, populate the production batch manifest, or execute the initial revocation migrations in isolation. Continue to reconcile live function inventory/signatures with the actual deployed Actor Gateway and application callers, including the later storage wrapper migration at pending position 40. The fresh restore-verified backup/restore evidence remains outstanding. The production batch manifest remains exactly `[]`.
+
+No production SQL mutation, grant, role, membership, schema, data, deployment, or migration execution was performed during this audit. All catalogue checks were SELECT-only in the verified read-only audit session.
