@@ -27,3 +27,20 @@ test('Resource API verifies exact function EXECUTE allow-list before listening',
   assert.match(server, /GHM_RUNTIME_FUNCTION_ALLOWLIST_ENFORCED === 'true'/);
   assert.match(server, /production_acl_baseline_not_yet_independently_qualified/);
 });
+
+
+test('startup diagnostics report fixed stages and safe error metadata only', () => {
+  const stages = [
+    'database_identity_query',
+    'database_identity_assertion',
+    'function_privilege_query',
+    'function_privilege_assertion',
+    'http_listen',
+  ];
+  for (const stage of stages) {
+    assert.ok(server.includes(`startupStage = '${stage}'`), `missing startup stage ${stage}`);
+  }
+  assert.match(server, /event: 'startup_failed', stage: startupStage, error: safeErrorDetails\(error\)/);
+  assert.match(server, /event: 'startup_check_passed', stage: startupStage/);
+  assert.doesNotMatch(server, /error\.message|error\.stack|connectionString|DATABASE_URL/);
+});
