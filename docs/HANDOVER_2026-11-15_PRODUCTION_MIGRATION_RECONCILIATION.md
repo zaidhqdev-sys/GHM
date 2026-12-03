@@ -1066,3 +1066,26 @@ The PR history establishes the feature's intended product semantics and security
 - The next useful evidence is a pre-existing approved schema-change record, backup/catalog snapshot from before the column appeared, or an existing migration/DDL record outside the current 105-row ledger. If no such provenance exists, resolve the semantic contract through a reviewed migration/source change and product decision before production reconciliation. Do not grant SELECT to `ghm_audit_login` merely to inspect row values; use an already-approved read-only operator path only if row-level values become necessary.
 
 No production SQL, data, role, grant, secret, environment, Render service, deployment, or application state was changed. The planner remains `PLAN_ONLY_NOT_EXECUTABLE`, and the production batch manifest remains empty.
+
+
+### 2026-12-03 — Legacy supplier column provenance narrowed by PR #237
+
+Further repository review found a material earlier provenance clue:
+
+- GHM PR #237, **Draft: reconcile Business profile SQL compatibility contract**, records that its first disposable-PostgreSQL CI run exposed production-only legacy `category` and `is_supplier` columns that were absent from the canonical migration-built CI schema.
+- PR #237 added conditional dynamic SQL to preserve the legacy `category` and `isSupplier` behavior only when those production-only columns exist. Its own qualification note says the conditional path still required a restored production-like clone test; the PR explicitly states it was not applied to a restored production clone or Render `ghm_db`.
+- PR #237 was subsequently superseded by the compatibility migration `20261110265000_reconcile_business_profile_legacy_contract.sql`. That migration conditionally checks for the legacy `is_supplier` column before using it in the profile update function; it does not create, normalize, constrain, or change the comment/default/nullability of that legacy column.
+- The current supplier feature migration `20261110010000_add_business_supplier_classification.sql` later assumes canonical ownership of the field and performs NULL-to-false backfill plus DEFAULT false / NOT NULL and a replacement comment. This is not safe to apply blindly to the pre-existing production-only legacy field.
+- The production catalog comment currently says NULL means unresolved and must not be inferred as contractor. That exact comment's origin is still not identified in the reviewed source history.
+
+#### Provenance conclusion
+
+The field itself is confirmed to have existed as a production-only legacy column before the new supplier-classification feature migration. Its original DDL/change record and the source of its current compatibility comment remain unlocated. PR #237 is evidence of pre-existing production-only state, not evidence that PR #237 created the field or comment.
+
+#### Disposition
+
+Keep `20261110010000_add_business_supplier_classification` excluded from all production batches. Do not normalize NULLs, set NOT NULL/default, overwrite the live comment, create the legacy function, or change privileges. The compatibility migration `20261110265000` does not resolve the schema/data ownership conflict.
+
+**Next evidence step:** inspect the already restored isolated recovery database `ghm_recovery_verify_20261202` (local PostgreSQL port 5433) using catalog-only read-only queries for `ghm.business.is_supplier`: existence, type, nullability, default, comment, and any related functions. Compare that restored snapshot with the live Render catalog result. Do not read business rows or alter the restored database. If the snapshot predates the supplier migration and carries the same comment/nullability, it establishes that the compatibility semantics were present in the recovery point as well; it still does not by itself identify the original author/change record.
+
+No production SQL, data, role, grant, secret, Render setting, deployment, or application state was changed. The production planner remains `PLAN_ONLY_NOT_EXECUTABLE`; the batch manifest remains empty.
