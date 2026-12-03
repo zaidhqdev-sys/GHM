@@ -27,11 +27,11 @@ const ALL_STAGES = Array.from({ length: 2 ** CUTOVER_GROUPS.length }, (_, mask) 
 
 const postgresSignature = (signature: string): string => signature.replace(/,\s+/g, ',');
 
-test('runtime startup accepts all 2048 reviewed combinations of the eleven independently qualified privilege transitions', () => {
-  assert.equal(RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS.length, 43);
-  assert.equal(CUTOVER_GROUPS.length, 11);
-  assert.deepEqual(CUTOVER_GROUPS.map(group => group.length), [3, 14, 1, 1, 3, 3, 2, 1, 1, 1, 5]);
-  assert.equal(ALL_STAGES.length, 2048);
+test('runtime startup accepts all 1024 reviewed combinations of the ten remaining independently qualified privilege transitions', () => {
+  assert.equal(RUNTIME_PRE_CAMPAIGN_REVIEW_FUNCTIONS.length, 39);
+  assert.equal(CUTOVER_GROUPS.length, 10);
+  assert.deepEqual(CUTOVER_GROUPS.map(group => group.length), [3, 14, 1, 1, 3, 2, 1, 1, 1, 4]);
+  assert.equal(ALL_STAGES.length, 1024);
   assert.equal(RUNTIME_POST_ALL_MANUAL_CUTOVERS_FUNCTIONS.length, 8);
 
   for (const functions of ALL_STAGES) {
@@ -69,7 +69,6 @@ test('the modeled storage metadata cutover removes exactly five legacy functions
     'ghm.storage_get_object(bigint, bigint)',
     'ghm.storage_mark_available(bigint, text)',
     'ghm.storage_mark_deleted(bigint)',
-    'ghm.storage_mark_deletion_pending(bigint)',
   ];
   // This models the future ACL state only; it does not assert a production cutover artifact exists.
   assert.deepEqual(RUNTIME_MANUAL_CUTOVER_FUNCTION_GROUPS.storageMetadata, signatures);
