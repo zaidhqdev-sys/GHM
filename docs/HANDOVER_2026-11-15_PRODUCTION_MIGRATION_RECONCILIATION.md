@@ -1211,3 +1211,15 @@ The owner clarified that **new businesses must also remain unresolved until the 
 - The migration remains pending and has **not** been executed. The production batch manifest remains empty. Do not infer that merging source deploys the database migration or Actor Gateway cutover.
 - Production database and the 16 unresolved recovery snapshot businesses remain unchanged. No Render settings, secrets, roles, grants, or deployment settings were changed.
 - Coordinated Connect PR #76 is ready for review and its quality checks passed, but remains unmerged until the GHM API/Actor Gateway deployment and production migration/cutover are separately qualified. Do not merge/deploy Connect against an unavailable supplier classification endpoint.
+
+
+### 2026-12-03 — Current supplier PR and deployment disposition
+
+This entry supersedes earlier historical draft-status notes in this handover:
+
+- GHM PR #320 is **merged** to main at `08217726a3adbc2cc429dad165ab6c16411b8b09`; exact-head quality and web-quality both passed in run #5944.
+- The coordinated Connect PR #76 is **ready for review, unmerged**; exact-head quality passed in run #409. It remains intentionally unmerged because the GHM Actor Gateway migration/cutover and service deployment have not been completed and verified.
+- The production migration batch manifest remains `[]`. The revised supplier migration is still pending. No Render database SQL has been executed.
+- Render services `GHM-Internal-Runtime`, `ghm-actor-gateway`, and `ghm-auth-issuer` are configured with auto-deploy off. Their last known deployments do not include the supplier PR merge; GHM-Internal-Runtime's most recent listed deploy is a failed update from 2026-11-15, Actor Gateway's listed deployments are failed updates from 2026-11-20, and Auth Issuer's latest listed deploy failed on 2026-12-03.
+- Therefore a source merge must not be represented as a live backend rollout. Do not merge Connect or claim production readiness until the approved contiguous migration/cutover plan is reconciled, the required GHM services are manually deployed and healthy, and the supplier endpoint is qualified end to end.
+- Next action is to refresh the clean detached production-planner worktree to the fetched current `origin/main` (preserving all other worktrees), rerun the read-only production planner using `ghm_audit_login`, and review the exact pending migration chain. Do not populate the production batch manifest or execute SQL without separate review/authorization.
