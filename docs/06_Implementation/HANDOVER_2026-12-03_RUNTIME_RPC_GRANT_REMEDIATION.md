@@ -7,7 +7,7 @@ This is a source-only security remediation proposal for three pending migrations
 - Repository: `zaidhqdev-sys/GHM`
 - Branch: `fix/pending-migration-runtime-rpc-grants`
 - Base: current `main` at branch creation
-- Status: implementation committed; CI and review pending
+- Status: implementation committed; first CI exposed stale runtime ACL stage expectations; corrected; rerun pending
 - Production batch manifest remains `[]`
 - No production SQL, grants, role changes, data changes, Render deployment, or migration execution performed
 
@@ -27,6 +27,12 @@ Their existing gateway delegation paths were inspected:
 
 The wrappers are SECURITY DEFINER functions owned by `ghm_schema_owner`. The underlying legacy SECURITY DEFINER functions are also assigned to `ghm_schema_owner`, so delegation executes with the trusted owner context rather than requiring a direct `ghm_runtime` grant. The gateway wrappers independently enforce gateway identity/authorization; the signed wrappers bind the actor assertion.
 
+## CI follow-up and runtime ACL model
+
+The first PR CI run exposed an expected integration gap: the exact runtime SECURITY DEFINER EXECUTE allowlist still modeled the legacy capability and storage functions as present before their later manual cutovers. The isolated Actor Gateway principal qualification therefore failed before later qualification steps could run. The web-quality job passed.
+
+The branch now removes the four no-longer-runtime-executable signatures from the reviewed pre-cutover runtime baseline, removes the capability-governance group from the manual-cutover stage model, and removes the deletion-pending function from the later storage metadata cutover group. This keeps the staged runtime allowlist aligned with the new initial-migration ACLs rather than treating these already-revoked functions as future revocations. The corresponding 10-group / 1,024-stage model and tests have been updated. Exact-head CI must confirm this reconciliation.
+
 ## Tests changed
 
 The existing migration contract tests now assert that the three legacy RPC sets are explicitly revoked from `ghm_runtime` and that no replacement direct runtime EXECUTE grants are present:
@@ -34,8 +40,10 @@ The existing migration contract tests now assert that the three legacy RPC sets 
 - `src/db/business-supplier-classification-migration-contract.test.ts`
 - `src/db/storage-pending-cleanup-migration-contract.test.ts`
 - `src/db/capability-governance-migration-contract.test.ts`
+- `src/db/runtime-database-privileges.ts`
+- `src/db/runtime-database-privileges.test.ts`
 
-These are source-contract assertions only at this checkpoint. They have not yet been run on this branch; exact-head CI must pass before merge. The test suite and disposable PostgreSQL migration qualification remain outstanding for this branch.
+The initial exact-head CI run failed at the Actor Gateway principal qualification because the runtime allowlist still expected the removed signatures. The allowlist and stage tests have since been corrected; the rerun is pending. The test suite and disposable PostgreSQL migration qualification remain outstanding until CI confirms them.
 
 ## Migration and production implications
 
