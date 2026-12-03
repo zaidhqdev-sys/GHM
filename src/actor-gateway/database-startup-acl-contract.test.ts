@@ -115,3 +115,10 @@ test('Render and Worker enforce the same explicit staged Actor Gateway startup c
   assert.match(gatewayPrincipalQualification, /assertActorGatewayDatabasePrivileges\(gatewayPrivileges, 'full'\)/);
   assert.match(campaignGatewayQualification, /assertActorGatewayDatabasePrivileges\(await readActorGatewayDatabasePrivileges\(gateway\), 'full'\)/);
 });
+
+test('Actor Gateway startup diagnostics include stage category and non-secret database error code', () => {
+  assert.match(server, /const code = error instanceof Error && 'code' in error/);
+  assert.match(server, /category: categoryByStage\[stage\] \?\? 'startup_failed'/);
+  assert.match(server, /\.\.\.\(code \? \{ code \} : \{\}\)/);
+  assert.doesNotMatch(server, /safeErrorDetails[\s\S]{0,700}error\.message/);
+});
