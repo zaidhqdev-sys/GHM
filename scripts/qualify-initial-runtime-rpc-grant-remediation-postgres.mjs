@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Client } from 'pg';
-import { migrationChecksum, stripPostgresSslConnectionStringOptions } from './migration-audit-checksum.mjs';
+import { migrationChecksum } from './migration-audit-checksum.mjs';
 
 const databaseUrl = process.env.GHM_MIGRATOR_DATABASE_URL?.trim();
 if (!databaseUrl) throw new Error('GHM_MIGRATOR_DATABASE_URL is required');
@@ -61,14 +61,13 @@ try {
   }
 
   const acl = await client.query(`
-    SELECT signature, label, has_function_privilege('ghm_runtime', signature::regprocedure, 'EXECUTE') AS runtime_execute,
+    SELECT target.signature, target.label,
+           has_function_privilege('ghm_runtime', procedure.oid, 'EXECUTE') AS runtime_execute,
            pg_get_userbyid(procedure.proowner) AS owner,
            procedure.prosecdef AS security_definer
-      FROM unnest($1::text[]) WITH ORDINALITY AS target(signature, ordinal)
+      FROM unnest($1::text[], $2::text[]) AS target(signature, label)
       JOIN pg_proc procedure ON procedure.oid = target.signature::regprocedure
-      CROSS JOIN LATERAL (SELECT $2::text[] AS labels) labels
-      CROSS JOIN LATERAL (SELECT labels.labels[target.ordinal] AS label) named
-     ORDER BY target.ordinal
+     ORDER BY target.signature
   `, [targets.map(([signature]) => signature), targets.map(([, label]) => label)]);
   assert.equal(acl.rowCount, targets.length, 'one or more reviewed legacy RPCs are missing');
   for (const row of acl.rows) {
