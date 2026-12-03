@@ -1277,3 +1277,23 @@ The existing `src/db/migration-runner-batch-contract.test.ts` only statically ve
 #### Owner clarification remains in force
 
 The 16 legacy businesses that registered while Connect was Supabase-backed are not a GHM launch blocker. Preserve their NULL classification through migration; owners/admins can choose Supplier or Contractor after GHM-backed Connect is live. No pre-launch classification action is required from those owners.
+
+
+
+### 2026-12-03 — Correction: migration runner already strips outer transaction wrappers
+
+A deeper source recheck supersedes the preceding preliminary warning that inner migration `COMMIT` statements can commit the runner's outer transaction.
+
+Verified on current `main`:
+- `src/db/migration-checksum.ts` exports `normalizeMigrationSqlForExecution`, which removes a leading UTF-8 BOM, strips only a leading outer `BEGIN;` and trailing outer `COMMIT;`, and leaves the migration body intact.
+- `src/db/migrate.ts` executes the normalized migration SQL and inserts its ledger row before the runner's final `COMMIT`, all within the same transaction opened before the advisory transaction lock.
+- `src/db/migration-checksum.test.ts` already tests that a top-level wrapper is stripped and that transaction keywords inside SQL string literals are not stripped.
+- `src/db/migration-runner-batch-contract.test.ts` checks that production batch selection precedes SQL execution and that ledger identity is verified before selection.
+
+Therefore the current runner's intended semantics are **one transaction for the selected batch**, not per-migration commits. A failure in a migration or its ledger insert should roll back the entire selected batch, provided the SQL has no other transaction-control statements that escape the leading/trailing wrapper convention. The earlier proposed per-migration transaction refactor is not justified by the inspected source and must not be implemented on the basis of that incorrect diagnosis.
+
+Remaining qualification is narrower: run the existing TypeScript build and focused migration checksum/batch tests on the dedicated branch; inspect all SQL in the intended first batch for transaction-control statements outside the supported outer wrapper; and, if any such statements exist, qualify their behavior on disposable PostgreSQL before production authorization. Do not change production runner semantics without a demonstrated failing test.
+
+The dedicated branch `fix/migration-runner-per-migration-transactions-20261203` was created for investigation but contains no source changes at this checkpoint. Do not merge it or open a PR unless a real defect is demonstrated.
+
+Owner clarification remains unchanged: the 16 Supabase-era businesses stay NULL and do not block GHM launch; owners choose Supplier or Contractor after GHM-backed Connect is live. No production database, migration, role, grant, secret, Render service, or deployment was changed.
