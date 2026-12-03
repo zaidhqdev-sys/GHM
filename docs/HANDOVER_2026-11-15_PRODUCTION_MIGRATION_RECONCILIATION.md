@@ -1297,3 +1297,19 @@ Remaining qualification is narrower: run the existing TypeScript build and focus
 The dedicated branch `fix/migration-runner-per-migration-transactions-20261203` was created for investigation but contains no source changes at this checkpoint. Do not merge it or open a PR unless a real defect is demonstrated.
 
 Owner clarification remains unchanged: the 16 Supabase-era businesses stay NULL and do not block GHM launch; owners choose Supplier or Contractor after GHM-backed Connect is live. No production database, migration, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Confirmed transaction-wrapper bypass in first pending migration
+
+The preceding conclusion that the existing leading/trailing wrapper normalizer safely covers the first pending migration was incomplete. Inspection of the exact SQL file and the normalizer found a concrete bypass:
+
+- `database/migrations/20261110010000_add_business_supplier_classification.sql` begins with SQL comment lines before its top-level `BEGIN;` (BEGIN is line 4).
+- `normalizeMigrationSqlForExecution` currently matches `BEGIN;` only after leading whitespace. It does not skip SQL line/block comments, so it leaves this migration's top-level `BEGIN;` in the SQL sent to node-postgres.
+- The migration ends with a top-level `COMMIT;`. The normalizer strips that trailing wrapper, but the unstripped leading `BEGIN;` still starts a nested transaction boundary inside the runner's already-open transaction. PostgreSQL's explicit transaction command can therefore end/replace the runner's transaction boundary before the ledger insert, invalidating the assumed atomic SQL-plus-ledger behavior for this migration.
+- The other first-five candidate files inspected start with `BEGIN;` at the first non-whitespace position and end with `COMMIT;`; the first supplier migration is the confirmed comment-prefixed exception in this inspected set.
+- Existing tests cover plain leading `BEGIN;` and keywords in string literals, but not SQL comments preceding the wrapper. No build or runtime test is claimed from this remote source inspection.
+
+Required next step: add a regression test for leading line comments and block comments before a wrapper; implement SQL-lexer-aware detection of the first and last top-level transaction-wrapper statements (respect nested block comments, quoted strings/identifiers, and dollar-quoted PL/pgSQL bodies); preserve checksum bytes; then run the actual build and focused tests in CI or a local checkout. Do not use a broad regex that can remove tokens from function bodies or comments. If the normalizer cannot safely classify a file, fail closed rather than execute uncertain transaction control.
+
+This finding supersedes the immediately preceding statement that the first pending migration is already safely normalized. The production migration batch manifest remains empty, so no batch is authorized. Do not run production migrations or create/approve a batch until the fix and transaction behavior are tested. No production database or service was changed.
