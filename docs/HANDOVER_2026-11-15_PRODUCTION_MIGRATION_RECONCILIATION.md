@@ -1152,7 +1152,7 @@ The owner explicitly approved preserving all 16 businesses in the 2026-12-02 rec
 
 #### Source correction on branch `fix/preserve-unresolved-supplier-classification-20261203`
 
-- Updated pending migration `20261110010000_add_business_supplier_classification.sql` to add the column as nullable `boolean DEFAULT false`, retain `DEFAULT false` for new rows, and remove the NULL-to-false backfill and `NOT NULL` constraint. Existing NULLs remain NULL.
+- Updated pending migration `20261110010000_add_business_supplier_classification.sql` to add the column as nullable `boolean` with **no default**, no NULL-to-false backfill, and no `NOT NULL` constraint. Existing and new businesses remain NULL until an owner/administrator explicitly classifies them.
 - Updated the column comment to define `TRUE=supplier`, `FALSE=contractor`, and `NULL=unresolved pending owner/administrator verification`.
 - Kept the dedicated supplier classification operation strict boolean. An owner/administrator must explicitly choose true or false through the signed Actor Gateway; ordinary members and direct runtime SQL do not gain a write path.
 - Updated authenticated Business Identity and public Business/Directory contracts to represent `isSupplier` as `boolean | null`, and updated PostgreSQL row mappers to preserve SQL NULL instead of silently mapping it to false.
