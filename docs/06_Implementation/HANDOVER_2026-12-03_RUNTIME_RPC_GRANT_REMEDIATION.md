@@ -84,3 +84,10 @@ This is a source/allowlist prefix check only. The production planner has not yet
 ## Next step
 
 Refresh read-only production ledger/ACL evidence against current main, recompute the complete pending migration checksum/allowlist plan from revised source, and confirm the revised first five remain the exact contiguous prefix. Production batch selection remains a separate approval decision; do not merge, populate the manifest, or execute production migrations as part of this evidence refresh.
+
+
+## Latest exact-head CI reconciliation — 2026-12-03 19:49Z
+
+The branch advanced after the earlier #5967 qualification with a handover/source-prefix documentation commit. I checked the current PR and branch refs directly: PR #322 remains open, draft, unmerged; current head is `d341ed90a814c96cbf0ea206a7b3c5751a2ece5f`; base remains `a3872ccd0db8dd75b756d716e70fa2139994b4db). Exact-head CI run #5969 (`47171871871`) on that current head completed successfully. Both `quality` and `web-quality` passed. The quality job explicitly completed the disposable PostgreSQL step `Qualify exact first-five migration ledger and legacy RPC ACLs` successfully, as well as the broader test and gateway qualification steps. This removes the previous exact-head-CI uncertainty; it does not refresh production ledger/ACL evidence or authorize production execution.
+
+The current branch's `config/production-migration-batches.json` remains exactly `[]`. The mainline manifest also remains `[]`. The Render generic read-only SQL connector still reports the wrong database identity for this audit (`session_user=ghm_app_user`, `current_user=ghm_db_user`), so it is not used as production audit evidence. The next outstanding evidence step remains the read-only planner run from the existing local planner worktree using its ignored `.env` and dedicated `ghm_audit_login` URL. No production SQL or migrations were executed.
