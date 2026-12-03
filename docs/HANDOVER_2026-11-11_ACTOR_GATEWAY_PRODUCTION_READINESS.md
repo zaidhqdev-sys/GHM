@@ -459,3 +459,22 @@ The five-function storage metadata finding described above is now source-remedia
 - This correction does not resolve the broader production `ghm_db_user` CREATEROLE/ADMIN OPTION problem. Amanda/Render-supported role remediation and a fresh verified backup are still hard prerequisites. Do not infer production role compliance from source code or disposable CI.
 - PR #272 verified merged on 14-Nov with head `81b0a90f762772ca745fbca122f9848968d4f234`; no gateway host, network route, secrets or production DB grants were provisioned by that merge.
 - Current no-go remains: no existing always-on, sufficiently isolated, no-additional-cost host is evidenced. Keep gateway production rollout, GHM endpoint deployment and Connect PR #68 cutover blocked. No keepalive process, new schedule, paid service, Cloudflare tunnel/VPC/Hyperdrive resource, secret, route, production database change or deployment was created.
+
+
+## 2026-12-03 — Render Actor Gateway service inventory correction
+
+A fresh read-only Render account inventory was performed on 2026-12-03. This corrects the older 15-Nov statement that no production Actor Gateway Render service exists. A Render web service named `ghm-actor-gateway` does exist:
+
+- Service ID: `srv-dc09scl9el5s73fdgj1g`
+- Region: Frankfurt; plan: Free; branch: `main`
+- Auto-deploy: OFF; health check path: `/healthz`
+- Configured service URL: `https://ghm-actor-gateway.onrender.com`
+- Service is not suspended.
+- Service IP allowlist currently contains `0.0.0.0/0` (everywhere); this is public ingress and is not evidence of a private or source-restricted gateway route.
+- The latest available deploy record is `dep-dc0b5lbm8hqs73dh2ds0`, source commit `0dc1b27c2b7de71c77d071966a9f374e13075e2b` ("Diagnose Actor Gateway startup failure safely"), status `update_failed`, finished 2026-11-20 20:52:45Z. The other three returned deploy records also failed. No successful deploy was returned.
+- The service's configured branch is `main`, but auto-deploy is disabled and the latest deploy is from 20-Nov; do not assume it is running current main source.
+- Render's service detail response did not expose environment-variable values or prove which required secrets/DB URL are configured. Do not infer that they are present or absent from this inventory. The logs/events query for the service returned no records in the queried period, so the failure stage is not established by this check.
+
+**Corrected operational assessment:** a Render Free Actor Gateway service resource has been created, but there is no evidence it has a successful deployment or a healthy, current runtime. Its public allowlist and Free-instance lifecycle also do not by themselves satisfy the approved isolated production topology. The older "no service exists" statements above are superseded by this inventory; the no-qualified-host/no-qualified-private-network-path conclusion remains.
+
+No deploy was triggered, no service settings or environment variables were changed, no secret values were retrieved, no database roles/grants/migrations were changed, and no production traffic was routed. The existing no-additional-spend constraint remains in force. Before any deployment or cutover, reconcile the actual environment-key presence safely, diagnose the failed deploy using available Render logs, verify the service's database/network isolation and role privileges, and obtain the required fresh backup and owner authorization.
