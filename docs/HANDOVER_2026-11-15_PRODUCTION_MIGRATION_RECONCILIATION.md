@@ -1380,3 +1380,17 @@ To avoid carrying the earlier investigation branch's divergent handover-only com
 - The previous investigation branch \`fix/migration-runner-per-migration-transactions-20261203\` remains unmerged and should be considered superseded by this clean branch; no PR opened.
 - Before merge: run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\` in a local checkout; then qualify transaction + ledger atomicity on disposable PostgreSQL. Check trailing-comment wrapper syntax and verify actual normalized output from the exact first pending supplier migration.
 - Production batch manifest remains empty. No production SQL, database state, permissions, secrets, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Exact first-migration wrapper and local validation handoff
+
+Re-fetched the clean branch source and exact first pending migration after the prior handover entry:
+
+- \`database/migrations/20261110010000_add_business_supplier_classification.sql\` is confirmed to have three leading SQL comment lines, a blank line, then \`BEGIN;\`; it ends with a standalone \`COMMIT;\` followed by a newline.
+- The branch normalizer's leading-trivia scanner skips the line-comment header, detects the wrapper, and the trailing wrapper expression matches this file's final \`COMMIT;\`. No SQL body is intended to be removed.
+- Branch comparison against \`main\`: exactly two source/test files changed; branch is two commits ahead and one behind because the handover itself advanced on main. No unrelated code changes are in the branch diff.
+- The branch has no build/test result yet. The remaining validation must be run in a separate local worktree, not the user's existing possibly dirty \`C:\\GHM-main\` worktree. Suggested isolated worktree: \`C:\\GHM-comment-wrapper-20261203\`.
+- Safe local validation sequence: inspect \`git status --short --branch\` and \`git worktree list\` in \`C:\\GHM-main\`; fetch the named branch; add the isolated worktree only if that path does not already exist; run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\`. Do not run \`npm run migrate\`, \`npm run plan:migrations:production\`, or any production DB command for this code-only qualification.
+- If tests pass, next add a disposable PostgreSQL integration test for atomic migration effects + ledger insert, then update branch against current main and open a PR. Until those are complete, no production authorization.
+- No production database, migration, role, grant, secret, Render service, or deployment was changed.
