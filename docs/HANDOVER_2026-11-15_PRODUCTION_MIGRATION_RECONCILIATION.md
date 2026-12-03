@@ -1434,3 +1434,22 @@ User ran validation in the isolated clean worktree \`C:\\GHM-comment-wrapper-202
 - This establishes build and unit-test qualification for the current code snapshot only. It does not yet establish database-level atomicity between migration effects and ledger insertion.
 - Next: inspect available existing disposable-PostgreSQL qualification harnesses and run a transaction/ledger rollback proof against a disposable local database only. Do not use Render production, recovery, or audit databases. If no safe disposable database is available, request a local isolated PostgreSQL test target and do not infer atomicity.
 - No migration execution against production, no production schema/permission changes, no Render deployments, and no dependency remediation were performed.
+
+
+### 2026-12-03 — Disposable PostgreSQL 18 transaction/ledger qualification
+
+User created a new isolated local database `ghm_runner_qualification_20261203` on PostgreSQL 18.6 at `127.0.0.1:5433`, authenticated as local `postgres`. The database was verified writable and initially contained zero user tables. The existing recovery database `ghm_recovery_verify_20261202` and all other pre-existing databases were left untouched.
+
+A temporary Node.js qualification harness was run against only the new database. It imported the compiled branch normalizer from `dist/db/migration-checksum.js` and exercised the same outer transaction/advisory-lock/normalized-migration/ledger-write ordering used by the runner. Results supplied by the user:
+
+- Comment-prefixed migration wrapper: passed; migration schema effect and ledger row committed together.
+- Forced duplicate ledger insert: failed as intended; the migration's preceding DDL was rolled back.
+- Two-migration batch with deliberate failure in the second migration: failed as intended; both migrations' schema effects and ledger rows were absent after rollback.
+- Final result: `ALL THREE TRANSACTION CHECKS PASSED`.
+- Temporary qualification script was removed. No repository source files were modified by the test.
+
+**Qualification boundary:** this proves PostgreSQL 18 transaction behavior for the tested normalized SQL and transaction sequence. It is not an invocation of the full production `src/db/migrate.ts` runner, does not qualify every migration in the proposed production batch, and does not authorize production execution. The comment-aware normalizer's focused 17-test suite and TypeScript build were separately reported passing in the clean local worktree at `353289b5`.
+
+Next safe work: inspect the exact full diff and current CI state for PR #321 / branch `fix/comment-prefixed-migration-wrapper-20261203`; confirm the source change and focused tests are the intended ones; then add a reproducible repository-owned PostgreSQL qualification test or harness that directly exercises the production runner path (with safe local/disposable target guards). Keep the production batch manifest empty and do not run Render migrations until the actual runner path and the exact first batch migration chain are qualified and reviewed.
+
+No production SQL or migration was executed. No production database, role, grant, credential, secret, Render service, deployment, or existing local database was changed.
