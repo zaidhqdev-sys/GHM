@@ -1144,3 +1144,28 @@ Do not execute or batch `20261110010000`. Do not backfill the 16 unresolved reco
 Before any source change, review the full supplier migration/cutover chain and current public Directory repository filters so that the final API contract deliberately handles unresolved NULL values. A plausible compatibility-safe design is to preserve NULL for existing legacy rows, use `DEFAULT false` only for newly created rows, and let an owner/administrator explicitly set true/false; however, that is a proposed design, not an approved change. It must be checked against all public filter semantics, gateway authorization, and fresh-schema CI before implementation. The dedicated classification operation may remain strict boolean if clearing to unresolved is intentionally handled only through the owner-managed profile contract; this distinction must be explicit and tested.
 
 No production or recovery database data/schema/permission was changed. No migration was executed. The planner remains `PLAN_ONLY_NOT_EXECUTABLE` and the production batch manifest remains empty.
+
+
+### 2026-12-03 — Preserve unresolved supplier classification pending owner verification
+
+The owner explicitly approved preserving all 16 businesses in the 2026-12-02 recovery snapshot as unresolved and requiring the Business account owner/administrator to verify supplier versus contractor classification. This is a product/data decision: no automatic contractor inference from NULL is permitted.
+
+#### Source correction on branch `fix/preserve-unresolved-supplier-classification-20261203`
+
+- Updated pending migration `20261110010000_add_business_supplier_classification.sql` to add the column as nullable `boolean DEFAULT false`, retain `DEFAULT false` for new rows, and remove the NULL-to-false backfill and `NOT NULL` constraint. Existing NULLs remain NULL.
+- Updated the column comment to define `TRUE=supplier`, `FALSE=contractor`, and `NULL=unresolved pending owner/administrator verification`.
+- Kept the dedicated supplier classification operation strict boolean. An owner/administrator must explicitly choose true or false through the signed Actor Gateway; ordinary members and direct runtime SQL do not gain a write path.
+- Updated authenticated Business Identity and public Business/Directory contracts to represent `isSupplier` as `boolean | null`, and updated PostgreSQL row mappers to preserve SQL NULL instead of silently mapping it to false.
+- The Directory repository's existing exact predicate `b.is_supplier = $n` is intentionally unchanged. NULL records are therefore excluded from both supplier and contractor Marketplace filters until an owner/administrator classifies them.
+- Extended the disposable PostgreSQL qualification to insert a separate NULL classification fixture and assert that it remains NULL; cleanup includes that fixture.
+- Replaced migration contract tests to assert nullable/default semantics, null-preserving API mappings, exact supplier/contractor filter behavior, and the existing Actor Gateway authorization boundary.
+
+#### Validation and rollout boundary
+
+- These are source/test changes only on the feature branch. Exact-head GitHub Actions CI and review are still required.
+- The migration remains pending and must not be placed in a production batch until its new exact checksum is reconciled through the approved planner flow.
+- Do not execute the migration against Render or the recovery database, do not alter any of the 16 unresolved recovery records, and do not change roles, grants, secrets, Render settings or deployments as part of this PR.
+- The recovery snapshot's aggregate (16 total, 16 NULL, zero true, zero false) is evidence for the 2026-12-02 recovery point only, not a current-production row count.
+- Connect owner-facing classification selection is a coordinated application follow-up: expose the unresolved state to Business owners/admins, require an explicit supplier/contractor choice before directory submission, and retain the current free/early-access scope. Until that UI ships with this backend contract, unresolved businesses stay out of the supplier and contractor filtered lists.
+
+No production or recovery data/schema was changed by this source work. The production batch manifest remains empty; the planner remains non-executable until separately reviewed migrations are selected.
