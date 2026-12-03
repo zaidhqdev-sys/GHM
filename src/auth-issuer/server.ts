@@ -79,6 +79,32 @@ process.on('unhandledRejection', (reason: unknown) => {
   process.exit(1);
 });
 
+const AUTH_ISSUER_PRIVILEGE_ASSERTION_PREFIX =
+  'Authentication Issuer database privileges failed least-privilege verification: ';
+
+const safePrivilegeFailureCategories = (error: unknown): string[] => {
+  if (!(error instanceof Error) || !error.message.startsWith(AUTH_ISSUER_PRIVILEGE_ASSERTION_PREFIX)) {
+    return [];
+  }
+  const categories = error.message.slice(AUTH_ISSUER_PRIVILEGE_ASSERTION_PREFIX.length).split(',');
+  const allowed = new Set([
+    'database_connect_missing',
+    'database_create_granted',
+    'schema_usage_missing',
+    'schema_create_granted',
+    'direct_relation_privileges',
+    'issuer_function_allow_list_mismatch',
+    'unsafe_future_function_defaults',
+    'unsafe_security_definer_functions',
+    'public_executable_security_definer_functions',
+    'unsafe_function_grantees',
+    'resource_runtime_auth_function_allow_list_mismatch',
+  ]);
+  return categories.length > 0 && categories.every(category => allowed.has(category))
+    ? categories
+    : [];
+};
+
 const runStartupCheck = async <T>(stage: string, check: () => Promise<T>): Promise<T> => {
   try {
     const result = await check();
@@ -88,9 +114,13 @@ const runStartupCheck = async <T>(stage: string, check: () => Promise<T>): Promi
     const code = error instanceof Error && 'code' in error && typeof error.code === 'string'
       ? error.code
       : undefined;
+    const failureCategories = stage === 'database_privilege_assertion'
+      ? safePrivilegeFailureCategories(error)
+      : [];
     console.error(JSON.stringify({
       event: 'auth_issuer_startup_check_failed',
       stage,
+      ...(failureCategories.length > 0 ? { failure_categories: failureCategories } : {}),
       error: code ? { name: error instanceof Error ? error.name : 'UnknownError', code } : { name: error instanceof Error ? error.name : 'UnknownError' },
     }));
     throw error;
