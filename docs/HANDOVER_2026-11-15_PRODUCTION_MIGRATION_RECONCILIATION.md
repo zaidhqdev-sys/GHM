@@ -1365,3 +1365,18 @@ Latest observed GitHub Actions state for head \`b7428e3ec9651b19f9f6a8c7a505d249
 - A workflow job log download attempt returned a storage 404, so no log-derived claims are made.
 - PR #321 remains draft and must remain unmerged until \`quality\` finishes successfully and the focused wrapper tests are confirmed to have run. Disposable PostgreSQL migration application is useful integration evidence but is not a substitute for checking the specific new regression tests and the transaction-boundary assertion.
 - No production batch, production SQL, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Clean follow-up branch for comment-prefixed wrapper correction
+
+To avoid carrying the earlier investigation branch's divergent handover-only commits, the correction was reapplied cleanly on a new branch created directly from current \`main\`:
+
+- Branch: \`fix/comment-prefixed-migration-wrapper-20261203\`
+- \`src/db/migration-checksum.ts\`: leading trivia scanner skips whitespace, SQL line comments, and nested block comments before detecting/removing a leading \`BEGIN;\`; trailing outer \`COMMIT;\` remains stripped. Original SQL is still used for checksums.
+- \`src/db/migration-checksum.test.ts\`: two tests added for line-comment and nested block-comment headers.
+- Both changed files were fetched back from this branch and verified. Latest test-file commit: \`353289b515b0ae7f4ee6326b67cd7d9f5d51a0f8\`.
+- No GitHub Actions run was found for that commit. No CI was triggered manually because this is a private repository and Actions usage is a constrained cost; no local checkout/build runner is available in this connector-only step. Therefore build/test status remains **unverified**, not passed.
+- The previous investigation branch \`fix/migration-runner-per-migration-transactions-20261203\` remains unmerged and should be considered superseded by this clean branch; no PR opened.
+- Before merge: run \`npm ci\`, \`npm run build\`, and \`node --test dist/db/migration-checksum.test.js\` in a local checkout; then qualify transaction + ledger atomicity on disposable PostgreSQL. Check trailing-comment wrapper syntax and verify actual normalized output from the exact first pending supplier migration.
+- Production batch manifest remains empty. No production SQL, database state, permissions, secrets, Render service, or deployment was changed.
