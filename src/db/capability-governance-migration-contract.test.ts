@@ -12,9 +12,14 @@ test('capability catalogue governance functions are security-definer and indepen
   assert.match(migration, /FOR UPDATE/);
 });
 
-test('capability catalogue runtime receives function execution, not direct table DML', () => {
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION ghm\.create_capability_draft/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION ghm\.update_capability_draft/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION ghm\.transition_capability_lifecycle/);
+test('legacy capability governance RPCs are not executable by the shared runtime principal', () => {
+  for (const signature of [
+    'create_capability_draft(bigint,text,text,text,uuid,integer,text,integer)',
+    'update_capability_draft(bigint,uuid,text,text,text,uuid,integer,text,integer)',
+    'transition_capability_lifecycle(bigint,uuid,text,uuid,integer)',
+  ]) {
+    assert.ok(migration.includes(`REVOKE ALL ON FUNCTION ghm.${signature} FROM PUBLIC, ghm_runtime, ghm_migrator`));
+  }
+  assert.doesNotMatch(migration, /GRANT EXECUTE ON FUNCTION ghm\.(?:create_capability_draft|update_capability_draft|transition_capability_lifecycle)/);
   assert.doesNotMatch(migration, /GRANT (?:INSERT|UPDATE|DELETE) ON ghm\.capability TO ghm_runtime/);
 });
