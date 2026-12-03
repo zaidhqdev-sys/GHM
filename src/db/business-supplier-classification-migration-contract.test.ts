@@ -14,8 +14,9 @@ const directoryContracts = fs.readFileSync(path.resolve(process.cwd(), 'src/reso
 const http = fs.readFileSync(path.resolve(process.cwd(), 'src/http/app.ts'), 'utf8');
 
 test('supplier classification preserves unresolved legacy values and defaults only new rows', () => {
-  assert.ok(migration.includes('ADD COLUMN IF NOT EXISTS is_supplier boolean DEFAULT false'));
-  assert.ok(migration.includes('ALTER COLUMN is_supplier SET DEFAULT false'));
+  assert.ok(migration.includes('ADD COLUMN IF NOT EXISTS is_supplier boolean;'));
+  assert.ok(!migration.includes('ALTER COLUMN is_supplier SET DEFAULT false'));
+  assert.ok(!migration.includes('DEFAULT false'));
   assert.ok(!migration.includes('UPDATE ghm.business'));
   assert.ok(!migration.includes('ALTER COLUMN is_supplier SET NOT NULL'));
   assert.ok(migration.includes('NULL means unresolved pending owner or administrator verification'));
