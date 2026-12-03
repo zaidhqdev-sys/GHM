@@ -1013,3 +1013,30 @@ The first five pending migrations are, in order:
 No batch has been selected or committed. Do not populate the manifest merely to make the planner pass. Next safe action is a narrowly scoped read-only production preflight for the first pending migration(s), including existing column/function/table state and affected row/lifecycle conditions, followed by source/test/API dependency qualification. In particular, do not include the storage lifecycle migration until current production storage rows and constraint compatibility are verified. Select only a reviewed contiguous prefix of at most five migrations, with exact source checksums, after those gates pass.
 
 The planner process exited with code 2 because its designed verdict was `PLAN_ONLY_NOT_EXECUTABLE`; the TypeScript build itself succeeded. The three high-severity npm audit findings and the `argon2` install-script approval warning from `npm ci` were recorded; no dependency fixes or script approvals were made. The isolated worktree remained clean at the audited commit. No production SQL, migration, role, grant, secret, environment, Render deployment, or application data was changed.
+
+
+### 2026-12-03 — Supplier classification partial-schema discovery (read-only)
+
+A targeted production preflight was run against Render `ghm_db` using `ghm_audit_login`, verified TLS, and `BEGIN READ ONLY` / `ROLLBACK`. No production mutation occurred.
+
+Observed catalog state:
+
+- `ghm.business.is_supplier` already exists as nullable `boolean`, with no default.
+- Its live column comment is: `Nullable compatibility filter for Connect supplier/contractor discovery. NULL means unresolved; do not infer contractor status.`
+- The table owner is `ghm_schema_owner`.
+- `ghm_runtime` has column/table SELECT and INSERT privileges but no UPDATE privilege on `ghm.business`; it has column-level INSERT on `is_supplier`.
+- `ghm_audit_login` has no SELECT privilege on `ghm.business`. A separate attempted row-count/value query was denied and stopped; no grants were added and no data was read.
+- The exact expected function `ghm.update_business_supplier_classification(bigint,bigint,boolean)` is absent from `pg_proc`.
+- The catalog-only query completed successfully in read-only mode. The isolated planner worktree remained clean at `53d6dbfe6bc999eac8d0a73900a6333a29eadc60`.
+
+#### Critical source/live semantic conflict
+
+Current `main` migration `database/migrations/20261110010000_add_business_supplier_classification.sql` says existing NULL values normalize to contractor (`false`), updates all NULLs to false, then sets the column DEFAULT false and NOT NULL. It also replaces/creates the SECURITY DEFINER update function, assigns it to `ghm_schema_owner`, pins its search_path, revokes PUBLIC EXECUTE and grants EXECUTE to `ghm_runtime`.
+
+The live column comment has a materially different semantic contract: NULL means unresolved and must not be inferred to mean contractor. The live nullable/no-default definition and absence of the function show a partial pre-existing state that does not match the migration's completed state. The row-count/value inspection could not proceed because the audit identity lacks table SELECT.
+
+**Disposition:** Do not execute `20261110010000`, populate a batch manifest containing it, change the live column comment, backfill NULLs, set NOT NULL/default, create the function, or alter privileges until the origin/ownership and intended meaning of the pre-existing column are established. In particular, blindly applying the migration would collapse unresolved values into contractor classifications and contradict the live column's explicit compatibility semantics. Do not grant SELECT to the audit login to work around this. Determine whether this column/comment came from an earlier Connect compatibility rollout or another approved schema change, then reconcile the migration source and product contract through a reviewed code change if needed.
+
+The production planner remains `PLAN_ONLY_NOT_EXECUTABLE`; its pending allowlist is complete, but the committed production batch manifest remains empty. No production SQL, migration, role/grant, secret, environment, Render setting, deployment, or application data was changed.
+
+**Next safe step:** inspect current-main history, related PRs, and Connect's supplier/contractor read/write contract to identify the provenance and intended semantics of the live nullable column. Keep migration execution blocked until the conflict is resolved.
