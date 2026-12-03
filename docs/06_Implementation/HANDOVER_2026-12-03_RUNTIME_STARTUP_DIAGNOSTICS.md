@@ -50,3 +50,18 @@ Rechecked PR #323 directly:
 - The previous handover's statement that exact-head CI was not yet verified referred to the earlier head `c6d320b...` and is superseded by this update.
 
 The PR remains draft pending review and explicit approval for a controlled diagnostic deployment. No merge, Render deploy/restart, environment change, database change, role/grant change, or migration execution occurred. PR #322 remains separate and unmerged; production migration batch manifest remains `[]`.
+
+
+## Controlled Render diagnostic deployment result — 2026-12-03 20:54Z
+
+The user manually deployed exact commit `8133f8edd6c7d4b8942fa639631904b371580999` to the existing `GHM-Internal-Runtime` Render service (`srv-damupsek1f9s73eq8kkg`). Render deployment `dep-dc8tdq2vcj2c7394pi3g` ended `update_failed` at 20:54:41Z. The build itself succeeded (TypeScript build completed and Render reported “Build successful”).
+
+The process failed during application construction in `src/http/app.ts` because production storage configuration is present while `GHM_ACTOR_GATEWAY_URL` is absent:
+`GHM_ACTOR_GATEWAY_URL is required when production storage is enabled`.
+The source guard is at `src/http/app.ts` around lines 430–431: `config.isProduction && config.storage && !config.actorGatewayUrl`. This is an application configuration prerequisite, not a database identity or function-privilege assertion failure. No database check result was obtained from this failed process.
+
+Render subsequently logged a restarted instance reaching “GHM Core Engine listening on port 10000” at 20:54:59Z, but the deployment record remains `update_failed`; do not treat that log line as proof the failed deployment recovered or passed the configured health check.
+
+The existing Actor Gateway service is `https://ghm-actor-gateway.onrender.com` (`srv-dc09scl9el5s73fdgj1g`), but its latest recorded deployment (20 Nov 2026) is `update_failed`; all four recorded attempts are failed. Therefore do not set `GHM_ACTOR_GATEWAY_URL` merely to silence the startup guard: the dependency is not yet verified healthy. Do not change Runtime environment variables or weaken/remove the production storage guard. Next work is to establish the Actor Gateway's own startup failure and deployment readiness, then configure the Runtime URL only when the gateway is operational and its required contract/authentication is confirmed.
+
+No environment variable, database, role, grant, migration, manifest, or service configuration was changed in this investigation. PR #323 remains open, draft, and unmerged; the production migration batch manifest remains `[]`.
