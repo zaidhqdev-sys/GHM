@@ -840,3 +840,17 @@ Read-only Render inspection was performed in the ZAID Technologies workspace. No
 - Do not redeploy either service yet. First add/verify safe diagnostic output for the gateway startup stage and issuer privilege assertion, qualify the exact source with CI, then reconcile production ACL state using the dedicated identities and approved read-only access.
 - The gateway's public ingress allowlist and both services' Free-plan cold-start implications should be reviewed before treating either URL as production-ready.
 - Production migration batch manifest remains empty; no production migration has run.
+
+
+### 2026-12-03 — Safe startup diagnostics committed for Render recovery
+
+Following the read-only Render diagnosis, two source changes were committed directly to main (auto-deploy is disabled on both Render services, so these commits did not trigger a Render deployment):
+
+- Auth Issuer now emits an allow-listed `failure_categories` array only when the database privilege assertion throws one of its fixed, known assertion labels. Unknown messages produce no category output. It does not log SQL, credentials, environment values, JWT material, or arbitrary error messages. A source contract test guards the allow-list behavior.
+- Actor Gateway startup diagnostics now include the non-secret PostgreSQL error `code` when present, alongside its existing fixed startup `stage` and `category`. It does not log arbitrary error messages or connection details. A source contract test guards the safe output.
+
+Commits: `b9bb057133313da10f8a36940f598f30edc7bd6a` (Auth Issuer server), `02c8e5d5503f864a208726eb1779de7d0be64667` (Auth Issuer contract test), `6a8597afbbaa2a178d4729955839cd485a5d1b8c` (Actor Gateway server), and `0d3a2dbb4a18c8028ada494ba1771e853c838a96` (Actor Gateway contract test).
+
+The four commits were pushed sequentially to main. Earlier per-commit CI runs were cancelled as subsequent commits arrived; the final commit's push-triggered CI run was still in progress at the time of this handover entry. Therefore the source edits are committed and fetched back for verification, but CI qualification is not yet confirmed. Do not redeploy either Render service until the final CI run completes successfully and the precise Auth Issuer failure categories are inspected. Actor Gateway root cause remains unestablished because its previous failed deploy returned no app logs.
+
+No Render deployment, environment change, secret read/write, database permission change, SQL mutation, or production migration occurred. The production migration manifest remains empty.
