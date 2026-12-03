@@ -197,3 +197,66 @@ The live production evidence now confirms that the four checked legacy storage f
 Do not merge PR #322, populate the production batch manifest, or execute the initial revocation migrations in isolation. Continue to reconcile live function inventory/signatures with the actual deployed Actor Gateway and application callers, including the later storage wrapper migration at pending position 40. The fresh restore-verified backup/restore evidence remains outstanding. The production batch manifest remains exactly `[]`.
 
 No production SQL mutation, grant, role, membership, schema, data, deployment, or migration execution was performed during this audit. All catalogue checks were SELECT-only in the verified read-only audit session.
+
+
+## Deployed caller and Actor Gateway deployment reconciliation — 2026-12-03 20:14Z
+
+### Source-level call graph
+
+Inspected the current PR branch source and the source at the exact commit currently reported as live by Render for `GHM-Internal-Runtime`.
+
+The live Render runtime deploy is reported as:
+- Service: `GHM-Internal-Runtime` (`srv-damupsek1f9s73eq8kkg`)
+- Branch: `main`
+- Latest successful/live deploy: `dep-dbpmv8jrjlhs73abkli0`
+- Deployed source commit: `c7cf1ebaf4db5912983bfa45bd42747c0854cfaf`
+- Deploy status: `live` (Render's deploy record updated 2026-12-02)
+
+At that exact deployed commit:
+- `src/http/app.ts` imports and registers storage routes without passing the Actor Gateway metadata client/factory or the `storageMetadataGatewayRequired` flag.
+- `src/storage/repository.ts` uses the legacy direct RPCs for create, get, mark-available, mark-deletion-pending, and mark-deleted:
+  - `ghm.storage_create_pending(...)`
+  - `ghm.storage_get_object(...)`
+  - `ghm.storage_mark_available(...)`
+  - `ghm.storage_mark_deletion_pending(...)`
+  - `ghm.storage_mark_deleted(...)`
+
+Therefore, the currently reported live GHM Internal Runtime build has the direct legacy storage repository path and does not wire the newer HTTP Actor Gateway metadata client into `registerStorageRoutes`. This is direct source-at-deployed-commit evidence, not an inference from current branch source.
+
+### Newer source path (not evidence of deployment)
+
+The PR branch source contains the intended HTTP delegation:
+- `src/http/app.ts` makes the storage gateway mandatory in production and requires `GHM_ACTOR_GATEWAY_URL` plus `GHM_STORAGE_PROVIDER_WORKFLOW_ATTESTATION_SECRET` when production storage is enabled.
+- `src/http/storage-router.ts` uses the injected metadata gateway factory; when gateway mode is required but no factory is available, it fails closed with a 503 rather than falling back to direct PostgreSQL storage metadata.
+- `src/http/storage-metadata-gateway-client.ts` calls the Actor Gateway endpoints `/v1/storage/metadata`, `/:objectId`, `/deletion-pending`, `/available`, and `/deleted`.
+- `src/actor-gateway/app.ts` defines those HTTP routes. `src/actor-gateway/storage-metadata-reader.ts` uses signed Actor Gateway assertions and calls `ghm.gateway_storage_create_pending`, `ghm.gateway_storage_get_object`, `ghm.gateway_storage_mark_deletion_pending`, `ghm.gateway_storage_mark_available`, and `ghm.gateway_storage_mark_deleted`.
+
+The reader's deletion-pending wrapper call is the six-argument signature `ghm.gateway_storage_mark_deletion_pending(bigint,bigint,uuid,text,text,bigint)`, matching the exact live lookup attempted in the psql audit. The other wrapper call signatures are likewise defined by the reader source. This newer source path is not yet proven deployed to either Render service.
+
+### Render Actor Gateway service state
+
+Render service metadata for `ghm-actor-gateway`:
+- Service ID: `srv-dc09scl9el5s73fdgj1g`
+- Linked repository/branch: `zaidhqdev-sys/GHM` / `main`
+- Start command: `npm run start:actor-gateway`
+- Auto-deploy: disabled (`autoDeploy=no`, trigger `off`)
+- Created 2026-11-20
+
+The Render deploy history returned four deployment attempts, all with failure status (`update_failed`); the newest is `dep-dc0b5lbm8hqs73dh2ds0` at commit `0dc1b27c2b7de71c77d071966a9f374e13075e2b`, dated 2026-11-20. No successful/live Actor Gateway deploy appears in the returned complete history (the next page was empty). Thus the service configuration exists, but available Render deployment evidence does not show a successful Actor Gateway deployment. Do not describe the Actor Gateway storage routes or SQL wrapper path as live.
+
+### Caller compatibility conclusion
+
+The actual deployed GHM Internal Runtime source still directly invokes all five legacy storage RPCs, including the four audited live functions whose `ghm_runtime` EXECUTE grants remain present. The newer gateway implementation exists in source but is not established as deployed; the Actor Gateway Render service has no successful deployment in the inspected history.
+
+This resolves the immediate caller question: **the currently deployed runtime is not yet compatible with revoking its legacy storage RPC grants**. Applying the first-five revocation prefix now would break storage metadata operations in the live runtime unless the newer runtime and Actor Gateway are successfully deployed and validated first. The exact production feature impact depends on whether storage is enabled/configured in the live runtime, which was not established from service metadata in this inspection; do not infer that every route is actively used.
+
+### Decision and next sequence
+
+- Keep PR #322 open/draft/unmerged.
+- Keep `config/production-migration-batches.json` exactly `[]`.
+- Do not execute any of the first-five revocations or other production SQL.
+- First resolve the Actor Gateway deployment failure using its existing Render service configuration; do not create another service or change plans.
+- Then deploy/validate the runtime build that requires and uses the Actor Gateway metadata client in production, and validate the Actor Gateway's storage HTTP endpoints and live SQL wrapper dependencies against production without applying the pending revocation prefix prematurely.
+- Only after deployed caller compatibility is demonstrated, re-evaluate a contiguous migration batch sequence, and separately obtain fresh restore-verified backup evidence.
+
+No deployment was triggered, no environment variables were read or changed, no production SQL or migration was run, and no database state was changed during this source/Render inspection.
