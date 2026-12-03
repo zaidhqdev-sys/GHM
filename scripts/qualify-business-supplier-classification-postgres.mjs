@@ -80,7 +80,8 @@ try {
       [marker, marker],
     );
     businessId = Number(business.rows[0].id);
-    assert.equal(business.rows[0].is_supplier, false);
+    assert.equal(business.rows[0].is_supplier, null);
+    console.log('UNRESOLVED SUPPLIER CLASSIFICATION NULL PRESERVATION PASS');
     await migrator.query(
       "INSERT INTO ghm.business_membership (business_id, account_id, membership_role, membership_status, created_by) VALUES ($1, $2, 'owner', 'active', $2), ($1, $3, 'member', 'active', $2)",
       [businessId, accountId, memberAccountId],

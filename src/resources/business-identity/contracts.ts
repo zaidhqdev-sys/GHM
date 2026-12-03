@@ -32,7 +32,7 @@ export interface BusinessIdentity {
   readonly longitude?: number | null;
   readonly whatsapp?: string | null;
   readonly website?: string | null;
-  readonly isSupplier?: boolean;
+  readonly isSupplier?: boolean | null;
   readonly avatarLetter?: string | null;
   readonly avatarColor?: string | null;
   readonly yearsInBusiness?: number | null;

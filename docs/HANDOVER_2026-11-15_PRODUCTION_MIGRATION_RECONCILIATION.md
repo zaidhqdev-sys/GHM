@@ -1144,3 +1144,61 @@ Do not execute or batch `20261110010000`. Do not backfill the 16 unresolved reco
 Before any source change, review the full supplier migration/cutover chain and current public Directory repository filters so that the final API contract deliberately handles unresolved NULL values. A plausible compatibility-safe design is to preserve NULL for existing legacy rows, use `DEFAULT false` only for newly created rows, and let an owner/administrator explicitly set true/false; however, that is a proposed design, not an approved change. It must be checked against all public filter semantics, gateway authorization, and fresh-schema CI before implementation. The dedicated classification operation may remain strict boolean if clearing to unresolved is intentionally handled only through the owner-managed profile contract; this distinction must be explicit and tested.
 
 No production or recovery database data/schema/permission was changed. No migration was executed. The planner remains `PLAN_ONLY_NOT_EXECUTABLE` and the production batch manifest remains empty.
+
+
+### 2026-12-03 — Preserve unresolved supplier classification pending owner verification
+
+The owner explicitly approved preserving all 16 businesses in the 2026-12-02 recovery snapshot as unresolved and requiring the Business account owner/administrator to verify supplier versus contractor classification. This is a product/data decision: no automatic contractor inference from NULL is permitted.
+
+#### Source correction on branch `fix/preserve-unresolved-supplier-classification-20261203`
+
+- Updated pending migration `20261110010000_add_business_supplier_classification.sql` to add the column as nullable `boolean` with **no default**, no NULL-to-false backfill, and no `NOT NULL` constraint. Existing and new businesses remain NULL until an owner/administrator explicitly classifies them.
+- Updated the column comment to define `TRUE=supplier`, `FALSE=contractor`, and `NULL=unresolved pending owner/administrator verification`.
+- Kept the dedicated supplier classification operation strict boolean. An owner/administrator must explicitly choose true or false through the signed Actor Gateway; ordinary members and direct runtime SQL do not gain a write path.
+- Updated authenticated Business Identity and public Business/Directory contracts to represent `isSupplier` as `boolean | null`, and updated PostgreSQL row mappers to preserve SQL NULL instead of silently mapping it to false.
+- The Directory repository's existing exact predicate `b.is_supplier = $n` is intentionally unchanged. NULL records are therefore excluded from both supplier and contractor Marketplace filters until an owner/administrator classifies them.
+- Extended the disposable PostgreSQL qualification so its newly inserted Business has no explicit classification and is asserted to remain NULL; it separately verifies explicit owner supplier/contractor changes, member denial, NULL rejection, and direct-runtime denial.
+- Replaced migration contract tests to assert nullable/default semantics, null-preserving API mappings, exact supplier/contractor filter behavior, and the existing Actor Gateway authorization boundary.
+
+#### Validation and rollout boundary
+
+- These are source/test changes only on the feature branch. Exact-head GitHub Actions CI and review are still required.
+- The migration remains pending and must not be placed in a production batch until its new exact checksum is reconciled through the approved planner flow.
+- Do not execute the migration against Render or the recovery database, do not alter any of the 16 unresolved recovery records, and do not change roles, grants, secrets, Render settings or deployments as part of this PR.
+- The recovery snapshot's aggregate (16 total, 16 NULL, zero true, zero false) is evidence for the 2026-12-02 recovery point only, not a current-production row count.
+- Connect owner-facing classification selection is a coordinated application follow-up: expose the unresolved state to Business owners/admins, require an explicit supplier/contractor choice before directory submission, and retain the current free/early-access scope. Until that UI ships with this backend contract, unresolved businesses stay out of the supplier and contractor filtered lists.
+
+No production or recovery data/schema was changed by this source work. The production batch manifest remains empty; the planner remains non-executable until separately reviewed migrations are selected.
+
+
+### 2026-12-03 — Draft PR #320 opened for owner-verified supplier classification
+
+- Draft review PR: https://github.com/zaidhqdev-sys/GHM/pull/320
+- Branch: `fix/preserve-unresolved-supplier-classification-20261203`.
+- The PR changes only the pending supplier migration, GHM supplier contracts/mappers, supplier migration contract test, disposable supplier qualification, and this handover.
+- The branch was compared with main: 10 commits ahead, 0 behind at the initial PR head; nine files changed. PR #320 is draft and unmerged.
+- Exact-head GitHub Actions was queried for initial head `9cc604cfda32fd8995380452070441e446fc15af`; no workflow run/status was returned at the time of this entry. Do not claim CI pass. A follow-up test-only commit simplifies a static boundary assertion; CI must qualify the final PR head.
+- The Connect owner-facing explicit selection UI is not part of PR #320. It remains a separate coordinated change: owners/admins must see an unresolved state and explicitly choose supplier or contractor before directory submission. Until then, NULL rows remain excluded from both filtered lists.
+- No PR merge, production migration, recovery DB mutation, production data change, permission change, Render/Vercel setting change or deployment occurred.
+
+
+### 2026-12-03 — Final supplier decision: all businesses require explicit owner classification
+
+The owner clarified that **new businesses must also remain unresolved until the account owner/administrator explicitly chooses a classification**. The earlier draft proposal to set `DEFAULT false` for new rows is superseded and is not the final design.
+
+- Final `is_supplier` column contract: nullable boolean, with no default. `TRUE=supplier`, `FALSE=contractor`, `NULL=unresolved`.
+- The pending migration adds the column as nullable with no default, performs no data backfill, and does not set NOT NULL. Existing and new businesses remain NULL until an explicit owner/administrator choice.
+- The dedicated classification function remains strict boolean; it rejects NULL and checks active `owner`/`administrator` membership. Signed Actor Gateway remains the only application write path.
+- Business Identity and public Directory contracts/mappers preserve NULL. Exact supplier and contractor filters exclude NULL.
+- Disposable PostgreSQL qualification now verifies that a newly inserted business without an explicit classification returns `is_supplier IS NULL`; the same qualification verifies explicit owner supplier/contractor changes and denial of unauthorized/member/direct runtime writes.
+- This supersedes the earlier branch-handover bullets that described `DEFAULT false` for new rows or a separate NULL fixture. The final migration has no default and the new-business fixture itself is unresolved.
+- PR #320 remains draft/unmerged; CI must qualify the latest head. The production manifest remains empty. No production or recovery data/schema/permissions were changed.
+
+
+### 2026-12-03 — GHM CI correction for unresolved supplier profile compatibility
+
+- Exact-head CI run #5940 failed only in the pre-existing disposable Business Profile qualification script: two legacy-column assertions expected `is_supplier=false` after ordinary profile updates.
+- Under the owner-approved three-state contract, the disposable fixture is inserted without a classification and must remain `NULL`; ordinary profile updates must preserve that unresolved value. Both stale assertions were changed to expect `NULL`.
+- The separate supplier-classification qualification continues to test explicit owner/admin boolean changes through the signed Actor Gateway. This correction does not weaken authorization or alter the migration.
+- Connect exact-head quality run #409 passed. GHM exact-head CI requires a new run after this correction; no pass is claimed yet.
+- Production and recovery databases remain unchanged; no PR merged and no migration executed.

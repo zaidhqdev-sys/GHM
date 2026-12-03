@@ -42,7 +42,7 @@ interface PublicBusinessRow {
   longitude: string | number | null;
   whatsapp: string | null;
   website: string | null;
-  is_supplier: boolean;
+  is_supplier: boolean | null;
   is_featured: boolean;
   logo_storage_object_id: string | number | null;
   rating: string | number;
@@ -68,7 +68,7 @@ const mapPublicBusiness = (row: PublicBusinessRow): PublicBusiness => ({
   longitude: row.longitude === null ? null : Number(row.longitude),
   whatsapp: row.whatsapp ?? null,
   website: row.website ?? null,
-  isSupplier: row.is_supplier === true,
+  isSupplier: row.is_supplier === null || row.is_supplier === undefined ? null : row.is_supplier === true,
   isFeatured: row.is_featured === true,
   logoUrl: row.logo_storage_object_id === null || row.logo_storage_object_id === undefined ? null : `/api/v1/public/businesses/${Number(row.id)}/logo`,
   rating: Number(row.rating),
