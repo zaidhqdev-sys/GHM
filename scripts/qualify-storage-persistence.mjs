@@ -126,9 +126,14 @@ try {
     throw new Error("runtime role has direct storage_object DML privileges; expected INSERT/UPDATE/DELETE all false");
   }
   const { legacy_get_object_execute: legacyGetterExecute, ...requiredFunctionPrivileges } = functionPrivileges.rows[0];
-  if (Object.values(requiredFunctionPrivileges).some((allowed) => allowed !== true)) {
-    throw new Error("runtime role lacks EXECUTE on one or more required storage lifecycle functions");
+  const { mark_deletion_pending_execute: markDeletionPendingExecute, ...runtimeLifecyclePrivileges } = requiredFunctionPrivileges;
+  if (Object.values(runtimeLifecyclePrivileges).some((allowed) => allowed !== true)) {
+    throw new Error("runtime role lacks EXECUTE on one or more runtime-owned storage lifecycle functions");
   }
+  if (markDeletionPendingExecute !== false) {
+    throw new Error("runtime role still has EXECUTE on gateway-only storage_mark_deletion_pending(bigint)");
+  }
+  evidence.push({ label: "deletion request is gateway-only", status: "PASS" });
   if (legacyGetterExecute !== false) {
     throw new Error("runtime role still has EXECUTE on the unscoped storage_get_object(bigint) function");
   }
@@ -179,8 +184,9 @@ try {
     throw new Error("active public business logo was not readable by a non-member");
   }
   evidence.push({ label: "active public business logo remains readable without membership", status: "PASS" });
-  await q("select * from ghm.storage_mark_deletion_pending($1)", [publicObjectId]);
-  await q("select * from ghm.storage_mark_deleted($1)", [publicObjectId]);
+  await expectSqlState("runtime cannot request public-logo deletion", "42501", async () => {
+    await q("select * from ghm.storage_mark_deletion_pending($1)", [publicObjectId]);
+  });
 
   await expectSqlState("pending object cannot be marked deleted directly", "P0001", async () => {
     await q("select * from ghm.storage_mark_deleted($1)", [objectId]);
@@ -189,17 +195,14 @@ try {
   await q("select * from ghm.storage_mark_available($1, $2)", [objectId, "qualification-checksum"]);
   evidence.push({ label: "pending -> available", status: "PASS" });
 
-  await q("select * from ghm.storage_mark_deletion_pending($1)", [objectId]);
-  evidence.push({ label: "available -> deletion_pending", status: "PASS" });
-
-  await q("select * from ghm.storage_mark_deleted($1)", [objectId]);
-  evidence.push({ label: "deletion_pending -> deleted", status: "PASS" });
-
+  await expectSqlState("runtime cannot request deletion after availability", "42501", async () => {
+    await q("select * from ghm.storage_mark_deletion_pending($1)", [objectId]);
+  });
   const final = await q("select * from ghm.storage_get_object($1, $2)", [objectId, memberAccountId]);
-  if (final.rows.length !== 1 || final.rows[0].status !== "deleted") {
-    throw new Error("final lifecycle state did not resolve to exactly one deleted object");
+  if (final.rows.length !== 1 || final.rows[0].status !== "available") {
+    throw new Error("runtime-denied deletion request changed the available object lifecycle state");
   }
-  evidence.push({ label: "final lifecycle state", status: "PASS", row: final.rows[0] });
+  evidence.push({ label: "runtime cannot bypass signed gateway deletion request", status: "PASS", row: final.rows[0] });
 
   await q("begin");
   await q("select set_config('statement_timeout', '5000', true)");
