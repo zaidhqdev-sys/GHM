@@ -1341,3 +1341,13 @@ The prior investigation branch had diverged because handover-only commits were a
 - The earlier diverged branch \`fix/migration-runner-per-migration-transactions-20261203\` remains an investigation artifact and must not be merged. The fresh branch is the only candidate for further qualification.
 - Next: fetch both changed files and compare the fresh branch with current \`main\`; then use repository CI (not a paid hosted runner) for build and focused tests if an existing workflow can be triggered safely. Do not add paid infrastructure or run production migrations.
 - Production migration batch manifest remains \`[]\`; no production SQL, role, grant, secret, Render service, or deployment was changed.
+
+
+
+### 2026-12-03 — Draft PR #321 opened for comment-aware migration wrapper fix
+
+- Opened draft PR #321: \`fix(db): strip transaction wrapper after leading SQL comments\`, head \`fix/comment-aware-migration-wrapper-20261203\`, head SHA \`b7428e3ec9651b19f9f6a8c7a505d249af145820\`.
+- PR contains exactly two files: \`src/db/migration-checksum.ts\` and \`src/db/migration-checksum.test.ts\`; 41 additions and 8 deletions.
+- GitHub Actions checks \`quality\` and \`web-quality\` were in progress at last inspection; Cloudflare Pages preview deployment completed successfully. These statuses are not test pass evidence yet.
+- PR remains draft. Do not merge until the actual build, focused tests, and disposable PostgreSQL transaction-boundary qualification pass. The source adjustment only handles leading comments; trailing-comment/wrapper variants still need explicit consideration.
+- No production batch was authorized or executed; no production database, role, grant, secret, Render service, or deployment was changed.
