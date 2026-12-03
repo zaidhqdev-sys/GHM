@@ -18,6 +18,7 @@ let accountId;
 let memberAccountId;
 let businessId;
 let runtimeBusinessId;
+let unresolvedBusinessId;
 const signAssertion = (actorId, operation = 'supplier.classification.update', issuedAt = Math.floor(Date.now()/1000), context = {}) => { const nonce=randomUUID(),contextJson=JSON.stringify(context),contextHex=Buffer.from(contextJson,'utf8').toString('hex'); const payload=`ghm-actor-gateway:v2|${actorId}|${operation}|${issuedAt}|${nonce}|${contextHex}`; const signature=createHmac('sha256',Buffer.from(assertionSecret,'base64')).update(payload,'utf8').digest('hex'); return {issuedAt,nonce,context:contextJson,signature}; };
 const gatewayCall = (actorId,isSupplier) => { const a=signAssertion(actorId,'supplier.classification.update',Math.floor(Date.now()/1000),{businessId,isSupplier}); return gatewayPool.query('SELECT * FROM ghm.gateway_update_business_supplier_classification($1,$2,$3,$4,$5,$6,$7)',[actorId,a.issuedAt,a.nonce,a.context,a.signature,businessId,isSupplier]); };
 
@@ -81,6 +82,13 @@ try {
     );
     businessId = Number(business.rows[0].id);
     assert.equal(business.rows[0].is_supplier, false);
+    const unresolved = await migrator.query(
+      "INSERT INTO ghm.business (name, slug, verification_status, is_active, is_supplier) VALUES ($1, $2, 'unverified', true, NULL) RETURNING id, is_supplier",
+      [marker + '-unresolved', marker + '-unresolved'],
+    );
+    unresolvedBusinessId = Number(unresolved.rows[0].id);
+    assert.equal(unresolved.rows[0].is_supplier, null);
+    console.log('UNRESOLVED SUPPLIER CLASSIFICATION NULL PRESERVATION PASS');
     await migrator.query(
       "INSERT INTO ghm.business_membership (business_id, account_id, membership_role, membership_status, created_by) VALUES ($1, $2, 'owner', 'active', $2), ($1, $3, 'member', 'active', $2)",
       [businessId, accountId, memberAccountId],
@@ -206,7 +214,7 @@ try {
     try {
       await cleanup.query('SET ROLE ghm_schema_owner');
       await cleanup.query('BEGIN');
-      for (const cleanupBusinessId of [businessId, runtimeBusinessId].filter(Boolean)) {
+      for (const cleanupBusinessId of [businessId, runtimeBusinessId, unresolvedBusinessId].filter(Boolean)) {
         await cleanup.query('DELETE FROM ghm.business_membership WHERE business_id = $1', [cleanupBusinessId]);
         await cleanup.query('DELETE FROM ghm.business WHERE id = $1', [cleanupBusinessId]);
       }
