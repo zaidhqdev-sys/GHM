@@ -38,3 +38,15 @@ A source contract test checks stage coverage and rejects unsafe logging patterns
 No Render deployment, restart, environment change, database change, grant/role change, migration, or manifest update was performed. Do not merge or deploy until exact-head CI passes and the diff is reviewed. If approved and deployed, inspect only the fixed `startup_failed.stage` plus safe error name/code. Use that result to target the actual failing startup phase; do not weaken the principal assertion or alter production grants speculatively.
 
 PR #322 remains independent and unmerged; the production migration batch manifest remains `[]`.
+
+
+## Exact-head CI and PR state refresh — 2026-12-03 20:49Z
+
+Rechecked PR #323 directly:
+- PR remains open, draft, unmerged; base `main`; current head `8133f8edd6c7d4b8942fa639631904b371580999`.
+- Exact-head workflow run #5980 (`47197155470`) completed successfully.
+- Both `quality` and `web-quality` jobs completed successfully. The quality job includes the repository test suite; web-quality completed its build, tests, and dependency/security checks.
+- The source diff was reviewed: only fixed stage labels and existing safe error metadata are added; identity and ACL predicates/order remain unchanged. The contract test checks stage presence and rejects obvious raw error/connection-string logging patterns.
+- The previous handover's statement that exact-head CI was not yet verified referred to the earlier head `c6d320b...` and is superseded by this update.
+
+The PR remains draft pending review and explicit approval for a controlled diagnostic deployment. No merge, Render deploy/restart, environment change, database change, role/grant change, or migration execution occurred. PR #322 remains separate and unmerged; production migration batch manifest remains `[]`.
