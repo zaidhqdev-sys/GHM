@@ -1180,3 +1180,16 @@ No production or recovery data/schema was changed by this source work. The produ
 - Exact-head GitHub Actions was queried for initial head `9cc604cfda32fd8995380452070441e446fc15af`; no workflow run/status was returned at the time of this entry. Do not claim CI pass. A follow-up test-only commit simplifies a static boundary assertion; CI must qualify the final PR head.
 - The Connect owner-facing explicit selection UI is not part of PR #320. It remains a separate coordinated change: owners/admins must see an unresolved state and explicitly choose supplier or contractor before directory submission. Until then, NULL rows remain excluded from both filtered lists.
 - No PR merge, production migration, recovery DB mutation, production data change, permission change, Render/Vercel setting change or deployment occurred.
+
+
+### 2026-12-03 — Final supplier decision: all businesses require explicit owner classification
+
+The owner clarified that **new businesses must also remain unresolved until the account owner/administrator explicitly chooses a classification**. The earlier draft proposal to set `DEFAULT false` for new rows is superseded and is not the final design.
+
+- Final `is_supplier` column contract: nullable boolean, with no default. `TRUE=supplier`, `FALSE=contractor`, `NULL=unresolved`.
+- The pending migration adds the column as nullable with no default, performs no data backfill, and does not set NOT NULL. Existing and new businesses remain NULL until an explicit owner/administrator choice.
+- The dedicated classification function remains strict boolean; it rejects NULL and checks active `owner`/`administrator` membership. Signed Actor Gateway remains the only application write path.
+- Business Identity and public Directory contracts/mappers preserve NULL. Exact supplier and contractor filters exclude NULL.
+- Disposable PostgreSQL qualification now verifies that a newly inserted business without an explicit classification returns `is_supplier IS NULL`; the same qualification verifies explicit owner supplier/contractor changes and denial of unauthorized/member/direct runtime writes.
+- This supersedes the earlier branch-handover bullets that described `DEFAULT false` for new rows or a separate NULL fixture. The final migration has no default and the new-business fixture itself is unresolved.
+- PR #320 remains draft/unmerged; CI must qualify the latest head. The production manifest remains empty. No production or recovery data/schema/permissions were changed.
