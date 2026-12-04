@@ -418,3 +418,22 @@ Do not add cutover SQL to the migration queue, create a cutover runner, populate
 ### Change record
 
 Read-only inspection of current-main `package.json`, Actor Gateway app route registrations, and listed cutover/rollback SQL. This handover append is the only repository change. No production data, roles, grants, migrations, cutovers, branches, PRs, Render settings, secrets, deploys or product entitlements were changed.
+
+
+## 2026-12-04 follow-up — controlled production cutover runbook authored
+
+Created `docs/operations/ACTOR_GATEWAY_PRODUCTION_CUTOVER_RUNBOOK.md` (commit `37ba3e28d0ef3a9f16da560945906d059e9ee82a`).
+
+The runbook is explicitly marked **CONTROLLED DRAFT — NOT AUTHORIZATION TO EXECUTE**. It records:
+- Current planner and live ACL evidence, current Render deployment limitations, and the empty production batch manifest.
+- Separation between read-only audit identity and migrator/schema-owner authority.
+- Mandatory source/checksum, backup/restore, ACL, Gateway/network, Runtime/Connect caller, cutover/rollback, and approval gates.
+- Required ordering: reviewed migration batch, post-migration audit, healthy Gateway, qualified callers, old-instance drain, one manual cutover at a time, immediate post-cutover ACL and smoke-test verification.
+- Inventory of the 10 Actor Gateway cutover SQL files and the two paired rollback files found in the current-main tree.
+- Seven one-way cutovers with no paired rollback found; these are explicitly non-executable until narrowly scoped rollback scripts are authored and disposable-PostgreSQL qualified.
+- Specific rollback constraints for Campaign/Directory Review and Storage Metadata.
+- Evidence record template, stop conditions and remaining source tasks.
+
+The runbook does not create a cutover runner, move SQL into migrations, select a production batch, or authorize any database operation. It excludes Auth Issuer cutovers as a separate release track and preserves the early-launch restriction against enabling paid checkout/entitlements.
+
+This is documentation-only. No migration, manual cutover, SQL, role, grant, database, manifest, PR, Render configuration, secret, deployment, or product data was changed. Production batch manifest remains `[]`.
