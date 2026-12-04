@@ -1325,3 +1325,39 @@ Inspected GitHub Actions run #5999 for PR #329 head `35930b5c1a80673cfb793015d82
 ### Next action
 
 Inspect run #6002's jobs and logs after completion. If it fails, fix only the evidenced issue and rerun exact-head CI. If it passes, keep PR #329 draft until the manual cutover and rollback are independently reviewed against the runbook and production ACL evidence; do not execute the cutover.
+
+
+## 2026-12-04 follow-up — PR #329 run #6002 failure and ACL precondition correction
+
+### Exact failure evidence
+
+- PR #329 head `45e3dbdff6a869fa8124d1d01ea055af53c965` (run #6002 / workflow `47400795609`) completed with `web-quality=success`, `quality=failure`.
+- Build, full test suite, all migrations on disposable PostgreSQL, the capability catalogue governance qualification (step 53), and earlier qualification steps passed. Failure was step 54, `Qualify capability legacy RPC cutover and gateway-only access on disposable PostgreSQL`.
+- PostgreSQL error: `legacy capability EXECUTE state is not the reviewed pre-cutover state: ghm.create_capability_draft(...)`. The failure occurred in the forward manual cutover's precondition, before any cutover SQL grant revocation could commit. This was the isolated CI database only.
+
+### Root cause refinement
+
+The guard used `has_function_privilege('ghm_migrator', ...)` to assert that the migrator did not have legacy function EXECUTE. CI role setup deliberately grants `ghm_schema_owner` to `ghm_migrator` with `INHERIT FALSE, SET TRUE`; the cutover operator must `SET ROLE ghm_schema_owner`. Effective privilege introspection for the migrator name can therefore conflate role-switch capability/owner membership with a direct function ACL grant. The cutover needs to prohibit direct ACL entries for `ghm_migrator`, not prohibit the operator from being able to assume the schema-owner role.
+
+### Changes on PR #329 branch
+
+- Canonical forward manual cutover path is the existing `database/cutovers/20261111010000_revoke_legacy_capability_governance_runtime.sql`; updated it with the detailed direct ACL precondition/diagnostics. Removed the duplicate new-dated forward file from the branch. The paired restore remains `database/cutovers/20261204010000_restore_legacy_capability_governance_runtime.sql`.
+- Forward/rollback checks now inspect `pg_proc.proacl` via `aclexplode` for a direct `ghm_migrator` EXECUTE entry; Runtime and Actor Gateway checks continue to use effective privileges.
+- Updated the static contract test to assert the direct migrator ACL guard and canonical filename.
+- Updated the disposable qualifier to use the canonical existing forward cutover path. The qualifier remains restricted to `ghm_disposable_test` on `localhost` and uses dedicated runtime/gateway/migrator connection strings.
+- Latest pushed branch commit: `eda2a7d1d49b6a67747b2e0cbd3753f06af19e18`. GitHub returned no workflow runs for that exact head at the last query; do not claim rerun started or passed.
+
+### Additional source observations / open review
+
+- The existing `scripts/qualify-capability-catalogue-governance.mjs` tests direct Runtime and Actor Gateway boundaries and expects legacy Runtime functions to be denied after its setup; it does not contain a deliberate pre-cutover regrant. The new cutover qualifier currently assumes the three legacy functions are Runtime-executable before its cutover, which is what the first manual cutover artifact presumes. CI error should now expose direct ACL facts if this assumption is still false.
+- The gateway assertion binding migration currently uses `ghm-actor-gateway:v1` payload without operation context, while the new qualifier's HMAC signer uses `ghm-actor-gateway:v2` and includes context JSON. This discrepancy was visible in the source audit and must be reconciled before treating the Gateway calls in the new qualifier as valid; the current prior step 53 passing does not prove the new step's signed assertions are correct. Do not simply weaken the assertion checks.
+- The qualifier's gatewayCall function retains an unused `shiftedSql` computation; it calls `gatewayPool.query(sql, ...)` directly. Clean this up when fixing assertion compatibility.
+- The existing `20261111010000` manual cutover forward file previously had no paired restore artifact on main. The new paired restore file is a proposal and must be reviewed against exact current-main role ACL semantics and runbook.
+
+### Safety status
+
+No production database was accessed or changed. No production SQL, grants, roles, data, migration execution, Render configuration, or deployment occurred. Production migration batch manifest remains exactly `[]`. PR #322 remains open and untouched. PR #329 remains a draft; no merge or cutover execution authorized.
+
+### Next action
+
+Inspect the current Actor Gateway capability assertion SQL and its signer/client tests, reconcile the v1/v2 mismatch without reducing cryptographic binding, then inspect exact direct ACL diagnostic from a fresh CI run. Re-run exact-head CI only after these contracts are consistent.
