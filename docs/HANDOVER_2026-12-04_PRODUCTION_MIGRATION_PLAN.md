@@ -945,3 +945,22 @@ Do not change the live Render `GHM_ACTOR_GATEWAY_STARTUP_STAGE` setting based so
 Request/complete review of PR #324 and reconcile its branch with current main before merge, since the PR base was last updated at `0c77e4d` and current main has since advanced. Preserve PR #322 separately; its exact-head CI #5981 is green but its migration/checksum and live production gates remain outstanding. Do not merge either solely to trigger production deployment.
 
 No Render configuration, secret, service, deployment, production DB, role, grant, migration, traffic, or manifest changed. Production manifest remains exactly `[]`.
+## 2026-12-04 follow-up — startup-stage PR reconciled onto current main
+
+### Divergence found
+
+After the PR #324 exact-head CI pass, main advanced with handover commits. GitHub then reported PR #324 not mergeable. Comparing PR head `943e2d28cd7067a8f3d9e0fda045d395a74b71fc` to current main `3b73a523551be12d2abd0c2fc14b72b52ebf6c76` showed 9 commits ahead and 15 behind, with changes limited to the same five files as the startup-stage patch. PR #322 was also stale: head `06e914dca8c6a6debbb1122ad7c4230e335975cf` was 35 ahead and 29 behind current main, across 15 migration/runtime/qualification files. Neither old PR was force-updated or merged.
+
+### Replacement PR #325
+
+Created branch `fix/actor-gateway-startup-stage-contract-main-20261204` directly from current main `3b73a523551be12d2abd0c2fc14b72b52ebf6c76`, then reapplied only the five reviewed PR #324 files through normal GitHub content commits. New head `89fe9ea208397215649f1386a2853c357f54637c`; comparison against main reports ahead 5, behind 0, with the expected five files only. Opened PR #325 targeting main. It is not merged; exact-head CI had not yet appeared at handover update time. Prior PR #324 CI #5991 is evidence for its earlier head only, not replacement head #325.
+
+PR #324 remains open for traceability; PR #325 is the current-main replacement. Do not merge #324. Do not merge #325 until exact-head CI and review pass.
+
+### PR #322 status
+
+PR #322 remains open/draft and unmerged. Its exact-head CI #5981 passed on old head `06e914d...`, but comparison to current main shows 35 ahead / 29 behind. Because the PR changes pending migration SQL, rollback cutovers, runtime privilege stage modelling, and PostgreSQL qualification scripts, it needs a careful current-main reconciliation and a refreshed read-only migration/checksum/allowlist plan before it can be considered mergeable. Do not transplant or merge its patch blindly.
+
+### Safety boundary
+
+No production SQL, ACLs, roles, data, Render configuration, secrets, deployments, or traffic changed. The production batch manifest remains `[]`; no migration execution is authorized. The production planner last reported 150 source migrations, 105 ledger rows, 55 pending, zero checksum/name mismatches, but no authorized batch. Re-run the read-only planner against the current main only after source changes are reconciled; never execute production migrations.
