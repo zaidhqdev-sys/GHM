@@ -11,6 +11,7 @@ server.requestTimeout = 30_000;
 server.headersTimeout = 10_000;
 server.keepAliveTimeout = 5_000;
 let ready = false;
+let startupStage = 'module_initialization';
 
 const safeErrorDetails = (error: unknown): { name: string; code?: string } => {
   if (!(error instanceof Error)) return { name: 'UnknownError' };
@@ -23,6 +24,7 @@ app.get('/readyz', (_req, res) => {
 });
 
 const start = async (): Promise<void> => {
+  startupStage = 'database_identity_query';
   const identity = await pool.query<{
     session_user: string;
     current_user: string;
@@ -62,18 +64,25 @@ const start = async (): Promise<void> => {
       FROM pg_roles r
      WHERE r.rolname = session_user
   `);
+  startupStage = 'database_identity_assertion';
   assertRuntimeDatabaseIdentity(identity.rows[0]);
+  console.info(JSON.stringify({ event: 'startup_check_passed', stage: startupStage }));
   if (!config.isProduction || process.env.GHM_RUNTIME_FUNCTION_ALLOWLIST_ENFORCED === 'true') {
+    startupStage = 'function_privilege_query';
     const functionPrivileges = await readRuntimeDatabaseFunctionPrivileges(pool);
+    startupStage = 'function_privilege_assertion';
     assertRuntimeDatabaseFunctionPrivileges(functionPrivileges);
+    console.info(JSON.stringify({ event: 'startup_check_passed', stage: startupStage }));
   } else {
     console.warn(JSON.stringify({
       event: 'runtime_function_allowlist_not_enforced',
       reason: 'production_acl_baseline_not_yet_independently_qualified',
     }));
   }
+  startupStage = 'http_listen';
   server.listen(config.port, () => {
     ready = true;
+    console.info(JSON.stringify({ event: 'startup_check_passed', stage: startupStage }));
     console.log(`GHM Core Engine listening on port ${config.port}`);
   });
 };
@@ -97,7 +106,7 @@ process.on('unhandledRejection', (reason: unknown) => {
 });
 
 void start().catch(async (error: unknown) => {
-  console.error(JSON.stringify({ event: 'startup_failed', error: safeErrorDetails(error) }));
+  console.error(JSON.stringify({ event: 'startup_failed', stage: startupStage, error: safeErrorDetails(error) }));
   await pool.end();
   process.exitCode = 1;
 });
