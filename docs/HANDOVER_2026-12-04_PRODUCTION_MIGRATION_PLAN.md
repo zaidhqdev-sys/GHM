@@ -692,3 +692,31 @@ PR #322 remains open/draft/unmerged at head `06e914dca8c6a6debbb1122ad7c4230e335
 ### Change boundary
 
 This follow-up records CI evidence only. No source files, PR branches, migration SQL, production database, roles, grants, Render environment, credentials, deployments, product entitlements, or production batch manifest were changed. `config/production-migration-batches.json` remains exactly `[]`; no production SQL migration was executed.
+
+
+
+## 2026-12-04 follow-up — PR #322 exact patch rechecked after PR #324 CI
+
+### PR #324 verified state
+
+PR #324 exact-head run #5991 for `943e2d28cd7067a8f3d9e0fda045d395a74b71fc` completed successfully: both `quality` and `web-quality` passed. GitHub currently reports PR #324 open, draft, unmerged and mergeable. This is CI/disposable-environment evidence only. Keep it draft pending review and explicit reconciliation of the production startup stage with independently verified live migration/cutover state.
+
+### PR #322 exact patch rechecked
+
+PR #322 remains open, draft and unmerged at head `06e914dca8c6a6debbb1122ad7c4230e335975cf`; GitHub reports `mergeable=false`. Its base SHA remains `a3872ccd0db8dd75b756d716e70fa2139994b4db`. The current exact 15-file patch was fetched again. The only pending migration SQL files changed are:
+
+- `20261110010000_add_business_supplier_classification.sql`: revoke PUBLIC, `ghm_runtime`, and `ghm_migrator` from `update_business_supplier_classification(bigint,bigint,boolean)`.
+- `20261110140000_allow_pending_storage_object_cleanup.sql`: revoke PUBLIC, `ghm_runtime`, and `ghm_migrator` from `storage_mark_deletion_pending(bigint)`.
+- `20261110160000_add_admin_capability_catalogue_governance.sql`: revoke PUBLIC, `ghm_runtime`, and `ghm_migrator` from the three capability governance SECURITY DEFINER functions.
+
+This is five direct `ghm_runtime` EXECUTE grants removed across three migration files. The rest of the patch is CI, two storage metadata cutover/restore files, qualification scripts, contract tests and the PR-specific handover.
+
+### Sequencing decision unchanged
+
+The first-five pending migration prefix contains all three edited migrations, but the signed replacement wrappers for capability governance and supplier classification arrive later in the pending chain, with their signed assertion bindings later still; the storage metadata wrapper arrives later again. PR #322's post-migration disposable ACL tests do not prove that product callers remain operational during the intermediate prefix. The exact contiguous migration queue cannot be skipped or reordered to reach those replacement wrappers.
+
+Therefore do not merge/rebase PR #322 or select the first-five production batch based only on its old CI evidence. The next valid work is a source-backed caller-compatibility solution for the intermediate migration window, followed by exact-head disposable PostgreSQL qualification and a refreshed read-only production planner against the final approved source. No branch rewrite or merge is attempted here.
+
+### Change boundary
+
+This entry records fresh PR metadata, exact patch and PR #324 exact-head CI evidence. No source code, branch, PR disposition, production SQL, roles/grants, Render configuration, secrets, deployments or product settings were changed. Production batch manifest remains exactly `[]`; no production migration was executed.
