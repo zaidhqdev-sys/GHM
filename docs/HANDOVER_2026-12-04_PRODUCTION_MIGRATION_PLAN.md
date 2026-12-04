@@ -744,3 +744,40 @@ Required next artifact: a migration-prefix compatibility design that preserves t
 ### Evidence boundary
 
 This is a source-level sequencing conclusion based on current-main migration definitions and contract tests plus PR #322's exact patch. No application caller was switched, no SQL or grants changed, no production data was queried or modified, no PR was rebased/merged, no deployment occurred, and the production batch manifest remains `[]`.
+
+## 2026-12-04 follow-up — prefix-compatible remediation design
+
+### Exact PR #322 behavior and implications
+
+The exact PR #322 patch confirms all five legacy Runtime EXECUTE grants are revoked inside the first-five automatic migration prefix:
+
+- Supplier classification: 20261110010000 removes ghm_runtime EXECUTE.
+- Storage deletion-pending: 20261110140000 removes ghm_runtime EXECUTE.
+- Capability governance: 20261110160000 removes ghm_runtime EXECUTE on three functions.
+
+The patch also changes the storage cutover/restore ACL guards so deletion-pending is treated as already revoked before the storage metadata cutover. That is not an atomic application cutover: the signed storage Gateway wrapper is introduced later in 20261112140000. Its disposable fixture qualification demonstrates denial under the proposed ACL, but does not establish that the live Runtime caller has been switched before the first-five prefix is applied.
+
+### Recommended prefix-compatible design (not yet implemented)
+
+Retain the legacy ghm_runtime EXECUTE grants in the three early migrations until the matching Gateway route and signed assertion path are installed and application callers are deployed/qualified. Continue to revoke PUBLIC and ghm_migrator as appropriate; do not broaden privileges.
+
+Move each ghm_runtime revocation to the existing or a new separately guarded manual cutover that runs only after the exact replacement route is healthy, caller traffic has switched, old Runtime instances are drained, and the cutover has a qualified rollback:
+
+1. Capability governance: use/review database/cutovers/20261111010000_revoke_legacy_capability_governance_runtime.sql; verify it revokes exactly the three legacy functions after the wrappers and signed assertion binding exist. Add and qualify a paired rollback before scheduling it.
+2. Storage deletion-pending: preserve the legacy Runtime grant in the first-five prefix; include the function in the storage metadata cutover's expected pre-cutover Runtime ACL set, then revoke it with the other four storage functions only after signed storage route/provider attestation and caller cutover are qualified. Update the paired restore script to restore exactly the five-function pre-cutover set. Existing PR #322 changes currently encode the opposite pre-cutover assumption and must be revised.
+3. Supplier classification: preserve the legacy grant through the prefix; add a narrowly scoped manual cutover and paired rollback (none identified in the current inventory) after 20261110260000 and 20261111030000 are applied and the actual supplier-classification application caller is confirmed switched.
+
+The alternative is an explicitly atomic maintenance-window release: prove all old callers are drained before the first-five prefix begins, deploy the fully qualified Gateway and new caller build before reopening traffic, and provide a tested rollback that does not rely on unavailable old privileges. This alternative is not currently evidenced and should not be assumed.
+
+### Required qualification before implementation/merge
+
+- Identify the exact Runtime repository/service methods and production routes that invoke each legacy function; current search results were inconclusive, so do not claim caller migration is complete.
+- Map each replacement wrapper to its signed assertion, route registration, deployed caller and denial tests.
+- Extend the first-five disposable PostgreSQL qualification to assert the grants remain available during the intermediate prefix if the staged-cutover design is chosen.
+- Add disposable PostgreSQL tests for each manual revocation and paired rollback, including precondition failure when the Gateway route/caller evidence is absent (represented by explicit operator checklist evidence, not a fabricated DB flag).
+- Update the runtime privilege stage model so the three groups remain in the pre-cutover baseline until their individual cutovers, and ensure all exact combinations are covered.
+- Run full exact-head CI, refresh PR base safely, then rerun the read-only production planner against the resulting reviewed mainline. Do not populate the production batch manifest until release approval.
+
+### Current disposition and evidence boundary
+
+This is a design recommendation, not an implementation or authorization. PR #322 remains open/draft/unmerged with stale base and is not modified by this entry. PR #324 remains separate and CI-green. Production manifest remains []. No production SQL, role, grants, data, deployment, or traffic state changed.
