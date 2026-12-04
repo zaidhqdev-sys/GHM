@@ -647,3 +647,25 @@ PR #322 remains open/draft with its original head `06e914dca8c6a6debbb1122ad7c42
 
 ### Change record
 This follow-up changes only PR #324 source/test/CI files and this handover. No production DB, SQL, role/grant, migration, batch manifest, Render environment, secret, deployment, or PR #322 branch changed. Production manifest remains `[]`.
+
+
+## 2026-12-04 follow-up — PR #324 quality failure isolated to stale source-contract test
+
+### Run #5990
+Exact-head run #5990 for `08548f43beae47447d8cb73d6d2edcd76be2a4e7`:
+- `web-quality`: success.
+- `quality`: failed in the full Node test suite, after the disposable Actor Gateway principal qualification and Worker smoke checks had passed.
+- PostgreSQL qualification log explicitly reported `GHM ACTOR GATEWAY DATABASE PRINCIPAL QUALIFICATION: PASS`.
+- Overall Node test suite: 1,150 passed, 1 failed.
+
+Downloaded and inspected the `ghm-test-suite-diagnostics` artifact. The only failing test was `Render and Worker enforce the same explicit staged Actor Gateway startup contract` in `src/actor-gateway/database-startup-acl-contract.test.ts`. It still asserted that `scripts/qualify-actor-gateway-principal.mjs` hard-coded stage `full`, which was intentionally removed in favour of resolving the explicit `GHM_ACTOR_GATEWAY_STARTUP_STAGE` environment value. This was a stale source-contract assertion, not a runtime ACL or Worker smoke failure.
+
+### Correction
+Updated PR #324 with commit `943e2d28cd7067a8f3d9e0fda045d395a74b71fc`:
+- Replace the stale hard-coded-full assertion with assertions that the qualification script resolves the environment startup stage and passes the resolved stage to `assertActorGatewayDatabasePrivileges`.
+- No runtime behaviour or migration SQL changed in this correction.
+
+Exact-head CI query for `943e2d28cd7067a8f3d9e0fda045d395a74b71fc` returned no run at the time of update. PR #324 remains draft/open and GitHub currently reports mergeable=false during recalculation. Do not call this correction green until exact-head quality and web-quality complete successfully.
+
+### Change record
+Source-contract test-only correction and this handover update. No production DB, SQL, roles/grants, migrations, Render environment, credentials, deployments, PR #322, or production manifest changed. Manifest remains `[]`.
