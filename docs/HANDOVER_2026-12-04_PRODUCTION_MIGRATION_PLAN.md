@@ -194,3 +194,65 @@ Build one source-backed dependency matrix for the 40 expected Actor Gateway sign
 ### Change record
 
 This follow-up used read-only GitHub source/PR/CI and Render service/deployment/log queries. No source, PR, branch, environment variable, Render service configuration, deployment, production database, role, grant, migration, manifest or product data was changed. No migration was executed and no additional paid infrastructure was provisioned.
+
+
+## 2026-12-04 follow-up — Actor Gateway function-to-migration dependency matrix (source review)
+
+### Exact startup inventory
+
+Re-read current-main `src/actor-gateway/database-privileges.ts`. Its 40 expected executable signatures comprise:
+- 1 assertion verifier: `ghm.assert_actor_gateway_capability(bigint,text,bigint,uuid,text,text)`.
+- 3 commercial-document/payment authority functions.
+- 2 campaign write functions and 1 campaign-review presentation read.
+- 1 signed Business Capability create function.
+- 32 other signed gateway operations covering capability catalogue/drafts/lifecycle/evidence, saved businesses, identity/registration, business profile/supplier classification, hours, trust scores, logo and storage.
+
+The source startup stage `pre_business_capability_create` permits the Business Capability create signature to be absent and also has a specific three-function campaign-review compatibility exception. It does not permit arbitrary omissions or older unsigned overloads. The default stage is pre-create; `full` requires the create function too.
+
+### Source-confirmed migration ownership
+
+The following function families were matched directly against current-main SQL migration definitions and explicit `GRANT EXECUTE ... TO ghm_actor_gateway` statements:
+
+| Migration | Functions installed/granted | Qualification |
+|---|---|---|
+| `20261110210000` principal guard | `assert_actor_gateway(bigint)`; schema `ghm` USAGE | Additive principal foundation; no legacy runtime revokes. |
+| `20261110220000` self identity | Initial unsigned `gateway_get_actor_identity(bigint)` | Later signed wrapper replaces the overload. |
+| `20261110230000` registration read | Initial unsigned `gateway_read_business_registration_identity(bigint,bigint)` | Later signed wrapper replaces the overload. |
+| `20261110233000` registration write | Initial unsigned `gateway_update_business_registration_identity(bigint,bigint,text,text,text)` | Later signed wrapper replaces the overload. |
+| `20261110250000` capability governance | Initial unsigned list/create/update/lifecycle overloads | Later signed/context-bound wrappers replace these overloads. |
+| `20261110260000` supplier classification | Initial unsigned supplier-classification overload | Later signed/context-bound wrapper replaces it. |
+| `20261110270000` business profile | Initial unsigned profile-update overload | Later signed/context-bound wrapper replaces it. |
+| `20261111020000` capability signed assertion | Initial signed assertion verifier and signed capability catalogue/draft/lifecycle overloads | These are subsequently replaced with request-context-bound signatures. |
+| `20261111030000` supplier signed assertion | Signed supplier-classification overload | Later request-context-bound signature replaces it. |
+| `20261111040000` profile signed assertion | Signed business-profile overload | Later request-context-bound signature replaces it. |
+| `20261111050000` registration/self-identity signed assertion | Signed identity and registration read/write overloads | Later request-context-bound signatures replace them. |
+| `20261111060000` request-context binding | Context-bound assertion verifier and context-bound capability, supplier, profile, identity and registration operations | Establishes the current six-argument assertion-verifier signature and the current request-context form for this initial feature set. |
+| `20261111070000` Business Capability mutations | Context-bound replace assertions, transition verification, review evidence and submit evidence | Installs four gateway operation signatures plus the shared assertion verifier. |
+| `20261111100000` saved businesses | Context-bound list/get/create/delete saved-business operations | Four current gateway operation signatures. |
+| `20261111130000` business hours | Context-bound replace-business-hours operation | Read projection is separately added by `20261111140000`. |
+| `20261111150000` trust score | Context-bound calculate-business-trust-score operation | Read projection is separately added by `20261111170000`. |
+| `20261111160000` business logo | Context-bound set-business-logo-object operation | One current gateway operation signature. |
+| `20261112080000` Connect provisioning | Context-bound Connect business provisioning operation | One current gateway operation signature. |
+| `20261112140000` storage metadata | Context-bound storage create-pending/get-object/mark-deletion-pending operations | Other storage transitions are separate migrations. |
+| `20261120010000` Business Capability create | Context-bound `gateway_create_business_capability(bigint,bigint,uuid,text,text,jsonb)` | Only expected signature explicitly optional in pre-create stage. |
+| `20261120011000` create assertion allowance | Extends the shared assertion verifier's allowed operation/context contract | Required companion to the create operation; does not itself add a new gateway function signature. |
+
+This is a direct definition/grant mapping for the files listed above, not yet a complete 40-row ownership/caller matrix. The commercial-document/payment, campaign-review, remaining storage transitions, trust-score projection and business-hours projection families still require exact migration and caller mapping before the matrix can be called complete.
+
+### Key sequencing result
+
+The first five pending migrations are `20261110010000`, `20261110100000`, `20261110120000`, `20261110140000`, and `20261110160000`. They are unrelated prerequisite/business-read-model/storage-cleanup/catalogue-governance changes and do not install the Actor Gateway principal or its function allowlist.
+
+The principal foundation is the sixth pending migration, `20261110210000`. The next four pending migrations introduce initial unsigned gateway operations, and later signed/context-bound migrations replace those signatures. Therefore:
+- A five-migration batch beginning at the current pending head cannot make Actor Gateway startup pass.
+- The initial gateway function migrations alone do not satisfy the current exact 40-signature startup contract.
+- The sequence must be qualified across multiple contiguous batches; no early cutover/revocation is safe merely because a principal or first typed wrapper exists.
+- The 40-function inventory is a startup allowlist, not proof that every operation is already wired to a production HTTP route or that every downstream feature has passed end-to-end qualification.
+
+### Decision
+
+No production batch has been selected. `config/production-migration-batches.json` remains `[]`. The remaining work is to complete the exact mapping for the other expected function families and source callers, then review PR #322's revocation timing against the first contiguous point where both gateway and legacy Runtime callers have an operational replacement. Continue to preserve the 5-migration maximum and release gates; do not manually grant, execute, deploy, merge, or set the Runtime gateway URL as a workaround.
+
+### Change record
+
+This source review fetched current-main migration SQL and startup privilege code only. No code, PR, branch, database, role, grant, manifest, Render setting, deployment or product data was changed. No migration was executed.
