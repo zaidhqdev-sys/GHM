@@ -810,3 +810,20 @@ Trace the complete Connect capabilityService implementation and its GHM replacem
 ### Evidence boundary
 
 Evidence comes from current Connect main files and the existing GHM migration handover; no application files or migrations changed. No PR was rebased/merged, no deployment/traffic change occurred, no production SQL/privilege/data change occurred, and production batch manifest remains [].
+## 2026-12-04 follow-up — correction: Connect Supabase catalogue is not a proven GHM Runtime caller
+
+### Scope correction
+
+The Connect AdminCapabilitiesPanel imports capabilityService from src/lib/lib_supabase.js. Its listGoverned reads the Connect Supabase capabilities table; createDraft, updateDraft and transition call Connect Supabase RPCs (create_capability_draft, update_capability_draft, transition_capability_lifecycle). These are Connect's separate Supabase database functions. They are not the GHM ghm_runtime principal and are not evidence that a deployed GHM Runtime process invokes the five GHM functions modified by PR #322.
+
+Therefore the previous handover wording that treated the Connect AdminCapabilitiesPanel as a live legacy GHM database caller was too broad. Correct classification: it is an outstanding Connect Supabase-to-GHM product migration dependency, but not a demonstrated caller-compatibility blocker for revoking GHM's ghm_runtime grants. The Connect UI still needs a backend-owned GHM admin catalogue contract before it can leave Supabase; do not invent or wire one to the existing Business Capability assertion endpoints, which are different operations.
+
+### GHM admin API check
+
+Current GHM source search and route inventory did not identify a corresponding founder/admin HTTP API for capability catalogue list/create/update/lifecycle transition. Existing GHM Business Capability endpoints support business assertions and evidence, not governed taxonomy administration. The existing GHM typed Gateway capability-governance functions are not, by themselves, proof of an authenticated HTTP route or Connect caller.
+
+### Revised sequencing requirement
+
+Keep two separate workstreams: (1) PR #322 GHM Runtime grant safety requires direct GHM Runtime call-site/route inventory, exact migration prefix and per-cutover ACL/rollback qualification; (2) Connect product migration requires a newly specified and reviewed GHM admin catalogue API plus Connect service/UI migration and tests. Do not use Connect's Supabase RPCs as evidence for or against GHM ghm_runtime call compatibility.
+
+No application or migration source changed in this correction. No PR/branch/production SQL/grants/deployment/data/traffic changed. Production manifest remains [].
