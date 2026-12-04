@@ -112,7 +112,8 @@ test('Render and Worker enforce the same explicit staged Actor Gateway startup c
   assert.match(privilegeSource, /normalized === 'full'/);
   assert.match(privilegeSource, /throw new Error\([\s\S]*GHM_ACTOR_GATEWAY_STARTUP_STAGE/);
   assert.match(app, /if \(options\.businessCapabilityCreateEnabled === true\) \{[\s\S]*app\.post\('\/v1\/business-capabilities'/);
-  assert.match(gatewayPrincipalQualification, /assertActorGatewayDatabasePrivileges\(gatewayPrivileges, 'full'\)/);
+  assert.match(gatewayPrincipalQualification, /resolveActorGatewayStartupStage\(process\.env\.GHM_ACTOR_GATEWAY_STARTUP_STAGE\)/);
+  assert.match(gatewayPrincipalQualification, /assertActorGatewayDatabasePrivileges\(gatewayPrivileges, startupStage\)/);
   assert.match(campaignGatewayQualification, /assertActorGatewayDatabasePrivileges\(await readActorGatewayDatabasePrivileges\(gateway\), 'full'\)/);
 });
 
