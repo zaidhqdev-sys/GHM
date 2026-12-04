@@ -1226,3 +1226,14 @@ This is an author-side technical comment, not an independent reviewer approval/r
 No production SQL, grants, roles, data, Render configuration/deployments, or migration manifest changes. `config/production-migration-batches.json` remains `[]`. Do not refresh the planner until the source proposal is corrected; its checksums would otherwise describe an unsafe intermediate state.
 
 Next, make the smallest source-only correction on the existing PR #322 branch (not a competing branch): restore the five Runtime grants in the three early migrations, move revocations to the corresponding later signed cutover migrations, and revise rollback/qualification tests to cover each intermediate and cutover state. Re-read the complete existing branch before editing; do not modify current main or execute production migrations.
+
+
+## 2026-12-04 follow-up — PR #322 branch freshness gate
+
+Before editing the existing PR branch, compared it to current main. PR #322's source branch `fix/pending-migration-runtime-rpc-grants` is 35 commits ahead and 40 commits behind current main (merge base `a3872ccd0db8dd75b756d716e70fa2139994b4db`; current main `1357753a6e3d6854346e3a3d3a99c2e616814285`). A second similarly named branch `fix/pending-migration-runtime-rpc-grants-main-20261204` is 9 commits behind and has no changes ahead of main. Neither is a current-main-ready correction target.
+
+The complete PR patch was re-read. It changes 15 files, including the three early migrations, the runtime privilege stage model, rollback guards, a first-five qualification script, storage qualification scripts, and CI wiring. Correcting only the three migration SQL files would leave contradictory runtime stage expectations and qualification scripts. Correcting the full patch requires reconciling all 15 files against current main and preserving unrelated later main changes.
+
+No branch files were edited in this pass. This is deliberate: applying content updates directly to a branch 40 commits behind main would preserve a known-stale base and risk silently discarding intervening security/qualification changes. The prior request to make the smallest correction on the existing PR branch is superseded by the newly verified divergence; first create a reviewed current-main reconciliation plan or obtain an explicit decision to update/retarget the PR branch. Do not force-update the stale branch.
+
+No production or Render changes. Production migration manifest remains `[]`. No migration execution, SQL, grants, role changes, or deployment occurred.
