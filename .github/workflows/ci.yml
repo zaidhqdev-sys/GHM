@@ -260,6 +260,8 @@ jobs:
         run: npm run qualify:auth-issuer-principal
 
       - name: Qualify isolated actor gateway database principal
+        env:
+          GHM_ACTOR_GATEWAY_STARTUP_STAGE: pre_campaign_review
         run: npm run qualify:actor-gateway-principal
 
       - name: Smoke-test Actor Gateway in local Cloudflare Workers runtime
