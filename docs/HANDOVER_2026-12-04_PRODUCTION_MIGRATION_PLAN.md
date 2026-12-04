@@ -544,3 +544,53 @@ PR #322 remains open/draft/unmerged and GitHub reports it non-mergeable, with st
 
 ### Change record
 Source/test-only PR #324 and this documentation handover update. No migration SQL, production database, roles, grants, batch manifest, Render environment, credentials, deployment, manual cutover, PR #322, or product entitlement changed. Production manifest remains `[]`; no production SQL executed.
+
+
+## 2026-12-04 follow-up — PR #322 exact patch and CI reconciled
+
+### Refreshed PR state
+PR #322 is still open and draft, head `06e914dca8c6a6debbb1122ad7c4230e335975cf`, based on recorded base SHA `a3872ccd0db8dd75b756d716e70fa2139994b4db`. GitHub now reports it mergeable, but the base SHA is behind current main (`6b2175460fcc28c2c45c21fda51e1e3c158891f4`). Do not interpret the mergeable flag as proof that the changes have been tested against the current base. No merge performed.
+
+### Exact 15-file patch inventory
+The refreshed PR patch confirms exactly 15 changed files:
+1. `.github/workflows/ci.yml`
+2. `database/migrations/20261110010000_add_business_supplier_classification.sql`
+3. `database/migrations/20261110140000_allow_pending_storage_object_cleanup.sql`
+4. `database/migrations/20261110160000_add_admin_capability_catalogue_governance.sql`
+5. `database/cutovers/20261116010000_revoke_legacy_storage_metadata_runtime.sql`
+6. `database/cutovers/20261116010000_restore_legacy_storage_metadata_runtime.sql`
+7. `scripts/qualify-initial-runtime-rpc-grant-remediation-postgres.mjs`
+8. `scripts/qualify-storage-metadata-runtime-grant-revocation-postgres.mjs`
+9. `scripts/qualify-storage-persistence.mjs`
+10. `src/db/business-supplier-classification-migration-contract.test.ts`
+11. `src/db/capability-governance-migration-contract.test.ts`
+12. `src/db/runtime-database-privileges.test.ts`
+13. `src/db/runtime-database-privileges.ts`
+14. `src/db/storage-pending-cleanup-migration-contract.test.ts`
+15. `docs/06_Implementation/HANDOVER_2026-12-03_RUNTIME_RPC_GRANT_REMEDIATION.md`
+
+This resolves the previous apparent discrepancy: three pending migrations are edited, removing five direct shared-runtime EXECUTE grants (supplier classification: one; storage deletion request: one; capability governance: three). The two storage rollback/cutover files and qualification/tests are supporting changes, not additional pending migration edits.
+
+### Exact-head CI evidence
+Fetched exact-head PR workflow run #5981 (run ID `47200102752`) for commit `06e914dca8c6a6debbb1122ad7c4230e335975cf`. Both jobs completed successfully:
+- `quality` — success. It includes the full disposable PostgreSQL migration suite, explicit first-five migration ledger/name/checksum and legacy RPC ACL qualification, Actor Gateway principal qualification, signed Gateway and provider dual-proof qualification, storage grant revocation/rollback qualification, and relevant business capability/supplier/profile/campaign/trust/logo/saved-business/hours qualification steps.
+- `web-quality` — success.
+
+This is meaningful disposable-PostgreSQL qualification of the PR head. It is not production migration evidence and does not refresh the current production planner snapshot.
+
+### Review of the five RPCs and rollback behavior
+The three edited migration files now revoke PUBLIC, `ghm_runtime`, and `ghm_migrator` from the five legacy SECURITY DEFINER functions. No replacement direct runtime grants were introduced. The delegated gateway wrappers remain the intended application write path.
+
+The existing storage rollback and cutover scripts were corrected to reflect that `storage_mark_deletion_pending(bigint)` is already gateway-only after the initial pending migration; the storage rollback baseline therefore expects four remaining legacy runtime grants, not five. Disposable PostgreSQL qualification covers the revised ACL behavior and rollback path. This does not itself make the separate seven one-way Actor Gateway cutovers reversible.
+
+### Required next steps before merge or production consideration
+1. Refresh/rebase PR #322 against current main and rerun exact-head CI; retain the exact three-migration/five-function scope.
+2. Refresh the read-only production planner against the revised source and current main using the existing dedicated audit identity. The earlier user-provided planner output was from the separate planner worktree at the then-current main snapshot: 150 source migrations, 105 ledger rows, 55 pending, no checksum/name mismatches, complete allowlist, but empty production batch manifest and `PLAN_ONLY_NOT_EXECUTABLE`. It is not a refreshed report for this PR head.
+3. Reconcile the revised first-five source checksums with the live production ledger and inspect the first-five exposure window before selecting any batch.
+4. Keep `config/production-migration-batches.json` empty until a separate reviewed and approved production batch, fresh restore-verified backup, and all production release gates are satisfied.
+
+### PR #324 current state
+PR #324 remains draft/open/unmerged, head `43520f5c697c39c5c1bcf90deebe793cfea7fbfc`, and GitHub reports mergeable. Its base SHA `0c77e4da2b2577ea3270a2e01c022e6ddfb6b89e` is also behind current main by the handover-only commit above. Exact-head workflow query still returned no runs for PR #324. No merge or deploy.
+
+### Change record
+Documentation-only update to this handover. PR #322 and #324 remain unmerged. No production migration, SQL, role/grant, data, manifest, Render environment, secret, deployment, or product entitlement changed. Production batch manifest remains `[]`.
