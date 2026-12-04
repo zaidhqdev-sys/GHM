@@ -47,7 +47,6 @@ $storage_metadata_acl_guard$;
 GRANT EXECUTE ON FUNCTION ghm.storage_create_pending(bigint,text,bigint,text,text,text,bigint,text,text) TO ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.storage_get_object(bigint,bigint) TO ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.storage_mark_available(bigint,text) TO ghm_runtime;
-GRANT EXECUTE ON FUNCTION ghm.storage_mark_deletion_pending(bigint) TO ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.storage_mark_deleted(bigint) TO ghm_runtime;
 DO $storage_metadata_acl_guard$
 DECLARE v_signature text; v_oid oid; v_owner oid; v_security_definer boolean; v_settings text[]; v_public_execute boolean;
@@ -75,7 +74,11 @@ BEGIN
       WHERE p.oid=v_oid AND a.grantee=0 AND a.privilege_type='EXECUTE') INTO v_public_execute
       FROM pg_catalog.pg_proc p WHERE p.oid=v_oid;
     IF v_public_execute THEN RAISE EXCEPTION 'PUBLIC EXECUTE must not be present: %',v_signature; END IF;
-    IF NOT has_function_privilege('ghm_runtime', v_oid, 'EXECUTE') OR has_function_privilege('ghm_migrator', v_oid, 'EXECUTE') OR has_function_privilege('ghm_actor_gateway', v_oid, 'EXECUTE') THEN RAISE EXCEPTION 'legacy storage EXECUTE state is not the reviewed pre-cutover state: %',v_signature; END IF;
+    IF (v_signature = 'ghm.storage_mark_deletion_pending(bigint)' AND has_function_privilege('ghm_runtime', v_oid, 'EXECUTE'))
+       OR (v_signature <> 'ghm.storage_mark_deletion_pending(bigint)' AND NOT has_function_privilege('ghm_runtime', v_oid, 'EXECUTE'))
+       OR has_function_privilege('ghm_migrator', v_oid, 'EXECUTE') OR has_function_privilege('ghm_actor_gateway', v_oid, 'EXECUTE') THEN
+      RAISE EXCEPTION 'legacy storage EXECUTE state does not match the reviewed rollback baseline (four runtime grants; deletion-pending remains revoked): %',v_signature;
+    END IF;
   END LOOP;
   FOREACH v_signature IN ARRAY ARRAY[
     'ghm.gateway_storage_create_pending(bigint,bigint,uuid,text,text,bigint,text,bigint,text,text,text,bigint,text,text)',
