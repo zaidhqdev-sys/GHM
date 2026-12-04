@@ -781,3 +781,32 @@ The alternative is an explicitly atomic maintenance-window release: prove all ol
 ### Current disposition and evidence boundary
 
 This is a design recommendation, not an implementation or authorization. PR #322 remains open/draft/unmerged with stale base and is not modified by this entry. PR #324 remains separate and CI-green. Production manifest remains []. No production SQL, role, grants, data, deployment, or traffic state changed.
+## 2026-12-04 follow-up — cross-repository caller trace
+
+### Connect supplier-classification path
+
+Inspected current Connect main at a1e85d0cae1f87516ae653cb04f526c6957a98f7. The mounted Marketplace service calls the GHM public Directory search with businessType suppliers/contractors. It is a read path; it does not invoke the legacy supplier-classification mutation function. Connect documentation describes supplier classification as a GHM-owned, owner-managed field. No active Connect mutation caller for update_business_supplier_classification was found in the reviewed current-main source. This is not proof that no other product or operator caller exists.
+
+### Connect Business Capability paths
+
+Connect BusinessCapabilitiesPanel uses ghmBusinessCapabilityService, which calls GHM HTTP endpoints for catalogue reads, business capability reads/replacement, and evidence submission. AdminCapabilityEvidencePanel also uses this GHM service for evidence review. These are distinct from the three legacy capability-catalogue governance RPCs.
+
+However, the currently mounted AdminCapabilitiesPanel imports capabilityService from src/lib/lib_supabase.js. Current Connect main's capabilityService.listGoverned reads Supabase capabilities; createDraft calls the Supabase RPC create_capability_draft; related draft/lifecycle actions must be treated as a live legacy caller until the full capabilityService implementation is traced and replaced. This is positive evidence that capability catalogue administration is not yet fully switched to the GHM Gateway path. Do not revoke its legacy database path based only on Business Capability assertion endpoints being on GHM.
+
+### Storage deletion-pending path
+
+Connect's reviewed GHM backend migration handover states that GHM storage metadata maintains pending/available/deletion lifecycle metadata but the inspected HTTP app had no registered storage router at that checkpoint. The current storage Gateway migration adds a backend operation, but the reviewed Connect source did not establish an active caller for storage_mark_deletion_pending. Keep this classified as caller-unverified; do not claim the old Runtime call is unused or that the new route is deployed.
+
+### Revised caller-compatibility conclusion
+
+- Supplier classification: current Connect Marketplace is read-only through GHM Directory; no Connect mutation caller identified in reviewed source. Other callers remain unverified.
+- Capability catalogue governance: active Connect admin UI still reaches Supabase capabilityService, while Business Capability assertions/evidence use GHM HTTP endpoints. A complete Connect admin taxonomy migration is still required before removing its legacy path.
+- Storage deletion-pending: no active Connect caller established; GHM HTTP storage route and deployed caller qualification remain outstanding.
+
+### Next bounded task
+
+Trace the complete Connect capabilityService implementation and its GHM replacement route contract, then inspect all other mounted products for direct legacy function calls. Do not modify PR #322's migration revocations until the capability admin UI caller is migrated or a controlled cutover/rollback is qualified. Extend the source-level inventory to identify any GHM internal Runtime routes that directly invoke these five functions; current GitHub code search for the unindexed GHM repository returns no results and cannot be treated as a negative caller proof.
+
+### Evidence boundary
+
+Evidence comes from current Connect main files and the existing GHM migration handover; no application files or migrations changed. No PR was rebased/merged, no deployment/traffic change occurred, no production SQL/privilege/data change occurred, and production batch manifest remains [].
