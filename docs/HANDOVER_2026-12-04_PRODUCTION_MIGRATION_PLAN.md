@@ -1138,3 +1138,29 @@ Fetched workflow runs by the exact commit SHAs recorded for the refreshed diagno
 ### Evidence boundary
 
 Read-only exact-SHA GitHub workflow and job queries, PR metadata/review lists, Render service metadata, deployment history, and event history. This handover update is the only repository mutation in this follow-up; it changes documentation on `main` only.
+
+
+## 2026-12-04 follow-up — Actor Gateway startup ACL dependency trace
+
+### Source findings
+
+- Re-read the controlled-draft `docs/operations/ACTOR_GATEWAY_PRODUCTION_CUTOVER_RUNBOOK.md`, the current production migration handover, `src/actor-gateway/database-privileges.ts`, `src/actor-gateway/server.ts`, the startup ACL contract test, and `database/migrations/20261110210000_add_actor_gateway_principal_guard.sql`.
+- The live role-only preflight passing is distinct from schema/function readiness. The role migration's SQL explicitly grants `USAGE ON SCHEMA ghm` to `ghm_actor_gateway` and EXECUTE on `ghm.assert_actor_gateway(bigint)`; the planner records this migration as pending. The live absence of schema USAGE is therefore consistent with the unapplied migration, not evidence that an ad-hoc grant is needed.
+- That principal migration does **not** install the complete 40-function Gateway allowlist. Later pending migrations create the individual Gateway operations and their exact grants. Current startup code checks schema USAGE, no database/schema CREATE or direct relation privileges, exact Gateway EXECUTE allowlist for the configured stage, no PUBLIC or `ghm_runtime` Gateway execution, safe default function ACLs, SECURITY DEFINER ownership/search_path, and no extra function grantees.
+- The server performs identity assertion, then privilege query/assertion, and only then opens the HTTP listener. Consequently a privilege assertion failure is a deliberate fail-closed gate; bypassing it or weakening the allowlist is not an acceptable deployment fix.
+- The runbook requires the reviewed migration chain to provision the principal and exact function ACLs. It explicitly forbids hand-granting missing schema/function privileges, deploying against incomplete ACLs, or setting Runtime's Gateway URL before Gateway health and network qualification.
+
+### Sequencing implication
+
+The 2026-12-04 planner snapshot has 55 pending migrations and the production batch manifest remains `[]`. The first five pending migrations do not install the Actor Gateway principal or its full function allowlist. The principal foundation is the sixth pending migration; subsequent Gateway migrations are needed to reach a startup stage whose expected signatures match the installed set. A five-migration batch at the pending head cannot make Gateway startup pass. No partial manual ACL repair or skipped-prefix migration is justified.
+
+### Current decision
+
+- Do not modify the startup privilege verifier, role membership, database ACLs, migration SQL, Render environment, or service deployment to work around the failure.
+- Keep PR #327 and #328 open/draft pending review; their exact-head CI passed, but that only validates source and disposable qualification.
+- Keep PR #322's legacy Runtime grant removals blocked until deployed caller paths and cutover/rollback gates pass.
+- Continue with source-level, contiguous-prefix qualification and the exact startup stage/migration dependency map. Any production batch requires its own reviewed manifest, fresh verified recovery point, exact migrator authority, and explicit owner approvals.
+
+### Evidence boundary
+
+Read-only GitHub source and handover inspection only. No production database access or mutation, migration execution, role/grant change, PR merge, Render configuration/deployment, or secret access occurred. `config/production-migration-batches.json` remains exactly `[]`.
