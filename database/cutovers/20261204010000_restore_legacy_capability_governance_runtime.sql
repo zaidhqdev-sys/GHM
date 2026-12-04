@@ -42,7 +42,7 @@ BEGIN
   END LOOP;
   FOREACH v_signature IN ARRAY ARRAY[
     'ghm.gateway_create_capability_draft(bigint,bigint,uuid,text,text,text,text,uuid,integer,text,integer)',
-    'ghm.gateway_update_capability_draft(bigint,bigint,uuid,text,uuid,text,text,uuid,integer,text,integer)',
+    'ghm.gateway_update_capability_draft(bigint,bigint,uuid,text,uuid,text,text,text,uuid,integer,text,integer)',
     'ghm.gateway_transition_capability_lifecycle(bigint,bigint,uuid,text,uuid,text,uuid,integer)'
   ]::text[] LOOP
     v_oid := to_regprocedure(v_signature);
