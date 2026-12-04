@@ -1266,3 +1266,34 @@ Read-only GitHub source/PR inspection only. No new branch, source edit, PR, merg
 ### Next action
 
 Inspect the current-main capability governance caller paths and manual cutover conventions, then draft a capability-specific cutover/restore proposal and disposable PostgreSQL contract tests on a fresh branch. Do not revoke grants in the early migration and do not assume the signed binding migration is the cutover.
+
+
+## 2026-12-04 follow-up — capability governance cutover draft PR #329
+
+### Caller path trace
+
+- Current-main `src/http/capability-catalogue-router.ts` routes admin create/update/transition exclusively through `CapabilityGovernanceGatewayClient`. If the Gateway client is absent, those routes return 503; tests assert the legacy `CapabilityService` write methods are not called. This is a source-level fail-closed contract, not proof that production Runtime/Actor Gateway deployments are healthy.
+- The legacy `PgCapabilityRepository` still contains direct calls to `ghm.create_capability_draft`, `ghm.update_capability_draft`, and `ghm.transition_capability_lifecycle`; they are not invoked by the mounted admin write routes. Public/selectable capability reads use direct table SELECTs and are outside this three-function cutover.
+- Actor Gateway app exposes the corresponding admin routes; its `PostgresCapabilityGovernanceReader` uses the signed Gateway wrapper functions and one-use HMAC assertions. The current Runtime privilege-stage model already contains a dedicated `capabilityGovernance` manual group of exactly these three legacy functions.
+- The current-main runbook requires deployed Resource API/Gateway qualification, exact pre-cutover ACL, fresh verified backup, exact `ghm_migrator`/effective `ghm_schema_owner` identity, paired rollback, and explicit owner approvals. It does not authorize execution.
+
+### Draft implementation
+
+Created current-main branch `feat/capability-governance-manual-cutover-20261204` from `f59616947849810263d35fbd5cdd7cad0cd99591` and opened draft PR #329: https://github.com/zaidhqdev-sys/GHM/pull/329.
+
+Files in PR #329:
+- `database/cutovers/20261204010000_revoke_legacy_capability_governance_runtime.sql`: manual-only forward cutover; exact operator guard; checks all three legacy functions exist, are schema-owner-owned SECURITY DEFINER with pinned search_path, no PUBLIC execution, and Runtime-only pre-cutover execution; checks all signed Gateway wrappers and assertion verifier exist and are executable by `ghm_actor_gateway`; revokes only the three legacy functions from PUBLIC/Runtime/migrator/Gateway; postflight checks no execution remains.
+- `database/cutovers/20261204010000_restore_legacy_capability_governance_runtime.sql`: paired manual rollback; requires post-cutover revoked state and wrappers; restores only the three `ghm_runtime` EXECUTE grants; keeps PUBLIC/migrator/Gateway denied; postflight verifies Runtime-only access.
+- `src/db/capability-governance-manual-cutover-contract.test.ts`: static contract checks for exact operator identity, legacy and Gateway signatures, preconditions, revocations, and rollback grants; included in package test command.
+- `scripts/qualify-capability-governance-cutover-postgres.mjs`: updated existing disposable PostgreSQL qualification to target the new cutover/rollback filenames and exercise both forward and rollback paths. It remains guarded to `ghm_disposable_test` on localhost with distinct Runtime/Gateway/Migrator connections. It has not been run in this task; requires the disposable DB credentials/environment.
+
+### Validation status and review caveats
+
+- PR #329 is open, draft, and currently unmergeable until GitHub recalculates/CI completes. Current PR diff has five files; branch was based on current main and was zero commits behind at creation.
+- Exact-head CI has not yet been verified. Do not treat the static test as PostgreSQL execution or rollback qualification.
+- Before merge, review the SQL against the live catalog expectations and run the disposable PostgreSQL qualifier. In particular, verify the wrapper signature strings against migration 20261111020000 and test rollback postconditions. This is a proposal, not an authorization to run cutover SQL.
+- No early migration was modified; PR #322 remains untouched/open. No production planner refresh, migration, SQL, grant, role, data, Render environment, deployment, or manifest mutation occurred. Production manifest remains exactly `[]`.
+
+### Next action
+
+Inspect PR #329's exact head and run CI; resolve any signature or contract failures. Then, only with disposable database credentials, run `npm run qualify:capability-governance-cutover` against the restricted local disposable database. Keep production cutover blocked until deployed caller health, backup, audit ACL, and owner approval gates pass.
