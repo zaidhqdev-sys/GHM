@@ -1202,3 +1202,27 @@ Read-only current-main SQL and PR #322 patch inspection. No code, PR, branch, ma
 ### Next action
 
 Reconcile PR #322's revocations back to the later, separately gated cutover migrations (or otherwise prove a no-outage staged transition) and update the disposable intermediate-state tests to exercise the first-five prefix before wrappers exist. Then rerun exact-head CI and only afterwards refresh the read-only production planner against the revised source. Keep the product integration priority in view: restore Connect/QuoteFlow workflows on GHM without an artificial platform-completion gate.
+
+
+## 2026-12-04 follow-up — PR #322 correction request recorded
+
+### PR patch review
+
+Fetched PR #322 metadata, all changed filenames, and the complete patch. Confirmed the three early migration revocations and corresponding later replacement sequences:
+- Supplier classification: early revoke in `20261110010000`; wrapper `20261110260000`; signed actor binding `20261111030000`.
+- Capability governance: early revokes in `20261110160000`; wrappers `20261110250000`; signed actor binding `20261111020000`. The wrapper migration explicitly documents that legacy Runtime grants remain until a separately approved API Gateway cutover.
+- Storage deletion-pending: early revoke in `20261110140000`; signed Gateway wrapper `20261112140000`.
+
+The PR's first-five qualification script checks ledger/checksums and final ACL denials after CI has applied the entire migration set. It does not stop after the first five migrations to qualify service compatibility at that intermediate production state. The strict contiguous-prefix / max-five production batch selector makes the gap material. The revised storage rollback scripts also encode the early-revoked state as their expected pre-cutover baseline, which does not establish the intended later cutover rollback contract.
+
+### GitHub communication
+
+Attempted to submit a formal `REQUEST_CHANGES` review; GitHub rejected it because the authenticated account is the PR author. Posted the full technical correction request as a PR conversation comment instead (comment ID `7420250422`). It requests preserving Runtime grants in the additive first-five migrations, moving revocations to later separately gated signed Gateway cutovers, aligning rollback guards with the actual pre-cutover ACL, and adding disposable PostgreSQL intermediate-prefix plus cutover/rollback tests.
+
+This is an author-side technical comment, not an independent reviewer approval/rejection. PR #322 remains open/draft. No source branch or PR code was changed in this step.
+
+### Safety and next action
+
+No production SQL, grants, roles, data, Render configuration/deployments, or migration manifest changes. `config/production-migration-batches.json` remains `[]`. Do not refresh the planner until the source proposal is corrected; its checksums would otherwise describe an unsafe intermediate state.
+
+Next, make the smallest source-only correction on the existing PR #322 branch (not a competing branch): restore the five Runtime grants in the three early migrations, move revocations to the corresponding later signed cutover migrations, and revise rollback/qualification tests to cover each intermediate and cutover state. Re-read the complete existing branch before editing; do not modify current main or execute production migrations.
