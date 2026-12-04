@@ -75,3 +75,55 @@ The planner process exited with code 2 because no reviewed batch is selectable. 
 ## Change record
 
 This task performed a local dependency installation and a read-only production planning transaction. No SQL migration was executed; no production SQL write, role, membership, grant, secret, database setting, Render service, environment variable, deployment, application route, or user data was changed. The migration manifest remains empty. No additional paid service was provisioned.
+
+
+## 2026-12-04 follow-up — first-five migration and caller-compatibility review
+
+### Governing records and repository state
+
+Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md`, the production migration reconciliation handover, the migration-wrapper qualification handover, and the PR #322 runtime-RPC remediation handover. The product-first objective remains to restore Connect and QuoteFlow on GHM; do not turn migration qualification into a standalone platform exercise or repeat unchanged tests.
+
+Current mainline remains `d470a92e5b726abce851f9e8e85c761d2f2e4ea3` at the time of this review. The production batch manifest is exactly `[]`. The remote branch `fix/pending-migration-runtime-rpc-grants` is preserved and PR #322 remains open/draft/unmerged at head `06e914dca8c6a6debbb1122ad7c4230e335975cf`; its recorded base is `a3872ccd0db8dd75b756d716e70fa2139994b4db`, older than current main. GitHub reports `mergeable=false`. Exact-head check runs on `06e914d` show `quality`, `web-quality`, and Cloudflare Pages all completed successfully. These checks qualify source/disposable PostgreSQL only; they do not qualify deployed caller compatibility or authorize merge/execution. PR #323 is also still open/draft at head `3a25cd12dddd0fbd38cb6bfffd9bbc25ddfff1bc`, with the same old base; it is a Resource API diagnostic change, not a migration remediation.
+
+### First-five source inventory
+
+The exact first five pending migrations are:
+
+1. `20261110010000_add_business_supplier_classification` — adds nullable owner-managed supplier classification and a SECURITY DEFINER update RPC. Mainline grants that legacy RPC to `ghm_runtime`; PR #322 removes that grant.
+2. `20261110100000_create_account_onboarding_progress` — creates account onboarding progress with a unique account/journey/step identity and lifecycle checks; grants runtime SELECT/INSERT/UPDATE and sequence USAGE/SELECT.
+3. `20261110120000_create_business_relationship_outcome_read_models` — creates relationship/outcome types and read models, indexes and seed rows; grants runtime SELECT only and explicitly withholds direct runtime DML.
+4. `20261110140000_allow_pending_storage_object_cleanup` — expands the storage lifecycle constraint and creates the SECURITY DEFINER deletion-pending RPC. Mainline grants that legacy RPC to `ghm_runtime`; PR #322 removes that grant.
+5. `20261110160000_add_admin_capability_catalogue_governance` — creates three SECURITY DEFINER capability governance RPCs. Mainline grants them to `ghm_runtime`; PR #322 removes those grants.
+
+The first-five transaction-wrapper issue is already fixed and merged in PR #321 (merge commit `50e86338cf5600fe686f59b91d55f0e19ffe0432`). Its actual-runner qualification on disposable PostgreSQL 18.6 passed. Do not repeat that unchanged qualification.
+
+### PR #322 dependency and cutover finding
+
+PR #322 changes three of the first five migrations (supplier classification, storage deletion-pending, and capability governance) to revoke legacy RPC execution from PUBLIC, `ghm_runtime`, and `ghm_migrator`. The replacement gateway paths are not all present in the first-five prefix:
+
+- Capability governance wrappers are introduced by pending migration `20261110250000` (position 11); signed assertion binding follows at `20261111020000` (position 15).
+- Supplier classification gateway wrapper is introduced by `20261110260000` (position 12); signed assertion binding follows at `20261111030000` (position 16).
+- Signed storage deletion-pending gateway wrapper is introduced by `20261112140000` (position 40).
+
+The migration selector requires an exact contiguous prefix and limits each batch to five migrations. Therefore the PR #322 first-five changes remove legacy execution before all replacement gateway SQL paths are installed. This is a real intermediate availability/cutover gap. The branch's disposable first-five ACL qualification proves the post-migration ACL state only; it does not prove that deployed product callers can operate through the not-yet-installed wrappers during that interval.
+
+The current mainline first-five source has not yet adopted those PR #322 revocations. It preserves the legacy runtime grants, so it is not itself a completed security cutover. Do not merge/rebase PR #322 or select a first-five batch merely because exact-head CI is green. Any revised proposal must preserve the strict contiguous queue and demonstrate an end-to-end caller-compatible sequence; do not skip or reorder pending migrations to reach later wrappers.
+
+### Render caller/deployment evidence refreshed
+
+Read-only Render metadata and deployment history were refreshed:
+
+- `GHM-Internal-Runtime` (`srv-damupsek1f9s73eq8kkg`) remains Frankfurt Free, branch `main`, auto-deploy off. Its latest deployment attempt `dep-dc8tdq2vcj2c7394pi3g` (commit `8133f8edd6c7d4b8942fa639631904b371580999`) ended `update_failed` on 2026-12-03. The last historical successful deploy is `dep-dbpmv8jrjlhs73abkli0` at source `c7cf1ebaf4db5912983bfa45bd42747c0854cfaf`; do not describe that historical success as current health.
+- `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`) remains Frankfurt Free, branch `main`, auto-deploy off. Its four returned deployment attempts all failed; latest `dep-dc0b5lbm8hqs73dh2ds0` at `0dc1b27c2b7de71c77d071966a9f374e13075e2b` ended `update_failed` on 2026-11-20. No successful/live Actor Gateway deploy is evidenced.
+- Mainline source now wires production storage metadata through the gateway client and fails closed when production storage is enabled without the required gateway URL/attestation configuration. The legacy repository fallback still contains direct calls to `ghm.storage_mark_deletion_pending`, but production route wiring requires the gateway. The latest Runtime deployment failed, and the Actor Gateway has no successful deploy; source wiring is not proof of a working deployed path.
+- The existing PR #322 handover's dedicated read-only ACL evidence from 2026-12-03 found the legacy storage functions still executable by `ghm_runtime`, with the expected gateway wrapper signatures absent at that audit. The 2026-12-04 planner refreshed ledger/checksum/role-preflight evidence, not the live function ACL inventory or deployed caller status.
+
+### Decision and next action
+
+No first-five production batch is selected or approved. Keep `config/production-migration-batches.json` exactly `[]`. Do not merge PR #322, execute migrations, hand-grant privileges, deploy services, or set `GHM_ACTOR_GATEWAY_URL` on the strength of this review.
+
+The next useful work is to reconcile the latest failed Runtime and Actor Gateway deployments using safe stage/event evidence, then prove a functioning Actor Gateway + Runtime caller path for the affected operations. Separately obtain a fresh production backup and verify restore to an isolated target. Only after those prerequisites are evidenced should the contiguous first-five proposal be reconsidered. Keep the no-additional-paid-infrastructure constraint; do not create another service or change plans.
+
+### Change record
+
+This follow-up used repository source/PR/branch reads, the already completed read-only production planner evidence, and read-only Render service/deployment metadata. No source code, PR disposition, branch, manifest, production SQL, role, membership, grant, secret, environment variable, service configuration, deployment, or application data was changed. No migration was executed and no additional cost was incurred.
