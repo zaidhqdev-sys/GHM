@@ -256,3 +256,44 @@ No production batch has been selected. `config/production-migration-batches.json
 ### Change record
 
 This source review fetched current-main migration SQL and startup privilege code only. No code, PR, branch, database, role, grant, manifest, Render setting, deployment or product data was changed. No migration was executed.
+
+
+## 2026-12-04 follow-up — first dependency-matrix slice and PR #322 cutover findings
+
+### Evidence refreshed
+- Read current-main `src/actor-gateway/database-privileges.ts`: the startup allowlist is 40 signatures. Startup compares the exact effective executable set (with narrowly defined pre-campaign and pre-Business-Capability-create stage exceptions), and separately rejects PUBLIC/runtime execution, unsafe SECURITY DEFINER functions/default ACLs, and non-allowlisted grantees.
+- Read the initial Actor Gateway migrations `20261110210000` through the gateway feature migrations, including the signed wrapper patterns. The first principal migration is additive: it provisions `ghm.assert_actor_gateway(bigint)`, grants schema USAGE and that function only; it does not install the complete feature allowlist.
+- Re-fetched PR #322 metadata and patch. It remains open, draft, unmerged, based on stale base SHA `a3872ccd0db8dd75b756d716e70fa2139994b4db`; head `06e914dca8c6a6debbb1122ad7c4230e335975cf`. Its actual migration edits are confined to three pending migrations: `20261110010000`, `20261110140000`, and `20261110160000`. It removes `ghm_runtime` execution grants from supplier classification, storage deletion-pending, and the three capability-governance legacy RPCs, and adds explicit revokes from PUBLIC/runtime/migrator. Its body itself says exact-head CI and focused disposable-PostgreSQL qualification are required before merge.
+- PR #322's patch does not add replacement gateway wrappers in those three edited migrations. Replacement wrappers are separate later migrations, so a production sequence must not be assumed safe solely because PR #322 CI passes.
+
+### Dependency matrix — evidence-backed initial slice
+
+| Capability / legacy entry point | Direct legacy runtime grant removed by PR #322 | Gateway replacement / evidence | Sequence implication |
+| --- | --- | --- | --- |
+| Supplier classification update: `ghm.update_business_supplier_classification(bigint,bigint,boolean)` | `20261110010000` | `20261110260000` installs `ghm.gateway_update_business_supplier_classification(...)`; signed assertion operation is `supplier.classification.update` | Do not apply the revoke before the wrapper is present and the caller path is switched/qualified. |
+| Storage deletion-pending: `ghm.storage_mark_deletion_pending(bigint)` | `20261110140000` | Later signed storage gateway work is in the storage Actor Gateway migration chain (including `20261112140000`); confirm exact wrapper/signature and runtime route before cutover | This is not a first-five safe revoke. Keep the existing runtime path until the replacement route is proven. |
+| Capability draft create/update and lifecycle transition | `20261110160000` | Signed capability mutation gateway work is introduced by `20261111070000`; wrappers include create/update/transition and use the signed capability assertion path | Three direct grants are removed together; do not revoke until all three gateway routes and callers are qualified. |
+| Actor identity read | Not part of PR #322 | `20261110210000` creates principal assertion; `20261110220000` adds `gateway_get_actor_identity` | Principal foundation is not equivalent to a complete feature gateway. |
+| Business registration identity read/write | Not part of PR #322 | Separate read/write gateway migrations `20261110230000` and `20261110233000`, followed by signed binding migrations | Keep the read/write wrapper and signed assertion stages together in dependency review. |
+| Business capability create | Not part of PR #322 | `20261120010000` adds create wrapper; `20261120011000` adds the signed assertion allowance | Current startup stage explicitly allows only this exact signature to be absent before create; this is not a general waiver. |
+| Connect business provisioning | Not part of PR #322 | `20261112080000` adds `gateway_provision_connect_business` and revokes direct access to the legacy mapping helper | Connect caller cutover and provider mapping compatibility must be verified before runtime access removal. |
+
+### First-five contiguous-prefix decision
+
+The first five pending versions from the successful read-only planner are:
+1. `20261110010000` — supplier classification
+2. `20261110100000` — account onboarding progress
+3. `20261110120000` — business relationship outcome read models
+4. `20261110140000` — pending storage cleanup
+5. `20261110160000` — admin capability catalogue governance
+
+**Decision: do not select this five-migration prefix yet.** PR #322 changes three of these five migrations and removes legacy runtime grants before the separately-versioned gateway replacement/caller qualification is demonstrated. The source evidence does not establish a compatible intermediate production state for the Runtime or Connect callers. The first-five prefix is therefore not approved for production batching.
+
+### Remaining work (not represented as complete)
+The matrix is intentionally a first slice, not a claimed 40-row completion. Remaining expected signatures include saved-business, business-hours, trust-score, business-logo, campaigns/review presentation, commercial document/payment authority, storage object lifecycle, Business Capability evidence/verification, and business profile/registration operations. For each, still record exact migration(s), exact SQL signature, assertion operation/context, caller route, and proof that the caller no longer depends on the legacy RPC before its revoke/cutover.
+
+### Next source action
+Continue the matrix by extracting the remaining 40 allowlisted signatures against their exact migration definitions and Runtime/Connect call sites. Specifically resolve the storage deletion-pending replacement route and the three PR #322 legacy call paths before considering the PR's merge. Refresh PR base/mainline and exact-head CI only after the source compatibility work is complete. Do not merge, deploy, alter the manifest, or run production SQL as part of this analysis.
+
+### Change record
+Read-only GitHub mainline source, PR metadata and PR #322 patch inspection only. This update changes documentation only. No source migrations, PR branches, CI runs, Render configuration, credentials, production database, grants, roles, data, deployment or production batch manifest were changed. No migrations were executed.
