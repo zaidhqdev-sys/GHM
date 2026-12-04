@@ -93,30 +93,79 @@ test('rejects PUBLIC EXECUTE on any SECURITY DEFINER function', () => {
 });
 
 
-test('accepts only the exact pre-migration and post-migration Campaign gateway function sets', () => {
+test('pre-Campaign startup stage accepts only the exact function set without the three Campaign wrappers', () => {
   const campaignReview = [
     'ghm.gateway_create_campaign(bigint, bigint, uuid, text, text, bigint, text)',
     'ghm.gateway_update_campaign(bigint, bigint, uuid, text, text, bigint, text, text)',
     'ghm.gateway_get_business_directory_review_presentation(bigint, bigint, uuid, text, text, bigint)',
   ];
-  const expected = [...leastPrivilege.expected_functions, ...campaignReview];
+  const createSignature = ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE;
+  const expected = [...leastPrivilege.expected_functions, ...campaignReview, createSignature];
+  assert.equal(resolveActorGatewayStartupStage(undefined), 'pre_campaign_review');
+  assert.equal(resolveActorGatewayStartupStage('pre_campaign_review'), 'pre_campaign_review');
   assert.doesNotThrow(() => assertActorGatewayDatabasePrivileges({
     ...leastPrivilege,
     expected_functions: expected,
     executable_functions: expected.filter(signature => !campaignReview.includes(signature)),
-  }));
+  }, 'pre_campaign_review'));
+  assert.throws(() => assertActorGatewayDatabasePrivileges({
+    ...leastPrivilege,
+    expected_functions: expected,
+    executable_functions: expected,
+  }, 'pre_campaign_review'), /gateway_function_allow_list_mismatch/);
+  assert.throws(() => assertActorGatewayDatabasePrivileges({
+    ...leastPrivilege,
+    expected_functions: expected,
+    executable_functions: [...expected.filter(signature => !campaignReview.includes(signature)), 'ghm.gateway_unreviewed(bigint)'],
+  }, 'pre_campaign_review'), /gateway_function_allow_list_mismatch/);
+});
+
+test('pre-Business-Capability-create stage requires Campaign wrappers and permits only the create wrapper to be absent', () => {
+  const campaignReview = [
+    'ghm.gateway_create_campaign(bigint, bigint, uuid, text, text, bigint, text)',
+    'ghm.gateway_update_campaign(bigint, bigint, uuid, text, text, bigint, text, text)',
+    'ghm.gateway_get_business_directory_review_presentation(bigint, bigint, uuid, text, text, bigint)',
+  ];
+  const createSignature = ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE;
+  const expected = [...leastPrivilege.expected_functions, ...campaignReview, createSignature];
+  assert.equal(resolveActorGatewayStartupStage('pre_business_capability_create'), 'pre_business_capability_create');
+  assert.doesNotThrow(() => assertActorGatewayDatabasePrivileges({
+    ...leastPrivilege,
+    expected_functions: expected,
+    executable_functions: expected.filter(signature => signature !== createSignature),
+  }, 'pre_business_capability_create'));
+  assert.throws(() => assertActorGatewayDatabasePrivileges({
+    ...leastPrivilege,
+    expected_functions: expected,
+    executable_functions: expected.filter(signature => signature !== createSignature && !campaignReview.includes(signature)),
+  }, 'pre_business_capability_create'), /gateway_function_allow_list_mismatch/);
+});
+
+test('full startup stage requires Campaign and signed Business Capability create wrappers', () => {
+  const campaignReview = [
+    'ghm.gateway_create_campaign(bigint, bigint, uuid, text, text, bigint, text)',
+    'ghm.gateway_update_campaign(bigint, bigint, uuid, text, text, bigint, text, text)',
+    'ghm.gateway_get_business_directory_review_presentation(bigint, bigint, uuid, text, text, bigint)',
+  ];
+  const createSignature = ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE;
+  const expected = [...leastPrivilege.expected_functions, ...campaignReview, createSignature];
+  assert.equal(resolveActorGatewayStartupStage('full'), 'full');
   assert.doesNotThrow(() => assertActorGatewayDatabasePrivileges({
     ...leastPrivilege,
     expected_functions: expected,
     executable_functions: expected,
-  }));
-  assert.throws(() => assertActorGatewayDatabasePrivileges({
-    ...leastPrivilege,
-    expected_functions: expected,
-    executable_functions: [...expected, 'ghm.gateway_unreviewed(bigint)'],
-  }), /gateway_function_allow_list_mismatch/);
+  }, 'full'));
+  for (const missing of [
+    ...campaignReview,
+    createSignature,
+  ]) {
+    assert.throws(() => assertActorGatewayDatabasePrivileges({
+      ...leastPrivilege,
+      expected_functions: expected,
+      executable_functions: expected.filter(signature => signature !== missing),
+    }, 'full'), /gateway_function_allow_list_mismatch/);
+  }
 });
-
 
 test('requires every reviewed gateway signature even when a required function is absent', () => {
   assert.match(
@@ -168,7 +217,6 @@ test('includes the signed Business Capability create wrapper in the exact Gatewa
 test('pre-create startup stage accepts the reviewed Gateway contract without only the signed create wrapper', () => {
   const createSignature = ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE;
   const expected = [...leastPrivilege.expected_functions, createSignature];
-  assert.equal(resolveActorGatewayStartupStage(undefined), 'pre_business_capability_create');
   assert.equal(resolveActorGatewayStartupStage('pre_business_capability_create'), 'pre_business_capability_create');
   assert.doesNotThrow(() => assertActorGatewayDatabasePrivileges({
     ...leastPrivilege,
@@ -200,7 +248,9 @@ test('full startup stage requires the signed Business Capability create wrapper'
 
 test('rejects unknown Actor Gateway startup stages rather than silently selecting a contract', () => {
   assert.throws(() => resolveActorGatewayStartupStage('partial'), /GHM_ACTOR_GATEWAY_STARTUP_STAGE/);
-  assert.equal(resolveActorGatewayStartupStage(''), 'pre_business_capability_create');
+  assert.equal(resolveActorGatewayStartupStage(undefined), 'pre_campaign_review');
+  assert.equal(resolveActorGatewayStartupStage('pre_campaign_review'), 'pre_campaign_review');
+  assert.equal(resolveActorGatewayStartupStage(''), 'pre_campaign_review');
 });
 
 
