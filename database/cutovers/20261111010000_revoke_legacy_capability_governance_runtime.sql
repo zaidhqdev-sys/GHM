@@ -41,9 +41,9 @@ BEGIN
        OR has_function_privilege('ghm_actor_gateway',v_oid,'EXECUTE') THEN
       RAISE EXCEPTION 'legacy capability EXECUTE state is not the reviewed pre-cutover state: %',v_signature
         USING DETAIL = pg_catalog.format(
-          'runtime_execute=%s migrator_execute=%s actor_gateway_execute=%s',
+          'runtime_execute=%s migrator_direct_acl=%s actor_gateway_execute=%s',
           has_function_privilege('ghm_runtime',v_oid,'EXECUTE'),
-          has_function_privilege('ghm_migrator',v_oid,'EXECUTE'),
+          EXISTS (SELECT 1 FROM pg_catalog.aclexplode(COALESCE((SELECT p.proacl FROM pg_catalog.pg_proc p WHERE p.oid=v_oid),acldefault('f',(SELECT p.proowner FROM pg_catalog.pg_proc p WHERE p.oid=v_oid)))) a WHERE a.grantee='ghm_migrator'::regrole::oid AND a.privilege_type='EXECUTE'),
           has_function_privilege('ghm_actor_gateway',v_oid,'EXECUTE')
         );
     END IF;
