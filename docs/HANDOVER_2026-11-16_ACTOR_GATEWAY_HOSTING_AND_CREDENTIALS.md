@@ -2729,3 +2729,43 @@ A fresh read-only query of the Render deployment/event history for 2026-11-19 th
 The latest failed deployment event is `evt-dc0b678nsojs73a2np0g` at 2026-11-20 20:52:45Z. Its event payload records only `deployStatus=failed` and `failure.nonZeroExit=1`; it does not contain the application startup stage or error. Its build event `evt-dc0b5pqllimc73a3vus0` records build success at 20:51:51Z. The current Render service metadata still reports branch `main`, auto-deploy off, health check `/healthz`, Free plan, and public IP allowlist `0.0.0.0/0`.
 
 No additional diagnosis can be responsibly made from these event records. Do not state that the database identity or privilege assertion is the proven cause. The next useful evidence must come from a verified environment-key presence check (without revealing values) and/or a new explicitly approved diagnostic deployment that retains the safe fixed-stage logging and has a reliable way to collect its logs. Do not redeploy automatically: first confirm the mandatory environment-key presence and resolve the already documented production DB/role/migration readiness gaps. No environment, deployment, database, role, grant, migration, or service setting was changed.
+
+## 2026-12-04 follow-up — fresh read-only Actor Gateway ACL evidence
+
+A fresh local PostgreSQL catalogue audit was performed against Render production `ghm_db` using the dedicated `ghm_audit_login` session. The operator first observed both read-only settings OFF, then ran `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY` and verified both `transaction_read_only=on` and `default_transaction_read_only=on` before continuing. The psql client was later exited with Ctrl+C while a count query was still in an unfinished prompt; that count query did not execute. No write statement, grant, migration, role change or production mutation was performed.
+
+### Fresh role and object-privilege results
+
+- Audit identity: `session_user=current_user=ghm_audit_login`, database `ghm_db`; both read-only settings were verified ON before the subsequent catalogue queries.
+- `ghm_actor_gateway`: LOGIN=true, INHERIT=false, SUPERUSER/CREATEDB/CREATEROLE/REPLICATION/BYPASSRLS all false.
+- The only membership edge involving the gateway is `ghm_db_user` as member of `ghm_actor_gateway`, granted by `postgres`, with ADMIN=true, INHERIT=false, SET=false. No outgoing gateway membership was returned. This matches the reviewed PostgreSQL 18 Render-shaped membership exception.
+- Effective privileges: database CONNECT=true; database CREATE=false; schema `ghm` USAGE=false; schema CREATE=false.
+- Effective table/view/materialized-view/foreign-table privileges: zero rows.
+- Effective column INSERT/UPDATE/REFERENCES privileges: zero rows.
+- Effective sequence USAGE/SELECT/UPDATE privileges: zero rows.
+
+### Function-execution evidence and limits
+
+The read-only function ACL query returned 22 rows, all `ghm.auth_*` functions owned by `ghm_schema_owner`, executable by `ghm_runtime`; the displayed rows showed gateway_execute=false and public_execute=false. No gateway wrapper appeared among the returned rows. The separate aggregate count query was not completed because the psql client exited while the prompt was still in an unfinished SQL string. Therefore, record the direct evidence as **zero gateway-executable functions in the returned inventory**, not as a separately verified aggregate count. This query selected functions executable by gateway/runtime/PUBLIC; it did not independently enumerate every expected wrapper's existence irrespective of ACL. A dedicated signature-existence comparison remains outstanding.
+
+The current source contract in `src/actor-gateway/database-privileges.ts` requires database CONNECT, schema USAGE, no CREATE, no direct relation privileges, and an exact allow-list of 40 gateway function signatures (with the documented pre-create stage exception for exactly `ghm.gateway_create_business_capability(bigint,bigint,uuid,text,text,jsonb)`). It also requires no PUBLIC or `ghm_runtime` execution of gateway functions, safe SECURITY DEFINER ownership/search_path, safe default function ACLs and no unapproved function grantees.
+
+The source migration `database/migrations/20261110210000_add_actor_gateway_principal_guard.sql` creates `ghm.assert_actor_gateway(bigint)`, grants `USAGE` on schema `ghm` and grants that assertion function to `ghm_actor_gateway`. The later gateway wrapper migrations, including `20261110250000_add_gateway_capability_governance.sql` and the signed-assertion / saved-business / hours / trust-score / logo / campaign / Business Capability migrations, install and grant the typed operations. The live absence of schema USAGE means the startup contract currently fails regardless of whether the Render environment variable names and `DATABASE_SSL_MODE=internal` / `NODE_ENV=production` values are correct. Do not hand-grant the missing schema or function privileges; the migration chain must be reconciled and applied only through the approved production process.
+
+### Repository / PR reconciliation on 2026-12-04
+
+- PR #272 (unified Actor Gateway integration) and PR #284 (assertion replay/timestamp qualification) are merged. Their CI/disposable PostgreSQL qualification is not production migration evidence.
+- PR #305 (production migration batch gate) is merged. `config/production-migration-batches.json` on current main is still exactly `[]`; no production batch is authorized.
+- PR #322 (runtime RPC grant remediation) remains open and draft at head `06e914dca8c6a6debbb1122ad7c4230e335975cf`. Exact-head CI run #5981 passed both `quality` and `web-quality`, including disposable PostgreSQL migration and Actor Gateway qualification steps. Its changes address runtime grants in early migrations and storage cutover/rollback scripts; it does not provision the production gateway role or authorize production migrations.
+- PR #323 (Resource API startup diagnostics) remains open and draft at head `3a25cd12dddd0fbd38cb6bfffd9bbc25ddfff1bc`. Exact-head CI run #5983 passed both `quality` and `web-quality`. It is Resource API diagnostics, not an Actor Gateway ACL remediation.
+- Both PRs target main; neither was merged or deployed during this audit. Do not merge or deploy them merely to remediate the live Actor Gateway schema/function gap.
+
+### Remaining gates / next safe action
+
+1. Reconcile the current production migration ledger and checksums against current main using the dedicated read-only planner; the older 23-Nov 52-pending snapshot is historical and must not be represented as a fresh 4-Dec ledger result.
+2. Enumerate existence and effective ACLs for each of the 40 expected gateway signatures independently of the gateway's current EXECUTE privileges; compare exact migration introductions, replacements and manual cutovers.
+3. Preserve the existing production execution manifest as `[]`. No production batch is selected or approved.
+4. Resolve the separate Render administrator / role-authority and fresh backup/restore gates before any production DDL or ACL change. The existing Free Actor Gateway service and public ingress do not qualify the production host/network boundary; no additional paid service is approved.
+5. Do not set `GHM_ACTOR_GATEWAY_URL`, deploy, hand-grant schema/function access, or execute migrations until all prerequisites and a staged rollback plan are explicitly qualified.
+
+No production database, role, membership, grant, migration, secret, Render environment, service, deployment, application route or user data was changed during this follow-up.
