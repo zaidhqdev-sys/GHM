@@ -1069,3 +1069,15 @@ Read-only Render service/deploy inspection and logs for the 3 Dec Runtime deploy
 ### Evidence boundary
 
 Verified branch ref, exact compare result, created PR #326 metadata, and empty exact-head workflow-run response for commit `399a89025750cf9f92c97f7f10d8f3e4b2f119a9`. No production or Render action performed.
+
+
+## 2026-12-04 follow-up — refreshed PR #328 and Runtime diagnostics PR #327 CI
+
+- PR #327 was created from current main with the safe Resource API startup-stage diagnostics. Its initial exact-head CI run #5994 was later cancelled (not failed). A subsequent handover update commit caused a new exact-head CI run #5995 to queue; PR #327 remains draft and must be checked again before any merge/deploy decision.
+- PR #326 became one commit behind main after the main handover update, so it was not merged. Created fresh branch `fix/actor-gateway-startup-stage-contract-mainline-refresh-20261204` from current main `76f3312d40442919cac3930e177e595f7352be34`, reapplied exactly the five reviewed PR #325 files and opened replacement draft PR #328: https://github.com/zaidhqdev-sys/GHM/pull/328.
+- PR #328 head `9c081a0b5c1dd021c8a2320fe90749adc6bfff0f`; compare confirms five files, 81 additions / 27 deletions, five commits ahead and zero behind at creation. Exact-head CI run #5996 is queued. Earlier CI #5992/#5993 is not evidence for this head. Keep draft pending exact-head pass and review.
+- PR #326 and #327 remain open/draft for traceability; #328 is refreshed replacement for #326. PR #322 remains open/draft and blocked pending deployed caller proof. No Render deployments, environment changes, database operations, grants, roles, migrations or manifest changes. Production migration manifest remains `[]`.
+
+### Evidence boundary
+
+Verified PR #328 metadata and five-file compare, current-main base, CI #5996 queued; verified PR #327 initial CI #5994 cancelled and latest PR handover commit produced CI #5995 queued. No production or Render action.
