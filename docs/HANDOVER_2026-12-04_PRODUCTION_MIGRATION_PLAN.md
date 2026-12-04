@@ -594,3 +594,29 @@ PR #324 remains draft/open/unmerged, head `43520f5c697c39c5c1bcf90deebe793cfea7f
 
 ### Change record
 Documentation-only update to this handover. PR #322 and #324 remain unmerged. No production migration, SQL, role/grant, data, manifest, Render environment, secret, deployment, or product entitlement changed. Production batch manifest remains `[]`.
+
+
+## 2026-12-04 follow-up — PR #324 CI failure diagnosed and stage fixture corrected
+
+### Exact CI failure
+Fetched full GitHub Actions job logs for failed PR #324 run #5984 (run ID `47375290653`), exact merge commit `5b8170efea802028f01f6d18e16ff0e6c543bbde`, head `43520f5c697c39c5c1bcf90deebe793cfea7fbfc`.
+
+The Actor Gateway principal qualification reached the live disposable database and reported:
+- Actual executable functions: 37.
+- Expected functions: 40.
+- The three missing functions were precisely the Campaign wrappers: `gateway_create_campaign`, `gateway_update_campaign`, and `gateway_get_business_directory_review_presentation`.
+- CI explicitly set `GHM_ACTOR_GATEWAY_STARTUP_STAGE=full`, despite the disposable migration chain intentionally not running the separate Campaign manual cutover.
+- The assertion therefore correctly failed; this was a CI fixture stage mismatch, not a production ACL defect and not a reason to weaken the full-stage validator.
+
+### Corrective PR #324 commits
+Updated branch `fix/actor-gateway-startup-stage-contract`:
+- `0c47e40f2b526cfd06cc302e03ff107d9845034d`: retain the Business Capability create wrapper in the pre-Campaign exact set; the pre-Campaign stage omits only the three Campaign wrappers.
+- `6d916b3d1043423c564b29f8e71060c9b985d5f9`: set the disposable Actor Gateway principal qualification to `pre_campaign_review`, matching its migration fixture.
+- `fe82652041e4c51a908f376fe306b24607a6d2f4`: align stage-resolution tests with the pre-Campaign default.
+
+The pre-Business-Capability-create stage still requires Campaign wrappers and omits only the create wrapper. The full stage still requires every expected function. The full-stage tests explicitly reject any missing Campaign or create wrapper.
+
+Exact-head CI query for `fe82652041e4c51a908f376fe306b24607a6d2f4` returned no workflow runs at the time of the check; do not call the fix green yet. PR #324's mergeability was reported false immediately after the sequential GitHub contents commits; recheck PR metadata and CI after GitHub recalculates its merge ref. No manual merge ref or force-push was attempted.
+
+### Change boundary
+PR #324 changes remain confined to the Actor Gateway privilege validator, its unit tests, and the CI fixture stage. No migration SQL, production DB, grants, roles, Render configuration, credentials, deploys, PR #322, or production batch manifest changed. Production manifest remains `[]`.
