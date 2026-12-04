@@ -1055,3 +1055,17 @@ Read-only GitHub file comparison of the three migration files and the PR branch'
 ### Evidence boundary
 
 Read-only Render service/deploy inspection and logs for the 3 Dec Runtime deployment; read-only GitHub PR/CI inspection for #323 and #325. No Render environment variables were retrieved or changed; no deployment/restart, code transplant, PR merge, database operation, migration, grant, role, or traffic change was performed. Production migration manifest remains `[]`.
+
+
+## 2026-12-04 follow-up — PR #326 current-main reconciliation created
+
+- Created branch `fix/actor-gateway-startup-stage-contract-mainline-20261204` from current main commit `5612b291336637b6daf758c6a7b7cca39a218ecc`.
+- Applied the exact five-file reviewed patch from PR #325 sequentially using the GitHub contents API, with each file's current branch blob SHA. Final branch head is `399a89025750cf9f92c97f7f10d8f3e4b2f119a9`.
+- Opened replacement draft PR #326: https://github.com/zaidhqdev-sys/GHM/pull/326. GitHub compare confirms exactly five files changed (81 additions, 27 deletions), five commits ahead, zero behind current main at creation. Changes are confined to CI stage environment, Actor Gateway database privilege stage model, its tests, startup ACL contract test and principal qualification script.
+- No migration SQL, production migration batch manifest, DB roles/grants, Render configuration, secrets, or deployment changed.
+- Exact-head workflow query for #326 returned no workflow runs at the time checked. The original PR #325 run #5992 is not evidence for #326. Wait for/check the new PR's exact-head CI; do not merge before it passes and review is completed.
+- PR #325 remains open for traceability. PR #323 diagnostics and PR #322 grant-remediation remain untouched. Production manifest remains `[]`.
+
+### Evidence boundary
+
+Verified branch ref, exact compare result, created PR #326 metadata, and empty exact-head workflow-run response for commit `399a89025750cf9f92c97f7f10d8f3e4b2f119a9`. No production or Render action performed.
