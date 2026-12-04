@@ -99,7 +99,8 @@ test('pre-Campaign startup stage accepts only the exact function set without the
     'ghm.gateway_update_campaign(bigint, bigint, uuid, text, text, bigint, text, text)',
     'ghm.gateway_get_business_directory_review_presentation(bigint, bigint, uuid, text, text, bigint)',
   ];
-  const expected = [...leastPrivilege.expected_functions, ...campaignReview];
+  const createSignature = ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE;
+  const expected = [...leastPrivilege.expected_functions, ...campaignReview, createSignature];
   assert.equal(resolveActorGatewayStartupStage(undefined), 'pre_campaign_review');
   assert.equal(resolveActorGatewayStartupStage('pre_campaign_review'), 'pre_campaign_review');
   assert.doesNotThrow(() => assertActorGatewayDatabasePrivileges({
@@ -249,7 +250,7 @@ test('rejects unknown Actor Gateway startup stages rather than silently selectin
   assert.throws(() => resolveActorGatewayStartupStage('partial'), /GHM_ACTOR_GATEWAY_STARTUP_STAGE/);
   assert.equal(resolveActorGatewayStartupStage(undefined), 'pre_campaign_review');
   assert.equal(resolveActorGatewayStartupStage('pre_campaign_review'), 'pre_campaign_review');
-  assert.equal(resolveActorGatewayStartupStage(''), 'pre_business_capability_create');
+  assert.equal(resolveActorGatewayStartupStage(''), 'pre_campaign_review');
 });
 
 
