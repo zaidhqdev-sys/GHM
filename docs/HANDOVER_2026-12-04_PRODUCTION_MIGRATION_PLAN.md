@@ -1164,3 +1164,41 @@ The 2026-12-04 planner snapshot has 55 pending migrations and the production bat
 ### Evidence boundary
 
 Read-only GitHub source and handover inspection only. No production database access or mutation, migration execution, role/grant change, PR merge, Render configuration/deployment, or secret access occurred. `config/production-migration-batches.json` remains exactly `[]`.
+
+
+## 2026-12-04 follow-up — first-five prefix exposure-window qualification
+
+### Current-main migration source rechecked
+
+Read the exact current-main SQL for the first five pending migrations, the principal foundation, later Gateway wrapper/binding migrations, and the storage metadata manual cutover/rollback pair. Re-read PR #322's actual patch rather than relying on its description.
+
+### Confirmed ordering and operational exposure
+
+PR #322 removes five direct `ghm_runtime` EXECUTE grants in three of the first five pending migrations, while the corresponding replacements occur later:
+
+| Legacy operation | Early revocation in PR #322 | Gateway replacement sequence | Gap implication |
+|---|---|---|---|
+| Supplier classification update | `20261110010000` | Unsigned wrapper `20261110260000`; signed assertion binding `20261111030000` | The first-five prefix removes Runtime access before either Gateway entry point is installed. |
+| Capability create/update/transition (three functions) | `20261110160000` | Wrappers `20261110250000`; signed assertion binding `20261111020000` | First-five prefix removes Runtime access before Gateway wrappers exist; even after wrapper creation, the signed caller contract arrives later. |
+| Storage deletion-pending | `20261110140000` | Signed storage metadata Gateway wrapper `20261112140000` | First-five prefix removes Runtime access well before the signed replacement is installed. |
+
+The capability wrapper migration's own header explicitly says legacy Runtime grants remain until API Gateway cutover is separately approved. This conflicts with moving those revocations into the earlier initial migration via PR #322. The supplier wrapper migration also describes its own later cutover and revokes the old function there. Storage's later signed wrapper sequence is followed by a separate manual cutover with explicit prerequisites and a rollback file; PR #322's changes the rollback guard to expect the early deletion-pending revocation, but that does not eliminate the operational gap.
+
+### Qualification conclusion
+
+- PR #322's disposable full-chain CI and first-five ledger/ACL qualification demonstrate that the final fixture state is internally consistent; they do not demonstrate that the intermediate production state after only the first five migrations is service-compatible.
+- The maximum-five batch policy means the first batch cannot also reach the later Gateway replacements. Applying the first-five prefix with PR #322's early revocations would remove live Runtime call paths before replacement Gateway routes are available and deployed. This is an unacceptable unqualified availability gap for Connect/Runtime workflows.
+- Do not approve or merge PR #322 in its current form. Do not select a first-five production batch from this branch. Keep the current-main migration source unchanged until the revocation timing is redesigned/reconciled.
+- Safer source direction to evaluate: keep legacy Runtime grants during the additive initial migrations; place revocation only at the already-defined later cutover point after the matching signed Gateway migration(s), deployed caller/health qualification, and explicit manual cutover gates. Ensure rollback restores the exact pre-cutover ACL and is qualified for that actual pre-cutover state. This is a source design recommendation, not an authorization to alter or execute production state.
+
+### First-five prefix itself
+
+The remaining first-five migrations are not Actor Gateway bootstrap migrations: `20261110100000` creates account onboarding progress with narrowly scoped Runtime table/sequence access; `20261110120000` creates relationship/outcome read models with Runtime SELECT only; the supplier, storage-cleanup, and capability-governance migrations also create/alter their feature objects. The sixth pending migration `20261110210000` creates the isolated principal assertion and schema USAGE. The current five-prefix is therefore not a Gateway-ready batch even without PR #322; its eligibility still depends on ordinary migration preconditions, current ledger/checksum refresh, data/lock impact review, and approval.
+
+### Evidence boundary and actions
+
+Read-only current-main SQL and PR #322 patch inspection. No code, PR, branch, manifest, database, role, grant, Render service, environment, deployment, or product route was changed. `config/production-migration-batches.json` remains exactly `[]`. No production planner refresh or migration execution was performed.
+
+### Next action
+
+Reconcile PR #322's revocations back to the later, separately gated cutover migrations (or otherwise prove a no-outage staged transition) and update the disposable intermediate-state tests to exercise the first-five prefix before wrappers exist. Then rerun exact-head CI and only afterwards refresh the read-only production planner against the revised source. Keep the product integration priority in view: restore Connect/QuoteFlow workflows on GHM without an artificial platform-completion gate.
