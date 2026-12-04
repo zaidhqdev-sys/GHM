@@ -1472,3 +1472,27 @@ Inspect PR #330's exact-head CI once GitHub starts it. If the source contract fa
 ### Safety
 
 Production migration batch manifest remains exactly `[]`. No production database, SQL, grants, roles, credentials, secrets, Render configuration, deployment, traffic, or data were changed. PR #330 is draft and unmerged.
+
+
+## 2026-12-05 follow-up — PR #330 exact-head CI diagnosis and test correction
+
+### Exact-head CI #6011 result
+
+- PR #330 initial head 10e8b1a133698d7234ac252ca404ae19fc953e82, workflow run #6011 (47409158978), completed with quality=failure and web-quality=success.
+- Migration application to disposable PostgreSQL succeeded. Business Analytics qualification, Auth Issuer and Actor Gateway isolated-principal checks, local Cloudflare Workers Actor Gateway smoke test, Argon2id interoperability, storage dual-proof/lifecycle, Connect Business provisioning/registration, storage getter, and Opportunity marketplace qualification all passed before the test suite.
+- Full test suite reported 1,154 passed and 3 failed out of 1,157. The three failures were all in the newly added capability-assertion-migration-chain.test.ts tests (subtests 306–308). The uploaded ghm-test-suite-diagnostics artifact was downloaded and inspected.
+- Root cause: regular-expression literals were over-escaped, so assertions expected literal backslashes before SQL punctuation. The migration SQL itself was not failing; the three source-contract assertions were authored incorrectly. Other 1,154 tests passed.
+- CI steps after the test suite were skipped due to that failure; do not describe the overall quality job as passed.
+
+### Correction committed
+
+- Fixed the new contract test to use direct String.includes assertions for exact SQL substrings, avoiding regex escaping ambiguity.
+- Commit: e40891a2f7cafe60f80e6c500429e3050a02e0ce on test/capability-assertion-migration-chain-20261204.
+- Only src/db/capability-assertion-migration-chain.test.ts was changed in this correction. No migration, runtime code, CI workflow, package list, database, role/grant, production manifest, secret, Render setting or deployment changed.
+- Exact-head CI for the correction commit had not yet appeared when this handover update was prepared. Verify the new PR head and wait for its exact-head CI; do not claim the correction is validated until then.
+
+### Safety and next action
+
+- PR #330 remains draft and unmerged. PR #329 remains closed unmerged as superseded; PR #322 remains open/draft and must not be merged.
+- Production migration manifest remains []. No production database, migration, grants, roles, data, credentials, Render configuration, deployment or traffic was changed.
+- Next: verify PR #330 head is the correction commit, inspect its exact-head CI, and if it fails retrieve diagnostics before making a narrowly scoped correction. Do not merge without explicit owner approval.
