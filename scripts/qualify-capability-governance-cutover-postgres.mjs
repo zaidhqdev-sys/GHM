@@ -90,7 +90,11 @@ try {
   }
 
   const cutoverSql = await readFile(
-    fileURLToPath(new URL('../database/cutovers/20261111010000_revoke_legacy_capability_governance_runtime.sql', import.meta.url)),
+    fileURLToPath(new URL('../database/cutovers/20261204010000_revoke_legacy_capability_governance_runtime.sql', import.meta.url)),
+    'utf8',
+  );
+  const rollbackSql = await readFile(
+    fileURLToPath(new URL('../database/cutovers/20261204010000_restore_legacy_capability_governance_runtime.sql', import.meta.url)),
     'utf8',
   );
   const cutover = await migratorPool.connect();
@@ -190,6 +194,39 @@ try {
     throw new Error(`Runtime capability RPC privilege leak after cutover: ${JSON.stringify(p)}`);
   }
   console.log('RUNTIME LEGACY AND GATEWAY RPC PRIVILEGE DENIAL PASS');
+
+  const rollback = await migratorPool.connect();
+  try {
+    await rollback.query('SET ROLE ghm_schema_owner');
+    await rollback.query(rollbackSql);
+    await rollback.query('RESET ROLE');
+  } finally {
+    rollback.release();
+  }
+  console.log('MANUAL CAPABILITY CUTOVER ROLLBACK APPLIED TO DISPOSABLE DATABASE PASS');
+
+  const restoredLegacy = await runtimePool.query(
+    'SELECT * FROM ghm.create_capability_draft($1,$2,$3,$4,$5,$6,$7,$8)',
+    [adminId, `${marker} Runtime Rollback Restored`, `${marker}-runtime-rollback-restored`, null, null, 0, null, 1],
+  );
+  const restoredId = restoredLegacy.rows[0]?.id;
+  if (!restoredId || restoredLegacy.rows[0]?.lifecycle_status !== 'draft') {
+    throw new Error('Runtime legacy capability grant was not restored by rollback');
+  }
+  capabilityIds.push(restoredId);
+  console.log('RUNTIME LEGACY CAPABILITY RPC RESTORED AFTER ROLLBACK PASS');
+
+  await expectDenied(
+    () => gatewayPool.query(
+      'SELECT * FROM ghm.create_capability_draft($1,$2,$3,$4,$5,$6,$7,$8)',
+      [adminId, `${marker} Gateway Direct After Rollback`, `${marker}-gateway-direct-after-rollback`, null, null, 0, null, 1],
+    ),
+    'GATEWAY DIRECT LEGACY CAPABILITY RPC DENIAL AFTER ROLLBACK',
+  );
+
+  const gatewayAfterRollback = await gatewayCall(adminId,'capability.list','SELECT * FROM ghm.gateway_list_capabilities($1,$2,$3,$4)');
+  if (!Array.isArray(gatewayAfterRollback.rows)) throw new Error('Signed Gateway path failed after legacy Runtime rollback');
+  console.log('SIGNED GATEWAY CAPABILITY PATH REMAINS AVAILABLE AFTER ROLLBACK PASS');
   console.log('GHM CAPABILITY GOVERNANCE CUTOVER QUALIFICATION: PASS');
 } finally {
   await cleanup();
