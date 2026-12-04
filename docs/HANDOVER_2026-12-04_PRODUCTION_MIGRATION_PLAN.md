@@ -297,3 +297,64 @@ Continue the matrix by extracting the remaining 40 allowlisted signatures agains
 
 ### Change record
 Read-only GitHub mainline source, PR metadata and PR #322 patch inspection only. This update changes documentation only. No source migrations, PR branches, CI runs, Render configuration, credentials, production database, grants, roles, data, deployment or production batch manifest were changed. No migrations were executed.
+
+
+## 2026-12-04 follow-up — remaining gateway family and caller-path review
+
+### Additional source-confirmed operation families
+
+Current-main startup allowlist was reconciled against additional migration SQL and source readers/HTTP clients. This extends, but does not yet complete, the 40-signature matrix.
+
+| Allowlist operation / family | Migration source | Current-main caller evidence | Status / sequencing |
+| --- | --- | --- | --- |
+| Business-hours read `gateway_get_business_hours` | `20261111140000_add_business_hours_read_projections` | `src/http/business-hours-gateway-client.ts` calls the gateway GET hours route; `src/http/app.ts` wires the gateway client. | SQL wrapper + HTTP client exist. Deployment/route end-to-end is unproven while gateway service is not healthy. Public projection `get_public_business_hours` remains a separate runtime-executable read path. |
+| Trust-score calculate/get/list | `20261111150000_add_signed_trust_score_gateway`; `20261111170000_add_trust_score_read_projections` | `src/http/trust-score-gateway-client.ts` exposes GET single/list and POST calculate; app imports/wires it. | SQL and HTTP caller exist. Public/read projections and route wiring need complete verification; no live gateway proof. |
+| Storage create/get/deletion-pending | `20261112140000_add_signed_storage_metadata_actor_gateway` | `src/http/storage-metadata-gateway-client.ts` calls POST create, GET object and POST deletion-pending. | HTTP gateway client exists. Mainline `src/storage/repository.ts` still contains direct legacy SQL calls, but production app wiring is gateway-dependent when production storage is enabled. Treat legacy repository as non-production/fallback until route and runtime deployment proof is captured. |
+| Storage mark-available/mark-deleted | `20261112150000_add_storage_provider_workflow_attestation` | Same storage HTTP client signs provider workflow attestations and calls the available/deleted endpoints. | Both actor assertion and separate provider attestation are required. This is a two-principal workflow; a simple user assertion is insufficient. |
+| Campaign create/update and directory-review presentation | `database/cutovers/20261112160000_campaign_directory_review_actor_gateway.sql` (cutover artifact, not a migration in the pending migration queue) | `src/actor-gateway/campaign-directory-review-reader.ts` calls create/update/presentation SQL; `src/http/campaign-directory-review-gateway-client.ts` exposes HTTP routes. | SQL implementation is in a cutover file, not a normal migration. Must inspect how/when this artifact is invoked and its rollback before counting the functions as present in a migration-only production sequence. |
+| Commercial document approval authority manage | `20261116170000_add_founder_only_commercial_document_authority_gateway` | `src/actor-gateway/commercial-document-approval-authority-reader.ts` calls `gateway_manage_commercial_document_approval_authority`. | Founder-only assertion and scoped grant/revoke function installed in this migration. Authority tables are created earlier by `20261116160000`; no authority rows are seeded by that schema migration. |
+| Commercial document approval transition | `20261116180000_add_founder_only_commercial_document_approval_transition` | `src/actor-gateway/commercial-document-approval-reader.ts` calls `gateway_approve_commercial_document_version`. | Separate founder-only assertion operation; requires the prior authority schema and active scoped grant event. |
+| Commercial consent/payment preparation | `20261116190000_add_commercial_consent_payment_prepare_gateway` | `src/actor-gateway/commercial-consent-payment-preparation-reader.ts` calls `gateway_prepare_commercial_payment_with_consent`; Runtime internal commercial route performs Connect-service assertion and actor resolution. | SQL wrapper is present in source. Product policy remains no paid checkout/entitlements at early launch; this is not authorization to enable paid commercial flows. |
+
+### Important cutover distinction
+
+The source tree has separate `database/cutovers/` artifacts, including:
+- `20261111010000_revoke_legacy_capability_governance_runtime.sql`
+- `20261111020000_revoke_legacy_registration_identity_runtime.sql`
+- `20261111030000_revoke_legacy_business_capability_runtime_mutations.sql`
+- `20261111110000_revoke_legacy_saved_business_runtime.sql`
+- `20261111130000_revoke_legacy_business_hours_runtime.sql`
+- `20261111150000_revoke_legacy_trust_score_runtime.sql`
+- `20261111160000_revoke_legacy_business_logo_runtime.sql`
+- `20261112160000_campaign_directory_review_actor_gateway.sql` and its rollback.
+
+These are not members of the 55-row pending migration queue reported by the planner. They must not be treated as automatically applied when their timestamp is reached in the migration list. The migration runner/operational process for cutover artifacts, their idempotency, and the exact deployment ordering need explicit qualification. In particular, PR #322 modifies the *migration definitions* for the first five entries, whereas many other legacy runtime revocations are in separately stored cutover artifacts. A single contiguous migration prefix alone does not prove those cutovers ran.
+
+### Caller compatibility findings
+
+- The business-hours and trust-score HTTP clients call the Actor Gateway directly using bearer tokens; they are not evidence that the current Render gateway is healthy.
+- Storage's production metadata path has explicit Actor Gateway HTTP methods and a provider-attestation signer. The legacy Postgres storage repository still invokes `ghm.storage_create_pending`, `ghm.storage_mark_available`, `ghm.storage_mark_deletion_pending`, `ghm.storage_mark_deleted`, and `ghm.storage_get_object` directly. The production app's storage wiring must be treated separately from this repository fallback; do not remove legacy grants until production mode and all non-production/test modes are understood.
+- Campaign/directory review uses a direct Actor Gateway database reader inside the Actor Gateway process and a Runtime HTTP client. Its SQL deployment artifact is a cutover script, not an ordinary migration.
+- Commercial founder-only operations are invoked by dedicated Actor Gateway readers, not by generic user-facing Resource API clients. Commercial payment preparation also has a Connect service assertion boundary. None of these functions is a reason to enable paid product checkout in the early launch.
+
+### Updated sequencing decision
+
+The Actor Gateway's 40-function startup allowlist is not equivalent to a fully qualified production application. Some function families are in ordinary pending migrations, others are in cutover artifacts, and their callers span Runtime HTTP clients, direct in-gateway readers, and storage provider attestations.
+
+Therefore no migration batch can yet be declared gateway-ready solely by reaching migration `20261120011000`. A complete release sequence must include:
+1. The contiguous migration prefix through every required allowlist function and assertion change.
+2. Explicit execution/verification of required cutover artifacts in their intended order, including rollback readiness.
+3. Production-mode Runtime configuration and caller tests against a healthy, private/approved gateway origin.
+4. A verified storage provider-attestation workflow.
+5. Product-scope confirmation that commercial/payment operations remain disabled where required.
+6. A fresh read-only privilege audit proving the exact gateway allowlist and no legacy runtime grants before any final revocation.
+
+Keep the manifest `[]`. Do not deploy the Actor Gateway, set `GHM_ACTOR_GATEWAY_URL`, execute cutover SQL, merge PR #322, or execute production migrations on this source-only evidence.
+
+### Remaining gap
+
+This is still not a complete 40-row signature-by-signature caller matrix. The next pass must extract the exact SQL signature and operation/context for every remaining allowlist entry, map all app route registrations (not just client classes), and inspect cutover scripts/rollback pairs and their invocation mechanism. Do not infer that the presence of a TypeScript client means the route is registered or the deployment is reachable.
+
+### Change record
+
+Read-only GitHub tree, current-main SQL migrations/cutover artifacts, Actor Gateway readers and Runtime HTTP clients were inspected. This handover append is the only change. No source code, PR, branch, manifest, Render configuration, environment variable, deployment, database, role, grant, production data or product entitlement was changed. No migration or cutover was executed.
