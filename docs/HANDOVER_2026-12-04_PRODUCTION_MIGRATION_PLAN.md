@@ -620,3 +620,30 @@ Exact-head CI query for `fe82652041e4c51a908f376fe306b24607a6d2f4` returned no w
 
 ### Change boundary
 PR #324 changes remain confined to the Actor Gateway privilege validator, its unit tests, and the CI fixture stage. No migration SQL, production DB, grants, roles, Render configuration, credentials, deploys, PR #322, or production batch manifest changed. Production manifest remains `[]`.
+
+
+## 2026-12-04 follow-up — PR #324 second CI failure traced to hard-coded qualification stage
+
+### Run #5988 exact-head failure
+Run #5988 for head `fe82652041e4c51a908f376fe306b24607a6d2f4` failed only the `quality` job's isolated Actor Gateway principal qualification; `web-quality` passed.
+
+The disposable database diagnostic showed:
+- Actual Gateway EXECUTE allowlist: 37 signatures.
+- Main source expected allowlist: 40 signatures.
+- The only three missing signatures were the Campaign wrappers: create, update, and directory-review presentation.
+- Database CONNECT/schema USAGE and other reported privilege checks passed; no PUBLIC or runtime Gateway execution grants were present.
+
+The mismatch persisted because `scripts/qualify-actor-gateway-principal.mjs` hard-coded `assertActorGatewayDatabasePrivileges(gatewayPrivileges, 'full')`, overriding the CI environment's `GHM_ACTOR_GATEWAY_STARTUP_STAGE=pre_campaign_review`. The server had already been updated to resolve the stage from the environment; the qualification script had not.
+
+### Correction on PR #324
+Branch `fix/actor-gateway-startup-stage-contract` now has:
+- `fce84c2f6b2c9a6942974c204f3732867559914c`: qualification script resolves the startup stage from `GHM_ACTOR_GATEWAY_STARTUP_STAGE` and passes it into the exact ACL assertion.
+- `08548f43beae47447d8cb73d6d2edcd76be2a4e7`: CI sets the stage explicitly on the isolated Gateway principal qualification step (not merely the later Worker smoke-test step).
+
+Exact-head workflow query for `08548f43beae47447d8cb73d6d2edcd76be2a4e7` returned no run at the time of this update. PR #324 remains draft/open; do not describe this fix as CI-passed. This correction preserves the exact 37-function pre-Campaign disposable fixture and does not weaken the 40-function full-stage requirement.
+
+### PR #322 status
+PR #322 remains open/draft with its original head `06e914dca8c6a6debbb1122ad7c4230e335975cf`, stale base `a3872ccd0db8dd75b756d716e70fa2139994b4db`, 15 files and 35 commits. It is mergeable according to the current GitHub metadata, but still requires a safe refresh against current main and exact-head CI. No rebase, force update, or merge was attempted in this follow-up.
+
+### Change record
+This follow-up changes only PR #324 source/test/CI files and this handover. No production DB, SQL, role/grant, migration, batch manifest, Render environment, secret, deployment, or PR #322 branch changed. Production manifest remains `[]`.
