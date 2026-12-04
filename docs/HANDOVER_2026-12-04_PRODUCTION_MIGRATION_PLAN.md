@@ -890,3 +890,33 @@ Before modifying PR #322, obtain non-secret evidence of the currently deployed R
 ### Evidence boundary
 
 Reviewed current-main src/http/app.ts, src/http/capability-catalogue-router.ts, src/resources/capability/repository.ts, src/storage/repository.ts and src/http/storage-router.ts. No source code, migration SQL, ACLs, production data, deployment, secrets, or traffic changed. PR #322 remains open/draft/unmerged; production manifest remains [].
+## 2026-12-04 follow-up — Render deployment verification using recorded service configuration
+
+### Environment configuration references found in existing handovers
+
+Recorded Resource API / Actor Gateway integration names include GHM_ACTOR_GATEWAY_URL, GHM_STORAGE_PROVIDER_WORKFLOW_ATTESTATION_SECRET, GHM_ACTOR_GATEWAY_DATABASE_URL, DATABASE_SSL_MODE, GHM_JWT_ES256_PUBLIC_KEY_PEM, GHM_JWT_ES256_KID and GHM_ACTOR_GATEWAY_STARTUP_STAGE. These names and the public Gateway URL are already documented. Secret values were not retrieved, displayed, or changed.
+
+### Fresh Render service and deployment evidence
+
+Read-only Render inspection on 2026-12-04 confirmed:
+
+- Actor Gateway service ghm-actor-gateway, ID srv-dc09scl9el5s73fdgj1g, Frankfurt, Free plan, branch main, auto-deploy off, URL https://ghm-actor-gateway.onrender.com, health path /healthz, public IP allowlist 0.0.0.0/0. Its four returned deployment records all ended update_failed. Latest remains dep-dc0b5lbm8hqs73dh2ds0 at commit 0dc1b27c2b7de71c77d071966a9f374e13075e2b on 2026-11-20. No successful/live deployment is evidenced.
+- GHM-Internal-Runtime service ID srv-damupsek1f9s73eq8kkg, Frankfurt, Free plan, branch main, auto-deploy off, URL https://ghm-internal-runtime.onrender.com, health path /healthz. Latest deployment attempt remains dep-dc8tdq2vcj2c7394pi3g at commit 8133f8edd6c7d4b8942fa639631904b371580999 on 2026-12-03, status update_failed. Last successful deployment remains 10-Nov commit c7cf1ebaf4db5912983bfa45bd42747c0854cfaf.
+
+### Runtime failure is now directly confirmed from Render logs
+
+Fresh logs for the 2026-12-03 Runtime attempt show TypeScript build success, followed by createApp throwing: GHM_ACTOR_GATEWAY_URL is required when production storage is enabled. A later instance printed GHM Core Engine listening on port 10000, but Render then reported port scan timeout with no open ports detected. The deployment remained update_failed. This confirms the URL variable is missing/empty in the deployed Runtime configuration at that attempted boot; it does not reveal any secret value.
+
+### Operational conclusion
+
+Do not set GHM_ACTOR_GATEWAY_URL to https://ghm-actor-gateway.onrender.com yet. That URL resolves to an existing public Free Render service, but the service has no successful deployment, its latest recorded startup failed, it has not passed /healthz or typed operation qualification, and its public 0.0.0.0/0 ingress plus Free plan do not satisfy the documented production isolation/availability requirement. Setting the Runtime URL now would merely replace the confirmed missing-variable startup failure with a dependency on an unqualified Gateway.
+
+The recorded Gateway environment variable names do not cure the live production database ACL failure: ghm_actor_gateway still lacks schema ghm USAGE before the relevant migrations are applied, and the committed production migration batch manifest is empty. Do not hand-grant privileges or trigger a deployment as a workaround.
+
+### Next safe action
+
+Keep both services unchanged. The immediate blocker is not an unknown environment-variable name: the Runtime needs a valid production Gateway origin, and the only recorded origin points to a failed Free service. Under the standing no-additional-paid-infrastructure constraint, the documented handover identifies no currently qualified no-cost isolated always-on host. Continue source/CI qualification and preserve the production migration hold until an already-owned compliant compute/network topology and the ordered migration/backup gates are available.
+
+### Evidence boundary
+
+Read-only calls: Render get_service/list_deploys/get_deploy/list_logs for the existing Actor Gateway and Resource API services; GitHub handover review. No environment values were fetched or changed, no service setting/deploy/restart was changed, no database SQL/ACL/role/migration/data changed, no traffic was routed, no paid resource created. PR #322 remains unmerged and production manifest remains [].
