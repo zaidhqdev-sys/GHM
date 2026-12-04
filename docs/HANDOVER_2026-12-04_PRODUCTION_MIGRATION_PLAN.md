@@ -1398,3 +1398,37 @@ No files in the application signer/reader or historical migration were modified.
 ### Next action
 
 Design the additive v2 migration and compatibility/rollback plan with explicit function signatures and canonical payload encoding; add migration contract tests and update the disposable qualifier to call the same SQL interfaces as the current reader. Only after that additive migration is independently reviewed and qualified should PR #329's manual cutover qualification be resumed.
+
+
+
+## 2026-12-04 follow-up — corrected capability v2 migration diagnosis; PR #329 superseded
+
+### Exact-head CI #6010 evidence
+
+- PR #329 head `eda2a7d1d49b6a67747b2e0cbd3753f06af19e18`, workflow run #6010.
+- `web-quality` passed; `quality` failed at step 54, `Qualify capability legacy RPC cutover and gateway-only access on disposable PostgreSQL`.
+- The decisive PostgreSQL diagnostic was:
+  `legacy capability EXECUTE state is not the reviewed pre-cutover state: ghm.create_capability_draft(...)`
+  with `runtime_execute=f migrator_direct_acl=f actor_gateway_execute=f`.
+- This is a disposable CI failure, not a production database error. It proves the proposed cutover's precondition does not match the fully migrated disposable database.
+
+### Corrected source-chain finding
+
+The earlier handover claim that current main lacked a context-bound v2 migration was incorrect and is superseded by this section.
+
+- `20261111020000_bind_capability_gateway_actor_to_signed_assertion.sql` introduces the original v1 capability verifier/wrappers.
+- `20261111060000_bind_gateway_assertions_to_request_context.sql` already replaces that verifier and the capability wrappers with v2 context-bound signatures. It signs the exact UTF-8 context bytes encoded as hex, validates context JSON against the actual wrapper arguments, retains expiry/replay/HMAC checks, and grants the replacement wrappers to `ghm_actor_gateway`.
+- Current `src/actor-gateway/request-assertion.ts` and `src/actor-gateway/capability-governance-reader.ts` use this v2 contract and matching context-bearing argument layouts.
+- Existing migration `20261117020000_revoke_runtime_capability_governance.sql` already requires the v2 verifier and all four v2 wrappers, then revokes the three legacy capability Runtime grants. Thus after the full migration chain the old Runtime grants are expected to be absent; a second manual cutover attempting to revoke them cannot assume they remain present.
+- No additional v2 migration is required. Do not edit the already-applied historical v1 migration or duplicate the v2 migration.
+
+### PR #329 disposition
+
+- PR #329 was closed unmerged as superseded after the source chain and exact failure were reconciled. A final explanatory comment was posted to its conversation.
+- Its proposed manual cutover duplicates the later migration transition and assumes a pre-cutover ACL state that is false after the full chain. Do not merge, cherry-pick, or execute its proposed forward/rollback scripts.
+- PR #322 remains open/draft and stale; its early first-five grant removals remain unsafe due to migration-prefix/caller sequencing. Do not transplant or merge it.
+- The next useful work is to reconcile the existing qualification scripts and migration contract tests with the actual ordered chain: v1 introduction, v2 replacement, and later legacy Runtime revoke. Test intermediate states and the exact pre/post ACLs rather than adding another cutover.
+
+### Safety boundary
+
+No production migration, SQL, grants, roles, database data, Render setting, deployment, environment variable, or traffic was changed. Production migration manifest remains exactly `[]`. PR #329 was closed unmerged only; its branch and commits remain preserved.
