@@ -39,7 +39,13 @@ BEGIN
     IF NOT has_function_privilege('ghm_runtime',v_oid,'EXECUTE')
        OR has_function_privilege('ghm_migrator',v_oid,'EXECUTE')
        OR has_function_privilege('ghm_actor_gateway',v_oid,'EXECUTE') THEN
-      RAISE EXCEPTION 'legacy capability EXECUTE state is not the reviewed pre-cutover state: %',v_signature;
+      RAISE EXCEPTION 'legacy capability EXECUTE state is not the reviewed pre-cutover state: %',v_signature
+        USING DETAIL = pg_catalog.format(
+          'runtime_execute=%s migrator_execute=%s actor_gateway_execute=%s',
+          has_function_privilege('ghm_runtime',v_oid,'EXECUTE'),
+          has_function_privilege('ghm_migrator',v_oid,'EXECUTE'),
+          has_function_privilege('ghm_actor_gateway',v_oid,'EXECUTE')
+        );
     END IF;
   END LOOP;
 
