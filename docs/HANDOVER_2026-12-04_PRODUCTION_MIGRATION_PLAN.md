@@ -1496,3 +1496,27 @@ Production migration batch manifest remains exactly `[]`. No production database
 - PR #330 remains draft and unmerged. PR #329 remains closed unmerged as superseded; PR #322 remains open/draft and must not be merged.
 - Production migration manifest remains []. No production database, migration, grants, roles, data, credentials, Render configuration, deployment or traffic was changed.
 - Next: verify PR #330 head is the correction commit, inspect its exact-head CI, and if it fails retrieve diagnostics before making a narrowly scoped correction. Do not merge without explicit owner approval.
+
+
+## 2026-12-05 follow-up — PR #330 corrected exact-head CI passed
+
+### Exact-head validation
+
+- PR #330 current head: `5ee99187ad1e93d7b5a86b2bf35b4a9503b937e6`.
+- Workflow run #6014 (`47445141482`) for that exact head completed successfully: `quality=success`, `web-quality=success`.
+- The quality job completed all remaining steps after the test suite, including the later capability catalogue/Gateway lifecycle checks, Runtime boundary checks, staged Auth Issuer cutover/rollback qualification, and post-cutover SECURITY DEFINER authority inventory/comparison. No failed steps were reported.
+- The web-quality job completed dependency install, web build, web tests, dependency audit, and resolved security-sensitive toolchain verification successfully.
+- Earlier run #6013 (`47444886501`) on an intermediate head was cancelled; it is superseded by the successful exact-head run #6014 and is not the validation result.
+
+### PR state and scope
+
+- PR #330 remains open, draft, and unmerged. It is 10 commits ahead and 0 behind `main` at base `10e4224d32d402140c8b98f020c83a39c106d5b6`.
+- Changed files are limited to `.github/workflows/ci.yml`, `package.json`, the new migration-chain test, and this existing production-migration handover.
+- The corrected test assertions now use exact substring checks; no migration SQL, application runtime code, signer/reader, production batch manifest, database role/grants, secret, Render setting, deployment or production data changed.
+- This is successful exact-head CI and disposable-environment qualification, not a production migration authorization or production deployment proof. Do not merge without explicit owner approval.
+
+### Safety and next action
+
+- Production migration manifest remains exactly `[]`. No production database changes, migrations, grants, roles, data, credentials, Render configuration, deployments or traffic were changed.
+- Keep PR #330 draft pending review/owner decision. Do not revive the superseded manual cutover PR #329 or the stale early-revocation path in #322.
+- Next product-led step remains to return to the Connect/QuoteFlow integration work after the owner decides PR #330 disposition; no further capability-governance redesign is indicated by this CI result.
