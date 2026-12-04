@@ -73,7 +73,7 @@ DO $capability_governance_acl_postflight$
 DECLARE v_signature text; v_oid oid;
 BEGIN
   FOREACH v_signature IN ARRAY ARRAY[
-    'ghm.create_capability_draft(bigint,text,text,uuid,integer,text,integer)',
+    'ghm.create_capability_draft(bigint,text,text,text,uuid,integer,text,integer)',
     'ghm.update_capability_draft(bigint,uuid,text,text,text,uuid,integer,text,integer)',
     'ghm.transition_capability_lifecycle(bigint,uuid,text,uuid,integer)'
   ]::text[] LOOP
