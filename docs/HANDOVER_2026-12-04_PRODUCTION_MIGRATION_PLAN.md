@@ -1111,3 +1111,30 @@ Verified PR #328 metadata and five-file compare, current-main base, CI #5996 que
 ### Evidence boundary
 
 Verified GitHub exact-head workflow runs #5995 and #5996 and their job summaries; read-only Render service, deployment, event and log queries; current-main Actor Gateway server, privilege model, Runtime config/app wiring; and the current Actor Gateway production runbook. No production or Render mutation.
+
+
+## 2026-12-04 follow-up — final PR CI and Render event recheck
+
+### Exact-head CI revalidated
+
+Fetched workflow runs by the exact commit SHAs recorded for the refreshed diagnostic PRs and then fetched their job details:
+- PR #327 head `e5d04cc72c44c167782dddb07fd294da6ed3049d`, run #5995: `quality` and `web-quality` both completed successfully. The quality job's disposable PostgreSQL migration suite, isolated Actor Gateway principal qualification, local Worker smoke test, test suite, and runtime boundary checks all passed.
+- PR #328 head `9c081a0b5c1dd021c8a2320fe90749adc6bfff0f`, run #5996: `quality` and `web-quality` both completed successfully, including the same disposable PostgreSQL and Actor Gateway qualification steps.
+- Both PRs remain open and draft. Review submissions list is empty for each; no approval or review was inferred from CI.
+
+### Render state rechecked
+
+- Actor Gateway service `srv-dc09scl9el5s73fdgj1g`: deployment history still contains four attempts, all `update_failed`; newest `dep-dc0b5lbm8hqs73dh2ds0` on 20 Nov 2026. The current seven-day event query returned no events. This is not evidence of a successful deployment or recovery.
+- GHM Internal Runtime service `srv-damupsek1f9s73eq8kkg`: newest deployment `dep-dc8tdq2vcj2c7394pi3g` on 3 Dec 2026 remains `update_failed`. Render events record the build succeeded, followed by deploy failure with process non-zero exit code 1. The prior 10 Nov deployment remains recorded as `live`, but it is an older source revision and does not qualify the newer Gateway-dependent Runtime code.
+- Service metadata still shows auto-deploy disabled on both services. No deploy, restart, environment read, environment update, or service configuration change was performed.
+
+### Decision and next safe action
+
+- Keep #327 and #328 draft pending human review. Their exact-head CI is green, but CI is not reviewer approval, deployed-service qualification, or production authorization.
+- Do not set `GHM_ACTOR_GATEWAY_URL` on Runtime or trigger either deployment. Actor Gateway has no successful deployment in the available history and the production ACL runbook still records missing schema/function privileges for its dedicated principal.
+- Keep PR #322's five Runtime grant removals blocked pending a functioning, deployed Gateway/Resource API caller path and contiguous migration/cutover proof.
+- Keep `config/production-migration-batches.json` exactly `[]`; no production SQL, role, membership, grant, migration, or data changes.
+
+### Evidence boundary
+
+Read-only exact-SHA GitHub workflow and job queries, PR metadata/review lists, Render service metadata, deployment history, and event history. This handover update is the only repository mutation in this follow-up; it changes documentation on `main` only.
