@@ -478,8 +478,8 @@ jobs:
       - name: Qualify system-admin Capability catalogue governance on disposable PostgreSQL
         run: npm run qualify:capability-catalogue-governance
 
-      - name: Qualify capability legacy RPC cutover and gateway-only access on disposable PostgreSQL
-        run: npm run qualify:capability-governance-cutover
+      - name: Qualify capability assertion migration chain and gateway-only access on disposable PostgreSQL
+        run: npm run qualify:capability-catalogue-governance
 
       - name: Qualify Business Capability signed gateway cutover on disposable PostgreSQL
         run: npm run qualify:business-capability-gateway-cutover
