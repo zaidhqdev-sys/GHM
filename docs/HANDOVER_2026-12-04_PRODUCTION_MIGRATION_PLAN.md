@@ -1237,3 +1237,32 @@ The complete PR patch was re-read. It changes 15 files, including the three earl
 No branch files were edited in this pass. This is deliberate: applying content updates directly to a branch 40 commits behind main would preserve a known-stale base and risk silently discarding intervening security/qualification changes. The prior request to make the smallest correction on the existing PR branch is superseded by the newly verified divergence; first create a reviewed current-main reconciliation plan or obtain an explicit decision to update/retarget the PR branch. Do not force-update the stale branch.
 
 No production or Render changes. Production migration manifest remains `[]`. No migration execution, SQL, grants, role changes, or deployment occurred.
+
+
+## 2026-12-04 follow-up — current-main cutover destination audit
+
+### Fresh branch/PR identity
+
+Fetched PR #322 details and exact patch. PR head is `06e914dca8c6a6debbb1122ad7c4230e335975cf`, base SHA recorded by GitHub is `a3872ccd0db8dd75b756d716e70fa2139994b4db`. Current main at this check is `392615d20d752320de03084aaf1c75e66285ec54`; source branch is 35 commits ahead and 41 behind, diverged. PR remains open, draft, unmerged, and GitHub reports mergeable=false. No source branch was updated.
+
+### Current-main later cutover destination findings
+
+Re-read current-main early migrations, later wrapper/binding migrations, storage manual cutover pair, and Runtime function-stage inventory:
+
+- Supplier classification: current-main early migration grants `ghm_runtime`; later `20261110260000_gateway_supplier_classification_cutover.sql` installs the Gateway wrapper and revokes the legacy direct Runtime grant. Its signed binding migration follows. The existing later migration is already the appropriate revoke point; PR #322 moves it prematurely.
+- Storage deletion-pending: current-main early migration grants `ghm_runtime`; signed wrapper `20261112140000_add_signed_storage_metadata_actor_gateway.sql` installs the signed Gateway path. The manual `20261116010000_revoke_legacy_storage_metadata_runtime.sql` cutover checks all five Gateway wrappers and the legacy pre-cutover Runtime ACL before revoking all five legacy storage grants. The matching restore script requires the post-cutover revoked state and restores the five grants. This existing manual cutover pair is the correct gated transition; PR #322 instead removes one grant in the initial migration and changes rollback guards to encode that premature state.
+- Capability governance: current-main early migration grants the three legacy Runtime functions. Gateway wrappers are installed by `20261110250000`; signed assertion binding is installed by `20261111020000`. The wrapper migration explicitly states legacy Runtime grants remain until the API Gateway cutover is separately approved. Current-main Runtime privilege inventory still includes a dedicated `capabilityGovernance` manual cutover group, but the inspected binding migration does not revoke the legacy grants. No matching capability-specific manual cutover artifact was identified in the reviewed current-main paths. Therefore do not simply move those revocations into the signed-binding migration: first identify or design the separately approved capability cutover artifact, including exact pre/post ACL guards and rollback.
+
+### Correction scope implication
+
+The earlier suggestion to move all five revocations to corresponding later cutovers needs this refinement: supplier and storage already have later revocation artifacts; capability governance has signed wrappers/binding and a modeled manual stage, but the matching manual SQL cutover was not located in the inspected paths. A safe refreshed proposal must preserve the early grants, leave supplier/storage revocation at their existing cutover points, and treat capability governance as a distinct missing-cutover design task rather than inventing an automatic revoke.
+
+The PR #322 patch is stale and its runtime privilege-stage changes remove the capability governance group and storage deletion-pending signature from the future cutover model. Those model changes must not be transplanted onto current main. A clean current-main correction should start with the additive migration grants intact, preserve the existing stage inventory, retain existing supplier/storage cutover contracts, and add an independently reviewed capability manual cutover only after the deployed caller and rollback evidence are ready.
+
+### Actions and safety
+
+Read-only GitHub source/PR inspection only. No new branch, source edit, PR, merge, CI run, production planner run, database access, Render operation, grant/role change, or migration execution. The handover is the only repository file updated in this pass. `config/production-migration-batches.json` remains exactly `[]`.
+
+### Next action
+
+Inspect the current-main capability governance caller paths and manual cutover conventions, then draft a capability-specific cutover/restore proposal and disposable PostgreSQL contract tests on a fresh branch. Do not revoke grants in the early migration and do not assume the signed binding migration is the cutover.
