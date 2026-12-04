@@ -1361,3 +1361,40 @@ No production database was accessed or changed. No production SQL, grants, roles
 ### Next action
 
 Inspect the current Actor Gateway capability assertion SQL and its signer/client tests, reconcile the v1/v2 mismatch without reducing cryptographic binding, then inspect exact direct ACL diagnostic from a fresh CI run. Re-run exact-head CI only after these contracts are consistent.
+
+
+## 2026-12-04 follow-up — PR #329 HMAC assertion contract investigation (cutover remains blocked)
+
+### Source evidence from current main
+
+Fetched and compared the exact source files on `main`:
+
+1. `database/migrations/20261111020000_bind_capability_gateway_actor_to_signed_assertion.sql` defines `ghm.assert_actor_gateway_capability(bigint,text,bigint,uuid,text)`. Its payload is exactly `ghm-actor-gateway:v1|<accountId>|<operation>|<issuedAt>|<nonce>`; it does not accept or authenticate operation context.
+2. That migration defines signed Gateway wrappers with these exact SQL signatures/parameter layouts:
+   - list: `gateway_list_capabilities(bigint,bigint,uuid,text)` (4 args)
+   - create: `gateway_create_capability_draft(bigint,bigint,uuid,text,text,text,text,uuid,integer,text,integer)` (11 args)
+   - update: `gateway_update_capability_draft(bigint,bigint,uuid,text,uuid,text,text,text,uuid,integer,text,integer)` (12 args)
+   - transition: `gateway_transition_capability_lifecycle(bigint,bigint,uuid,text,uuid,text,uuid,integer)` (8 args)
+   Each calls the assertion verifier without context.
+3. Current-main `src/actor-gateway/request-assertion.ts` signs `ghm-actor-gateway:v2|<accountId>|<operation>|<issuedAt>|<nonce>|<contextHex>` and returns `context` as a separate property.
+4. Current-main `src/actor-gateway/capability-governance-reader.ts` passes context as an extra SQL parameter to the verifier/wrappers: list 5 args, create 12 args, update 13 args, transition 9 args. The SQL migration's function signatures do not accept those extra context parameters, and its HMAC verifier would reject the v2 signature even if argument counts were reconciled.
+
+### Conclusion
+
+This is a real application/database contract mismatch in current main, not merely a PR #329 test harness issue. The previous handover's recommendation to simply make the new qualifier sign v1 and omit context would make the isolated test mirror the old SQL but would not fix the deployed Actor Gateway reader, which currently signs v2 and sends context. Do not implement that shortcut and do not weaken cryptographic binding.
+
+PR #329's manual cutover precondition correctly depends on working signed Gateway wrappers; therefore it must remain blocked until a separately reviewed additive migration (not an edit to the already-applied 20261111020000 migration) upgrades the assertion verifier and capability wrappers to a consistent v2 context-bound contract, with corresponding SQL/TypeScript contract tests and rollback strategy. Then the disposable qualifier should exercise the same v2 contract as the production reader.
+
+### Current PR #329 state
+
+- PR #329 remains open, draft, unmerged; latest head `eda2a7d1d49b6a67747b2e0cbd3753f06af19e18`. Branch has no new workflow run reported after that head at last check.
+- PR #329 changes only its five listed cutover/test/qualifier/package files; no source signer or existing migration changes have been made in this follow-up.
+- Cloudflare Pages preview bot reports deployment successful for commit `eda2a7d1`; this is a preview deployment, not GitHub quality CI or Runtime/Actor Gateway health proof.
+
+### Safety
+
+No files in the application signer/reader or historical migration were modified. No migration was added or run, no production database/grants/roles/data were touched, no Render configuration/deployment was changed, and no production batch was authorized. Manifest remains `[]`.
+
+### Next action
+
+Design the additive v2 migration and compatibility/rollback plan with explicit function signatures and canonical payload encoding; add migration contract tests and update the disposable qualifier to call the same SQL interfaces as the current reader. Only after that additive migration is independently reviewed and qualified should PR #329's manual cutover qualification be resumed.
