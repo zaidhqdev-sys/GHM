@@ -34,7 +34,7 @@ const assertionContext=(operation,args)=>{
  if(operation==='capability.transition')return{capabilityId:args[0],targetStatus:args[1],replacedByCapabilityId:args[2],version:args[3]};
  throw new Error(`Unsupported capability assertion operation: ${operation}`);
 };
-const gatewayCall = (accountId, operation, sql, args=[]) => { const a=signAssertion(accountId,operation,assertionContext(operation,args)); const shiftedSql=sql.replace(/\$(\d+)/g,(_m,n)=>'$'+(Number(n)>=4?Number(n)+1:Number(n))).replace(/\(\$1,\$2,\$3,\$5/,()=> '($1,$2,$3,$4,$5'); return gatewayPool.query(shiftedSql,[accountId,a.issuedAt,a.nonce,a.context,a.signature,...args]); };
+const gatewayCall = (accountId, operation, sql, args=[]) => { const a=signAssertion(accountId,operation,assertionContext(operation,args)); const shiftedSql=sql.replace(/\$(\d+)/g,(_m,n)=>'$'+(Number(n)>=4?Number(n)+1:Number(n))).replace(/\(\$1,\$2,\$3,\$5/,()=> '($1,$2,$3,$4,$5'); return gatewayPool.query(sql,[accountId,a.issuedAt,a.nonce,a.signature,...args]); };
 
 const expectDenied = async (work, label) => {
   try {
