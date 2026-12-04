@@ -35,7 +35,7 @@ BEGIN
     ) INTO v_public_execute FROM pg_catalog.pg_proc p WHERE p.oid=v_oid;
     IF v_public_execute THEN RAISE EXCEPTION 'PUBLIC EXECUTE must not be present: %',v_signature; END IF;
     IF has_function_privilege('ghm_runtime',v_oid,'EXECUTE')
-       OR has_function_privilege('ghm_migrator',v_oid,'EXECUTE')
+       OR EXISTS (SELECT 1 FROM pg_catalog.aclexplode(COALESCE((SELECT p.proacl FROM pg_catalog.pg_proc p WHERE p.oid=v_oid),acldefault('f',(SELECT p.proowner FROM pg_catalog.pg_proc p WHERE p.oid=v_oid)))) a WHERE a.grantee='ghm_migrator'::regrole::oid AND a.privilege_type='EXECUTE')
        OR has_function_privilege('ghm_actor_gateway',v_oid,'EXECUTE') THEN
       RAISE EXCEPTION 'legacy capability EXECUTE state is not the reviewed post-cutover state: %',v_signature;
     END IF;
@@ -71,7 +71,7 @@ BEGIN
   ]::text[] LOOP
     v_oid := to_regprocedure(v_signature);
     IF v_oid IS NULL OR NOT has_function_privilege('ghm_runtime',v_oid,'EXECUTE')
-       OR has_function_privilege('ghm_migrator',v_oid,'EXECUTE')
+       OR EXISTS (SELECT 1 FROM pg_catalog.aclexplode(COALESCE((SELECT p.proacl FROM pg_catalog.pg_proc p WHERE p.oid=v_oid),acldefault('f',(SELECT p.proowner FROM pg_catalog.pg_proc p WHERE p.oid=v_oid)))) a WHERE a.grantee='ghm_migrator'::regrole::oid AND a.privilege_type='EXECUTE')
        OR has_function_privilege('ghm_actor_gateway',v_oid,'EXECUTE') THEN
       RAISE EXCEPTION 'legacy capability function not restored to reviewed Runtime-only state: %',v_signature;
     END IF;
