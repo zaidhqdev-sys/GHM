@@ -90,7 +90,7 @@ try {
   }
 
   const cutoverSql = await readFile(
-    fileURLToPath(new URL('../database/cutovers/20261204010000_revoke_legacy_capability_governance_runtime.sql', import.meta.url)),
+    fileURLToPath(new URL('../database/cutovers/20261111010000_revoke_legacy_capability_governance_runtime.sql', import.meta.url)),
     'utf8',
   );
   const rollbackSql = await readFile(
