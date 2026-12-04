@@ -28,8 +28,8 @@ BEGIN
       FROM pg_catalog.pg_proc p WHERE p.oid=v_oid;
     IF v_owner IS DISTINCT FROM ('ghm_schema_owner'::regrole::oid)
        OR v_security_definer IS DISTINCT FROM true
-       OR NOT (COALESCE(v_settings,ARRAY[]::text[]) && ARRAY['search_path=pg_catalog, ghm']::text[]) THEN
-      RAISE EXCEPTION 'legacy capability function owner/security/search_path mismatch: %',v_signature;
+       OR NOT (COALESCE(v_settings,ARRAY[]::text[]) && ARRAY['search_path=pg_catalog, ghm','search_path=pg_catalog, ghm, pg_temp']::text[]) THEN
+      RAISE EXCEPTION 'legacy capability function owner/security/search_path mismatch: %',v_signature USING DETAIL = pg_catalog.format('owner_oid=%s schema_owner_oid=%s security_definer=%s settings=%s',v_owner,'ghm_schema_owner'::regrole::oid,v_security_definer,v_settings);
     END IF;
     SELECT EXISTS(
       SELECT 1 FROM pg_catalog.aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a
