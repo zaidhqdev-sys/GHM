@@ -863,3 +863,30 @@ The early migration revocations are therefore not all equivalent. The direct Run
 ### Evidence boundary
 
 Reviewed current main source at 318005c: src/http/app.ts, capability-catalogue-router.ts, resources/capability/repository.ts, storage-router.ts, storage/repository.ts, storage/service.ts, actor-gateway/app.ts, capability-governance-reader.ts, supplier-classification-reader.ts and storage-metadata-reader.ts. No source code, migration SQL, role/grants, PRs, deployment, secrets, or production traffic changed. Production manifest remains [].
+## 2026-12-04 follow-up — composition-root confirmation and exact residual callers
+
+### Capability repository is constructed once in the Resource API composition root
+
+Current main src/http/app.ts imports PgCapabilityRepository and constructs exactly one default CapabilityServiceImpl(new PgCapabilityRepository()) in createApp. It passes that service to registerCapabilityCatalogueRoutes. In capability-catalogue-router.ts, only GET /api/v1/capabilities invokes service.listSelectableCapabilities; all four /api/v1/admin/capabilities governance routes invoke the Gateway client directly and return 503 when it is absent. No create/update/transition service method is called by the mounted route. The default PgCapabilityRepository still contains direct ghm.create_capability_draft, ghm.update_capability_draft and ghm.transition_capability_lifecycle SQL calls, but the composition-root route wiring does not call those methods. The repo-level tests are expected to exercise them directly; they are not production HTTP caller evidence.
+
+### Storage repository is not constructed in the Resource API production composition root
+
+Current main src/http/app.ts does not import or instantiate TransactionalPostgresStorageMetadataStore/createPostgresStorageMetadataStore. It constructs the Gateway store factory from actorGatewayUrl plus the provider workflow attestation secret, and production storage startup explicitly throws if either is absent. It passes that factory and storageMetadataGatewayRequired=true to registerStorageRoutes. The storage route only uses the direct PostgreSQL store fallback when no Gateway factory is supplied and the route is not configured as required; this fallback is not reachable through the production createApp configuration when storage is enabled. The store class remains in src/storage/repository.ts and is used by tests or other explicit callers, but no additional production composition-root caller was identified in the inspected app wiring.
+
+### Updated call-site inventory
+
+- Supplier classification: Resource API route uses the Actor Gateway client only; absent client fails closed. Actor Gateway calls signed gateway_update_business_supplier_classification.
+- Capability governance: Resource API admin routes use the Actor Gateway client only; absent client fails closed. The old PgCapabilityRepository governance write methods remain but are not called by mounted production admin routes. Selectable capability reads still use the repository and ordinary table reads, not the three governance RPCs.
+- Storage deletion-pending: production Resource API composition root requires the Gateway URL and attestation secret when storage is enabled and passes required=true; no direct PostgreSQL storage repository is instantiated there. Non-production/test fallback remains.
+
+### What this still does not prove
+
+This confirms source wiring, not production configuration values, deployed image version, live Actor Gateway origin, healthy health/typed operations, caller traffic, old instance drain, or absence of independently deployed/older Resource API instances. It also does not prove there are no other repositories/jobs in separately deployed consumers outside this Resource API composition root. Production ACL revocation must remain gated on live deployment/topology evidence and a reviewed cutover/rollback plan.
+
+### Next action
+
+Before modifying PR #322, obtain non-secret evidence of the currently deployed Resource API commit/config state and Actor Gateway service/origin/health, then run the end-to-end signed operations against the actual production topology without changing ACLs. Do not expose env values. If no real Actor Gateway origin exists, stop and record the deployment/topology blocker; source readiness is not a substitute.
+
+### Evidence boundary
+
+Reviewed current-main src/http/app.ts, src/http/capability-catalogue-router.ts, src/resources/capability/repository.ts, src/storage/repository.ts and src/http/storage-router.ts. No source code, migration SQL, ACLs, production data, deployment, secrets, or traffic changed. PR #322 remains open/draft/unmerged; production manifest remains [].
