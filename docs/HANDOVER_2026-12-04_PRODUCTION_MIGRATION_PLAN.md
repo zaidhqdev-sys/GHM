@@ -920,3 +920,28 @@ Keep both services unchanged. The immediate blocker is not an unknown environmen
 ### Evidence boundary
 
 Read-only calls: Render get_service/list_deploys/get_deploy/list_logs for the existing Actor Gateway and Resource API services; GitHub handover review. No environment values were fetched or changed, no service setting/deploy/restart was changed, no database SQL/ACL/role/migration/data changed, no traffic was routed, no paid resource created. PR #322 remains unmerged and production manifest remains [].
+## 2026-12-04 follow-up — PR #324 exact-head CI passed and review-ready
+
+### CI and PR state
+
+PR #324 head `943e2d28cd7067a8f3d9e0fda045d395a74b71fc` completed exact-head CI run #5991 successfully. Both `quality` and `web-quality` passed. The quality job included TypeScript build, full test suite, disposable PostgreSQL migrations, isolated Actor Gateway principal qualification, local Cloudflare Workers smoke test, and capability/storage/supplier cutover qualification steps. Cloudflare Pages preview for this head also reported successful deployment. These are CI/preview results, not production deployment or live database evidence.
+
+PR #324 was marked Ready for review after the successful CI result. It remains open and unmerged; base is main, head remains `943e2d28...`, GitHub reports mergeable=true. The change is limited to startup-stage allowlist logic, qualification script wiring, and tests; no migration SQL or production configuration is changed.
+
+### Stage semantics now covered by the PR
+
+- `pre_campaign_review`: exact base allowlist without the three Campaign/directory-review wrappers and without the later Business Capability create wrapper.
+- `pre_business_capability_create`: exact allowlist includes Campaign/directory-review wrappers but omits only the later Business Capability create wrapper.
+- `full`: exact allowlist requires both Campaign/directory-review wrappers and Business Capability create wrapper.
+
+The CI principal qualification now reads `GHM_ACTOR_GATEWAY_STARTUP_STAGE` and passes the resolved stage to the assertion; the disposable Worker smoke fixture is explicitly set to `pre_campaign_review`. Unknown stage values are rejected. This corrects the earlier two-stage ambiguity in which Campaign wrappers could be treated as optional without an explicit stage distinction.
+
+### Production implication
+
+Do not change the live Render `GHM_ACTOR_GATEWAY_STARTUP_STAGE` setting based solely on this PR. Current main has not yet gained the three-stage contract; the production migration ledger and actual installed gateway function set still need fresh authoritative evidence. Existing production audit showed schema `ghm` USAGE=false and no gateway-executable functions in the returned inventory; the migration batch manifest remains `[]`. The service also has no successful deployment and the Runtime currently lacks a qualified Gateway origin. Therefore PR #324's CI success does not make Actor Gateway deployable or authorize production DDL/ACL changes.
+
+### Next safe action
+
+Request/complete review of PR #324 and reconcile its branch with current main before merge, since the PR base was last updated at `0c77e4d` and current main has since advanced. Preserve PR #322 separately; its exact-head CI #5981 is green but its migration/checksum and live production gates remain outstanding. Do not merge either solely to trigger production deployment.
+
+No Render configuration, secret, service, deployment, production DB, role, grant, migration, traffic, or manifest changed. Production manifest remains exactly `[]`.
