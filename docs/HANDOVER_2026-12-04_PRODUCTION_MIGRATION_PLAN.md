@@ -1432,3 +1432,43 @@ The earlier handover claim that current main lacked a context-bound v2 migration
 ### Safety boundary
 
 No production migration, SQL, grants, roles, database data, Render setting, deployment, environment variable, or traffic was changed. Production migration manifest remains exactly `[]`. PR #329 was closed unmerged only; its branch and commits remain preserved.
+
+
+
+## 2026-12-04 follow-up — capability assertion migration-chain qualification PR #330
+
+### Governing review and current source findings
+
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` and this handover before acting.
+- Rechecked the current-main migration chain and related open/closed PR history, including #322, #329, and the preserved unified Actor Gateway integration lineage (#272, merged).
+- Current chain remains: `20261111020000` introduces v1 capability assertion functions; `20261111060000` replaces capability wrappers/verifier with context-bound v2; `20261117020000` checks v2 wrapper signatures and revokes the three legacy Runtime capability RPC grants.
+- The existing final-state qualifier `scripts/qualify-capability-catalogue-governance.mjs` signs v2 assertions, checks context substitution/replay/forged signature denial, exercises gateway operations, and checks direct Runtime legacy RPC denial.
+- The separate `scripts/qualify-capability-governance-cutover-postgres.mjs` attempts the superseded manual cutover in a fully migrated database. CI invoked it after the final-state qualifier; its precondition failed because the existing migration chain already removed the Runtime legacy grants. It must not be treated as the authoritative qualification path.
+- Existing contract tests for v2 request-context and Runtime revocation were present but absent from the explicit root `npm test` test-file list.
+
+### PR #330 created
+
+- PR: https://github.com/zaidhqdev-sys/GHM/pull/330
+- Branch: `test/capability-assertion-migration-chain-20261204`
+- Base at creation: `main` commit `10e4224d32d402140c8b98f020c83a39c106d5b6`.
+- PR head at creation: `10e8b1a133698d7234ac252ca404ae19fc953e82`; 7 commits ahead, 0 behind; 3 changed files.
+- Adds `src/db/capability-assertion-migration-chain.test.ts`, an ordered v1 -> v2 -> Runtime-revoke source contract and final-state qualifier coverage.
+- Adds that test plus the existing `actor-gateway-request-context-migration-contract.test.ts` and `revoke-runtime-capability-governance-migration-contract.test.ts` to the explicit root `npm test` file list.
+- Removes the CI step invoking `npm run qualify:capability-governance-cutover`. The existing final-state `npm run qualify:capability-catalogue-governance` remains in CI.
+- No migration SQL, signer/reader code, production batch manifest, DB role/grant, secret, Render setting, deployment or production data changed.
+
+### Validation / current limits
+
+- GitHub PR #330 was created successfully as draft.
+- Exact-head workflow query for PR head `10e8b1a133698d7234ac252ca404ae19fc953e82` returned no workflow runs at the time of inspection. Do not claim CI started or passed.
+- PR comparison confirmed 7 commits ahead and 0 behind at creation, with only `.github/workflows/ci.yml`, `package.json`, and the new migration-chain test changed.
+- No local checkout or disposable PostgreSQL execution was available in this pass. Source-contract changes therefore remain unqualified pending exact-head CI.
+- PR #329 is closed unmerged as superseded. PR #322 remains open/draft; its early revocations must not be merged because they remove Runtime grants before the existing Gateway wrapper/deployed-caller sequence is qualified.
+
+### Next action
+
+Inspect PR #330's exact-head CI once GitHub starts it. If the source contract fails, correct the assertion against the actual migration source. If CI passes, inspect the disposable PostgreSQL final-state qualification output and ensure the migration runner applies the three migrations in order. Do not reintroduce the obsolete manual cutover qualifier or edit historical migrations.
+
+### Safety
+
+Production migration batch manifest remains exactly `[]`. No production database, SQL, grants, roles, credentials, secrets, Render configuration, deployment, traffic, or data were changed. PR #330 is draft and unmerged.
