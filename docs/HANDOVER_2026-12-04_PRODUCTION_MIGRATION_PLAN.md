@@ -964,3 +964,34 @@ PR #322 remains open/draft and unmerged. Its exact-head CI #5981 passed on old h
 ### Safety boundary
 
 No production SQL, ACLs, roles, data, Render configuration, secrets, deployments, or traffic changed. The production batch manifest remains `[]`; no migration execution is authorized. The production planner last reported 150 source migrations, 105 ledger rows, 55 pending, zero checksum/name mismatches, but no authorized batch. Re-run the read-only planner against the current main only after source changes are reconciled; never execute production migrations.
+
+## 2026-12-04 follow-up — PR #325 exact-head CI verified; PR #322 scope rechecked
+
+### PR #325 replacement startup-stage contract
+
+- PR: https://github.com/zaidhqdev-sys/GHM/pull/325
+- Branch: `fix/actor-gateway-startup-stage-contract-main-20261204`
+- Head: `89fe9ea208397215649f1386a2853c357f54637c`
+- Exact-head pull_request workflow run #5992 (run ID 47385210320): completed successfully.
+- Both jobs passed: `quality` and `web-quality`.
+- Quality included TypeScript build, disposable PostgreSQL migration application, Actor Gateway principal qualification, local Worker smoke test, the cutover qualification scripts, and the full test suite. Web quality included web build/tests and dependency/security checks.
+- PR #325 is open, non-draft, and GitHub reports mergeable=true. No review submissions or inline review threads are present at this check. Current main advanced one handover-only commit beyond its branch base (compare: 5 ahead, 1 behind; changed files remain the five startup-stage source/test/CI files). Do not merge until review is completed; PR #324 remains superseded and open for traceability.
+
+### PR #322 grant-remediation patch rechecked
+
+- PR #322 remains open/draft, head `06e914dca8c6a6debbb1122ad7c4230e335975cf`, branch `fix/pending-migration-runtime-rpc-grants`.
+- Its exact-head CI run #5981 is green, including disposable PostgreSQL migration application, first-five ledger/checksum/ACL qualification, storage grant/rollback qualification, capability governance cutover qualification, supplier classification qualification, full tests and runtime-boundary verification.
+- The patch still changes three pending migrations and five legacy Runtime grants, plus storage rollback/qualification and the runtime privilege-stage model. Its own PR description still states exact-head CI pending and no disposable PostgreSQL qualification; that description is stale relative to run #5981 and should be corrected only after a fresh current-main reconciliation.
+- PR #322 is not merged. Do not infer that old-head CI qualifies its patch against current main or that disposable PostgreSQL qualification authorizes a production migration.
+
+### Current decision and next action
+
+- PR #325: exact-head CI passed; await independent review before merge. No production deployment is authorized by the CI result.
+- PR #322: do not rebase or transplant blindly. First compare its exact patch against current main and isolate its three migration edits, ACL rollback semantics, and stage-model changes; then reapply only reviewed changes on a current-main branch and rerun exact-head CI and read-only production planner/checksum reconciliation.
+- PR #323 remains a separate draft diagnostic change; it has no production deployment authorization.
+- Production migration manifest remains `[]`. The last production planner evidence remains read-only only: 150 source migrations, 105 ledger rows, 55 pending, zero checksum/name mismatches, no authorized batch. Refresh that plan only after the migration source reconciliation is complete.
+- Render topology remains unqualified: Actor Gateway has no successful deployment and Runtime lacks a qualified Gateway origin. No URL/config change or deployment should be attempted as a workaround.
+
+### Evidence boundary
+
+Read-only GitHub inspection: PR #325, PR #322, exact-head workflow run #5992 and its jobs, PR #325 reviews/threads, and current handover. No PR was merged or rebased; no source branch, production database, migration, ACL, role, data, Render configuration, secret, deployment, or traffic was changed. Production batch manifest remains exactly `[]`.
