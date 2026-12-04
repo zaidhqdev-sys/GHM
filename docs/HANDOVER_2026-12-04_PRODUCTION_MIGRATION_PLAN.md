@@ -127,3 +127,22 @@ The next useful work is to reconcile the latest failed Runtime and Actor Gateway
 ### Change record
 
 This follow-up used repository source/PR/branch reads, the already completed read-only production planner evidence, and read-only Render service/deployment metadata. No source code, PR disposition, branch, manifest, production SQL, role, membership, grant, secret, environment variable, service configuration, deployment, or application data was changed. No migration was executed and no additional cost was incurred.
+
+
+## 2026-12-04 follow-up — Runtime deployment log evidence
+
+A read-only Render event and log retrieval was performed for the latest GHM Internal Runtime deployment attempt:
+- Service: `GHM-Internal-Runtime`, `srv-damupsek1f9s73eq8kkg`
+- Deployment: `dep-dc8tdq2vcj2c7394pi3g`
+- Source commit: `8133f8edd6c7d4b8942fa639631904b371580999`
+- Build: succeeded (Node.js 26.14.0; `npm ci --include=dev && npm run build`; TypeScript build passed).
+- Deploy: `update_failed`; process exited non-zero.
+
+The retrieved application log now gives the precise first startup failure:
+`GHM_ACTOR_GATEWAY_URL is required when production storage is enabled` from `createApp` in `dist/http/app.js`. This is a confirmed configuration/startup guard failure for that deployment, not a database identity or migration-ledger failure.
+
+The same log window also contains a second instance which emitted `GHM Core Engine listening on port 10000`, followed later by Render's port-scan timeout stating that no open ports were detected. Record both observations; do not treat the listening log alone as a healthy deploy or successful health check. The service remains on a failed deployment record.
+
+This evidence reinforces that the Runtime is not yet deploy-qualified against the current production storage gateway requirement. It does not justify setting `GHM_ACTOR_GATEWAY_URL` to the existing public Free Actor Gateway URL: the Actor Gateway service has no successful deployment in its returned history, has not passed its database privilege assertion, and its ingress/network topology is not production-qualified. Do not set the Runtime URL, disable the production guard, or redeploy as a workaround.
+
+No environment variables were read or changed, no deployment/restart was triggered, and no production database, role, grant, migration, or data was changed during this log retrieval.
