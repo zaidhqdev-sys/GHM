@@ -1297,3 +1297,31 @@ Files in PR #329:
 ### Next action
 
 Inspect PR #329's exact head and run CI; resolve any signature or contract failures. Then, only with disposable database credentials, run `npm run qualify:capability-governance-cutover` against the restricted local disposable database. Keep production cutover blocked until deployed caller health, backup, audit ACL, and owner approval gates pass.
+
+
+## 2026-12-04 follow-up — PR #329 exact-head CI failure diagnosis and correction
+
+### CI result on prior exact head
+
+Inspected GitHub Actions run #5999 for PR #329 head `35930b5c1a80673cfb793015d82fa4ce654a6441`:
+- `web-quality`: passed.
+- `quality`: failed at the disposable PostgreSQL capability cutover qualification (step 54); all preceding build, broad test suite, disposable migrations, and capability governance suite steps passed.
+- Failure detail: forward cutover guard rejected the legacy function metadata with `legacy capability function owner/security/search_path mismatch`. The deployed migration's `ALTER FUNCTION ... SET search_path` can produce either `search_path=pg_catalog, ghm` or `search_path=pg_catalog, ghm, pg_temp`; the cutover guard initially allowed only the first exact setting. The existing storage cutover guard provides precedent for allowing both pinned forms.
+- Source trace confirmed exact signed wrapper signatures from `20261111020000`: gateway create 11 args, update 12 args (including the extra `p_description text`), transition 8 args; verifier is `ghm.assert_actor_gateway_capability(bigint,text,bigint,uuid,text)`.
+
+### Fixes pushed to PR #329 branch
+
+- Updated forward and rollback legacy-function metadata guards to accept either of the two pinned search_path configurations already accepted by the established storage manual cutover, while retaining exact owner and SECURITY DEFINER checks and detailed diagnostic output.
+- Corrected the update-wrapper signature to the exact 12-argument deployed function.
+- Corrected the disposable qualifier's signed gateway parameter binding to pass the actual argument order `actor, issued_at, nonce, signature, ...operation args`; removed the previous context/placeholder rewrite that did not match the database function contract.
+- Latest PR head at handover check: `45e3dbdff6a869fa8124a1d1d01ea055af53c965`. GitHub PR reports `mergeable=true`, still draft. Exact-head CI run #6002 (`47400795609`) is queued; no result yet.
+
+### Remaining concerns / safety
+
+- PR branch is one commit behind main because the handover was updated on main after branch creation; the diff remains limited to the five intended PR files. Rebase/refresh only if required by CI or review, preserving all source changes.
+- No claim of PostgreSQL qualification success yet. Run #5999 failed; run #6002 must complete successfully and its disposable PostgreSQL forward/rollback step must pass.
+- The manual SQL remains proposal-only under `database/cutovers`; it is not in the migration runner. No production database, grants, roles, migration manifest, Render configuration, or deployment was changed. Production batch manifest remains `[]`.
+
+### Next action
+
+Inspect run #6002's jobs and logs after completion. If it fails, fix only the evidenced issue and rerun exact-head CI. If it passes, keep PR #329 draft until the manual cutover and rollback are independently reviewed against the runbook and production ACL evidence; do not execute the cutover.
