@@ -146,3 +146,51 @@ The same log window also contains a second instance which emitted `GHM Core Engi
 This evidence reinforces that the Runtime is not yet deploy-qualified against the current production storage gateway requirement. It does not justify setting `GHM_ACTOR_GATEWAY_URL` to the existing public Free Actor Gateway URL: the Actor Gateway service has no successful deployment in its returned history, has not passed its database privilege assertion, and its ingress/network topology is not production-qualified. Do not set the Runtime URL, disable the production guard, or redeploy as a workaround.
 
 No environment variables were read or changed, no deployment/restart was triggered, and no production database, role, grant, migration, or data was changed during this log retrieval.
+
+
+## 2026-12-04 follow-up — Actor Gateway deployment evidence and startup contract
+
+### Current service/deployment evidence
+
+A fresh read-only Render inspection was performed for `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`) and GHM Internal Runtime (`srv-damupsek1f9s73eq8kkg`).
+
+Actor Gateway:
+- Service remains Frankfurt Free, branch `main`, auto-deploy disabled, health check `/healthz`, public ingress allowlist `0.0.0.0/0`.
+- Render returned four deployment attempts; all four are `update_failed`. Latest returned attempt is `dep-dc0b5lbm8hqs73dh2ds0`, source `0dc1b27c2b7de71c77d071966a9f374e13075e2b`, finished 2026-11-20 20:52:45Z.
+- Render event history for the service returned no events. The log query for the latest deployment window (2026-11-20 20:45Z–21:05Z) returned no logs. Therefore this refresh does not recover the historical startup error stage; do not invent or restate a precise Render log error for that deployment.
+- The service metadata still reports no open ports. This is service configuration metadata, not evidence by itself of the process's actual listener state.
+
+Runtime:
+- Latest attempt remains `dep-dc8tdq2vcj2c7394pi3g`, source `8133f8edd6c7d4b8942fa639631904b371580999`, status `update_failed`.
+- Its retrieved 2026-12-03 logs still show `createApp` exits because `GHM_ACTOR_GATEWAY_URL` is required when production storage is enabled. A second instance logged that it was listening on port 10000, but Render later reported port-scan timeout. Neither is a healthy deployment.
+
+### Source-backed Actor Gateway startup contract
+
+Re-read current-main `src/actor-gateway/server.ts`, `src/actor-gateway/database-privileges.ts`, `src/actor-gateway/database-privileges.test.ts`, and `src/actor-gateway/database-startup-acl-contract.test.ts`.
+
+The startup sequence is explicit:
+1. Load required environment and JWT/capability assertion configuration.
+2. Connect using `GHM_ACTOR_GATEWAY_DATABASE_URL` and the explicit `DATABASE_SSL_MODE`.
+3. Verify the database identity and restricted role/membership attributes.
+4. Query and assert the exact Actor Gateway database privilege contract.
+5. Only then open the HTTP listener.
+
+The privilege assertion requires database CONNECT, schema `ghm` USAGE, no database/schema CREATE, no direct table/column/sequence privileges, the exact gateway function EXECUTE allowlist, no PUBLIC or `ghm_runtime` execution of gateway functions, safe SECURITY DEFINER ownership/search paths and safe function default ACLs. The current exact expected list contains 40 signatures, with only the signed Business Capability create signature optionally absent in the pre-create startup stage. The stage does not permit a generally incomplete function set.
+
+This source contract aligns with the already-recorded 2026-12-04 read-only production ACL evidence: the live gateway principal lacked schema `ghm` USAGE, and the prior function ACL inspection did not show the expected gateway execution grants. Pending migration `20261110210000_add_actor_gateway_principal_guard` creates schema USAGE and the principal assertion function; later pending migrations introduce and grant the other gateway wrappers. Do not hand-grant privileges.
+
+### Reconciliation and decision
+
+The latest available Actor Gateway deployment is old and its Render logs are unavailable. The current live ACL evidence plus current-main startup code identify concrete prerequisites, but they do not prove which exact check failed in the 2026-11-20 deployment. Do not trigger another deploy merely to obtain logs: the live database privilege contract is not yet satisfied.
+
+PR #322 remains open/draft/unmerged at head `06e914dca8c6a6debbb1122ad7c4230e335975cf`, with exact-head CI run #5981 passing. PR #323 remains open/draft/unmerged at head `3a25cd12dddd0fbd38cb6bfffd9bbc25ddfff1bc`, with exact-head CI run #5983 passing. Both PRs still record base SHA `a3872ccd0db8dd75b756d716e70fa2139994b4db`; neither is merged. Their CI results do not satisfy the production startup contract or authorize a deploy.
+
+The migration chain remains the controlling path for the required schema/function privileges. The strict production migration selector is contiguous and limited to five migrations per batch; the first five reviewed by the existing handover do not install the full Actor Gateway function allowlist. PR #322's early revocations also precede several replacement gateway wrappers. Do not merge it, deploy the gateway, set `GHM_ACTOR_GATEWAY_URL`, or populate the production batch manifest as a workaround.
+
+### Next actionable source task
+
+Build one source-backed dependency matrix for the 40 expected Actor Gateway signatures: exact creating/granting migration, signed-assertion binding migration where applicable, Runtime/Connect caller path, and the earliest contiguous migration prefix at which the gateway startup contract and the required product operations can both be satisfied. Reuse the existing migration/PR qualification; do not repeat unchanged CI. Use this matrix to resolve the PR #322 cutover window and stage the contiguous batches. Keep `config/production-migration-batches.json` exactly `[]` until the sequence, backup/restore evidence, rollback and owner approval are complete.
+
+### Change record
+
+This follow-up used read-only GitHub source/PR/CI and Render service/deployment/log queries. No source, PR, branch, environment variable, Render service configuration, deployment, production database, role, grant, migration, manifest or product data was changed. No migration was executed and no additional paid infrastructure was provisioned.
