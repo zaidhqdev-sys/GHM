@@ -49,7 +49,7 @@ export const assertActorGatewayDatabasePrivileges = (
   const expectedWithoutCreate = expected
     .filter(signature => signature !== normalizeSignature(ACTOR_GATEWAY_BUSINESS_CAPABILITY_CREATE_SIGNATURE));
   const expectedForStage = (stage === 'pre_campaign_review'
-    ? expectedWithoutCreate.filter(signature => !campaignReviewFunctions.has(signature))
+    ? expected.filter(signature => !campaignReviewFunctions.has(signature))
     : stage === 'pre_business_capability_create'
       ? expectedWithoutCreate
       : expected).sort();
