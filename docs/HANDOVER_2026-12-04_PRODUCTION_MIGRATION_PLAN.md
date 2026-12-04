@@ -720,3 +720,27 @@ Therefore do not merge/rebase PR #322 or select the first-five production batch 
 ### Change boundary
 
 This entry records fresh PR metadata, exact patch and PR #324 exact-head CI evidence. No source code, branch, PR disposition, production SQL, roles/grants, Render configuration, secrets, deployments or product settings were changed. Production batch manifest remains exactly `[]`; no production migration was executed.
+
+
+
+## 2026-12-04 follow-up — PR #322 intermediate-window proof
+
+### Direct source review
+
+Re-fetched the three current-main migrations, the later gateway wrapper/assertion migrations, and their source contract tests. This confirms the compatibility gap is real for the strict ordered prefix, not merely a speculative deployment concern:
+
+- `20261110010000` currently grants `ghm_runtime` EXECUTE on supplier classification. PR #322 removes that grant. Its Gateway wrapper is not created until `20261110260000`; its signed assertion binding is not installed until `20261111030000`.
+- `20261110140000` currently grants `ghm_runtime` EXECUTE on `storage_mark_deletion_pending(bigint)`. PR #322 removes that grant. The signed storage Gateway entrypoint is not created until `20261112140000`.
+- `20261110160000` currently grants `ghm_runtime` EXECUTE on the three capability governance functions. PR #322 removes those grants. Initial Gateway wrappers are not created until `20261110250000`; HMAC assertion binding follows in `20261111020000`.
+
+The source contract tests on current main still explicitly assert the old direct Runtime grants for storage and capability governance, while the supplier test expects the later gateway migration to perform the revocation. PR #322 updates these contracts. The Runtime privilege model also retains these functions in its pre-Campaign baseline and groups capability governance/storage for later manual cutover accounting; PR #322 has associated model changes. These test/model changes do not by themselves provide a live caller during the intermediate prefix.
+
+### Decision
+
+Do not merge PR #322 and do not select a first-five production batch containing its grant revocations yet. The exact first-five prefix ends at `20261110160000`, before any of the replacement gateway wrappers above exist. The current mainline application contract therefore cannot be assumed compatible with the revoked grants at that point. Later wrapper migrations and signed bindings cannot be pulled forward or reordered around the strict contiguous migration policy.
+
+Required next artifact: a migration-prefix compatibility design that preserves the relevant Runtime calls until the matching signed Gateway operation is actually present and the application caller is deployed/qualified, or an explicitly atomic release procedure that proves no request can reach the intermediate state. This must be tested against the exact first-five disposable migration prefix and the actual application route/repository call paths. Do not invent an exemption or manual grant.
+
+### Evidence boundary
+
+This is a source-level sequencing conclusion based on current-main migration definitions and contract tests plus PR #322's exact patch. No application caller was switched, no SQL or grants changed, no production data was queried or modified, no PR was rebased/merged, no deployment occurred, and the production batch manifest remains `[]`.
