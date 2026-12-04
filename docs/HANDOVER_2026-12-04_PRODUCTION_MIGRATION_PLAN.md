@@ -358,3 +358,63 @@ This is still not a complete 40-row signature-by-signature caller matrix. The ne
 ### Change record
 
 Read-only GitHub tree, current-main SQL migrations/cutover artifacts, Actor Gateway readers and Runtime HTTP clients were inspected. This handover append is the only change. No source code, PR, branch, manifest, Render configuration, environment variable, deployment, database, role, grant, production data or product entitlement was changed. No migration or cutover was executed.
+
+
+## 2026-12-04 follow-up — manual cutover execution boundary and hard gates
+
+### Direct inspection of cutover SQL and release scripts
+
+Read current-main `package.json`, Actor Gateway route registration, and the following manual cutover/rollback pairs:
+- `database/cutovers/20261111010000_revoke_legacy_capability_governance_runtime.sql`
+- `database/cutovers/20261111020000_revoke_legacy_registration_identity_runtime.sql`
+- `database/cutovers/20261111030000_revoke_legacy_business_capability_runtime_mutations.sql`
+- `database/cutovers/20261111110000_revoke_legacy_saved_business_runtime.sql`
+- `database/cutovers/20261111130000_revoke_legacy_business_hours_runtime.sql`
+- `database/cutovers/20261111150000_revoke_legacy_trust_score_runtime.sql`
+- `database/cutovers/20261111160000_revoke_legacy_business_logo_runtime.sql`
+- `database/cutovers/20261112160000_campaign_directory_review_actor_gateway.sql` and `20261112161000_campaign_directory_review_actor_gateway_rollback.sql`
+- `database/cutovers/20261116010000_revoke_legacy_storage_metadata_runtime.sql` and `20261116010000_restore_legacy_storage_metadata_runtime.sql`
+- `database/cutovers/20261120012000_revoke_legacy_business_capability_runtime_create.sql`
+
+### Confirmed execution boundary
+
+The repository's `package.json` exposes `migrate` as `npm run build && node dist/db/migrate.js`. It does not expose a general manual-cutover runner in the reviewed scripts. These cutover SQL files explicitly say they must never be placed in `database/migrations`; they are manually coordinated operations. The migration planner only selects pending migration batches and explicitly never executes SQL.
+
+Therefore the cutover SQL is a separate release operation requiring a controlled operator procedure, exact session identity, explicit ordering, pre/postcondition checks, rollback selection and evidence capture. Do not assume a migration version automatically invokes a similarly timestamped cutover file.
+
+### Newly verified safety guards
+
+- Capability governance cutover: SQL revokes the three legacy capability RPCs and its header requires deployed/qualified Actor Gateway and capability administration routes.
+- Registration identity cutover: revokes legacy read/write functions only after gateway routes are deployed and end-to-end verified.
+- Business Capability mutation cutover: revokes table/column/sequence insert and three legacy mutation functions; its header requires signed gateway routes, resolved Render role model and fresh verified backup.
+- Saved Business cutover: revokes direct table, sequence and function access; requires both Resource API and Actor Gateway routes deployed and end-to-end qualified.
+- Business-hours, trust-score and logo cutovers: revoke legacy Runtime function/table/sequence access only after Actor Gateway routes are deployed and qualified.
+- Campaign/review cutover: requires `session_user=ghm_migrator` and `current_user=ghm_schema_owner`, extends the capability assertion operation allowlist, creates three gateway wrappers, grants them to gateway, and revokes legacy Runtime calls. Its paired rollback explicitly requires the gateway routes out of traffic and Resource API rolled back to legacy callers.
+- Storage metadata cutover: performs extensive preflight checks on all five legacy functions and all five gateway wrappers; requires exact migrator/schema-owner identity, deployed/qualified Resource API and Actor Gateway, isolated gateway DB identity, runtime startup ACL model and fresh verified recovery point. The paired rollback only restores the reviewed Runtime grants after verifying the cutover state and gateway wrappers.
+- Business Capability create cutover: revokes table/column/sequence insert after signed create route is deployed and qualified, gateway principal provisioned, role model resolved and verified backup exists.
+
+### Material release blocker
+
+The cutover files themselves encode the order-of-operations rule: **deploy and qualify new caller path first; then revoke legacy path**. Several cutovers explicitly require old Resource API instances out of traffic. The Actor Gateway currently has no healthy deployment and Runtime currently fails startup without `GHM_ACTOR_GATEWAY_URL`. Thus none of these cutovers is currently eligible, regardless of disposable CI success or migration planner reconciliation.
+
+### Route-registration caution
+
+`src/actor-gateway/app.ts` exposes typed route registrations and `/healthz`; dependency readers can be optional in the app dependency interface. Source presence alone does not prove the production service was constructed with all readers, that every route is active in the deployed artifact, or that requests succeed against the production DB. The route qualification must test the actual production-mode app composition and all required operation paths before any ACL revocation.
+
+### Decision / next action
+
+Do not select a production batch or run a manual cutover yet. Next implementation task is to create a reviewed operator runbook (not a new automatic migration runner) that:
+1. Enumerates each cutover SQL file and its exact rollback counterpart (including any missing rollback).
+2. States required migration versions and gateway function signatures as preconditions.
+3. Requires a fresh independently verified backup/recovery point.
+4. Requires the exact `ghm_migrator` / `ghm_schema_owner` identity and transaction safety checks where specified.
+5. Requires production Runtime and Actor Gateway deploys healthy, private/approved network path, and all caller end-to-end tests.
+6. Orders old-instance traffic drain, gateway route qualification, ACL cutover, and post-cutover read-only ACL verification.
+7. Defines a rollback trigger, route traffic reversal order, and exact paired rollback SQL.
+8. Captures operator, timestamps, output evidence and approval before each cutover.
+
+Do not add cutover SQL to the migration queue, create a cutover runner, populate the batch manifest, merge PR #322, change Render settings, deploy, or run production SQL during runbook authoring. Keep the migration manifest `[]`.
+
+### Change record
+
+Read-only inspection of current-main `package.json`, Actor Gateway app route registrations, and listed cutover/rollback SQL. This handover append is the only repository change. No production data, roles, grants, migrations, cutovers, branches, PRs, Render settings, secrets, deploys or product entitlements were changed.
