@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const cutover = readFileSync('database/cutovers/20261204010000_revoke_legacy_capability_governance_runtime.sql', 'utf8');
+const cutover = readFileSync('database/cutovers/20261111010000_revoke_legacy_capability_governance_runtime.sql', 'utf8');
 const rollback = readFileSync('database/cutovers/20261204010000_restore_legacy_capability_governance_runtime.sql', 'utf8');
 
 const legacy = [
@@ -29,6 +29,8 @@ test('capability governance cutover requires Runtime-only legacy grants and sign
   assert.match(cutover, /has_function_privilege\('ghm_actor_gateway',v_oid,'EXECUTE'\)/);
   assert.match(cutover, /PUBLIC EXECUTE must not be present/);
   assert.match(cutover, /legacy capability EXECUTE state is not the reviewed pre-cutover state/);
+  assert.match(cutover, /aclexplode\(COALESCE/);
+  assert.match(cutover, /a\.grantee='ghm_migrator'::regrole::oid/);
   assert.match(cutover, /REVOKE ALL ON FUNCTION ghm\.create_capability_draft/);
   assert.match(cutover, /REVOKE ALL ON FUNCTION ghm\.update_capability_draft/);
   assert.match(cutover, /REVOKE ALL ON FUNCTION ghm\.transition_capability_lifecycle/);
