@@ -827,3 +827,39 @@ Current GHM source search and route inventory did not identify a corresponding f
 Keep two separate workstreams: (1) PR #322 GHM Runtime grant safety requires direct GHM Runtime call-site/route inventory, exact migration prefix and per-cutover ACL/rollback qualification; (2) Connect product migration requires a newly specified and reviewed GHM admin catalogue API plus Connect service/UI migration and tests. Do not use Connect's Supabase RPCs as evidence for or against GHM ghm_runtime call compatibility.
 
 No application or migration source changed in this correction. No PR/branch/production SQL/grants/deployment/data/traffic changed. Production manifest remains [].
+## 2026-12-04 follow-up — GHM Runtime call-site trace (current main 318005c)
+
+### Supplier classification — positive Gateway-only route evidence
+
+Resource API app.ts constructs HttpSupplierClassificationGatewayClient from config.actorGatewayUrl when configured. The managed-business update route branches on input.isSupplier, requires this client and a bearer access token, calls supplierClassificationGatewayClient.update, then reads the business profile. It does not fall back to ghm.update_business_supplier_classification. Actor Gateway app.ts routes that operation to PostgresSupplierClassificationReader.updateSupplierClassification, which calls ghm.gateway_update_business_supplier_classification with a signed supplier.classification.update assertion. Thus the currently mounted Resource API mutation path is Gateway-only; if the client is absent, it returns 503 rather than using the legacy RPC. No direct Resource API call to the old function was found in the reviewed path.
+
+### Capability governance — positive Gateway-only admin route, dormant legacy repository methods
+
+Resource API app.ts constructs HttpCapabilityGovernanceGatewayClient from config.actorGatewayUrl and passes it to registerCapabilityCatalogueRoutes. The four /api/v1/admin/capabilities routes (list, create draft, update draft, transition) call gatewayClient methods only; if the client is absent they return 503. Actor Gateway capability-governance-reader.ts implements these operations using the typed gateway_list_capabilities, gateway_create_capability_draft, gateway_update_capability_draft and gateway_transition_capability_lifecycle wrappers with signed assertions.
+
+PgCapabilityRepository still contains legacy ghm.create_capability_draft, ghm.update_capability_draft and ghm.transition_capability_lifecycle SQL calls. However, the mounted admin catalogue routes do not invoke the corresponding CapabilityService write methods; they use the Gateway client. The CapabilityService instance is passed to the router for /api/v1/capabilities selectable reads. This makes the legacy write methods a dormant code path in the inspected app wiring, not a demonstrated live HTTP caller. Retain tests and verify there are no other imports/consumers before deleting or relying on their dormancy.
+
+### Storage metadata — production route requires Gateway; local/non-production fallback remains
+
+Resource API app.ts creates HttpStorageMetadataGatewayClient only when config.actorGatewayUrl and GHM_STORAGE_PROVIDER_WORKFLOW_ATTESTATION_SECRET are present. In production, storage enabled without actorGatewayUrl fails app startup; storage enabled without provider attestation secret also fails startup. The storage route uses the Gateway metadata store factory when configured. If no factory is supplied and the route is not configured as required, it falls back to TransactionalPostgresStorageMetadataStore, which directly calls legacy ghm.storage_create_pending, ghm.storage_mark_available, ghm.storage_mark_deletion_pending, ghm.storage_mark_deleted and ghm.storage_get_object.
+
+Consequently the mounted production storage path is designed to require the Gateway (not the direct legacy Runtime functions), but non-production and tests can still use the legacy repository fallback. Actor Gateway app.ts exposes the deletion-pending route and dispatches it to PostgresStorageMetadataGatewayReader, which uses the signed gateway_storage_mark_deletion_pending wrapper. This confirms the replacement route exists in source; it does not prove a production deployment is healthy or traffic is using it.
+
+### Consolidated result and cutover implications
+
+- Supplier classification: Resource API mutation caller is Gateway-only in source; Actor Gateway signed wrapper exists. Production URL/deployment and end-to-end caller health still need evidence.
+- Capability governance: mounted admin routes are Gateway-only in source; legacy PgCapabilityRepository write methods remain but are not called by those routes. Search for other imports/consumers and ensure Gateway deployment before grant revocation.
+- Storage deletion-pending: production config enforces Gateway path when storage is enabled; direct Runtime fallback remains in non-production/test mode. Gateway reader/wrapper exists in source; production deployment and actual end-to-end qualification remain unverified.
+
+The early migration revocations are therefore not all equivalent. The direct Runtime call paths in the current production configuration are intended to be absent for these operations, but that depends on the production app being configured with a real, healthy Actor Gateway and on no other consumer invoking the dormant repositories. Given the existing Actor Gateway production readiness/health blocker and absent production route evidence, this source trace alone does not authorize PR #322 or any ACL cutover.
+
+### Next bounded checks
+
+1. Enumerate every import/constructor of PgCapabilityRepository and TransactionalPostgresStorageMetadataStore outside tests; confirm no alternate production routes or jobs use their legacy write methods.
+2. Verify current Resource API production config has Actor Gateway URL and storage attestation configured without disclosing values; verify Actor Gateway origin is real, healthy, and end-to-end qualified before revoking grants.
+3. Add explicit tests that production routes never fall back to legacy capability/storage writes when Gateway is unavailable; preserve 503 fail-closed behavior.
+4. Reconcile PR #322 tests and runtime privilege-stage model to reflect these exact production-vs-nonproduction paths; retain the strict ordered migration queue and do not hand-edit production grants.
+
+### Evidence boundary
+
+Reviewed current main source at 318005c: src/http/app.ts, capability-catalogue-router.ts, resources/capability/repository.ts, storage-router.ts, storage/repository.ts, storage/service.ts, actor-gateway/app.ts, capability-governance-reader.ts, supplier-classification-reader.ts and storage-metadata-reader.ts. No source code, migration SQL, role/grants, PRs, deployment, secrets, or production traffic changed. Production manifest remains [].
