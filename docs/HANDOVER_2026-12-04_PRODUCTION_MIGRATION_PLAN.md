@@ -1028,3 +1028,30 @@ Therefore the storage Runtime grant removal cannot be treated as safe on source-
 ### Evidence boundary
 
 Read-only GitHub file comparison of the three migration files and the PR branch's storage cutover/rollback, privilege model, qualification scripts and handover. No source code was changed on the reconciliation branch, no PR was rebased or merged, and no database, grant, role, service, environment variable, deployment, or traffic was changed.
+
+
+## 2026-12-04 follow-up — live Render deployment evidence and current PR diagnostics
+
+### Render services rechecked read-only
+
+- Actor Gateway service `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`): Frankfurt, Free, auto-deploy disabled, health path `/healthz`, configured URL `https://ghm-actor-gateway.onrender.com`. Latest and all four recorded deploys are `update_failed`; newest is `dep-dc0b5lbm8hqs73dh2ds0` on commit `0dc1b27c2b7de71c77d071966a9f374e13075e2b`. Render log query for the recorded 20 Nov deployment window returned no logs. There is no successful Gateway deployment in the returned history.
+- GHM Internal Runtime (`srv-damupsek1f9s73eq8kkg`): Frankfurt, Free, auto-deploy disabled, health path `/healthz`, URL `https://ghm-internal-runtime.onrender.com`. Latest deployment `dep-dc8tdq2vcj2c7394pi3g` on `8133f8edd6c7d4b8942fa639631904b371580999` is `update_failed`; prior deployment `dep-dbpmv8jrjlhs73abkli0` on 10 Nov remains recorded as `live`.
+- Runtime build on 3 Dec succeeded: `npm ci --include=dev && npm run build`, TypeScript `tsc` passed. Startup then repeatedly exited with `GHM_ACTOR_GATEWAY_URL is required when production storage is enabled` at `dist/http/app.js:326`. A later retry did emit `GHM Core Engine listening on port 10000`, but Render's port scan timed out and no port was detected. Do not treat that message as a healthy service or successful deployment.
+- The Actor Gateway URL is configured on the Render service record, but the service has no successful deployment. Do not set `GHM_ACTOR_GATEWAY_URL` on Runtime or trigger another Runtime deploy until Gateway startup, database authority, and health endpoint are qualified. Render tools do not expose existing secret/environment values in this inspection; no environment values were read or changed.
+
+### Diagnostic PRs rechecked
+
+- PR #323 (`diagnostic(runtime): expose safe startup failure stage`) head `3a25cd12dddd0fbd38cb6bfffd9bbc25ddfff1bc`, exact-head CI run #5983 passed. PR remains open/draft and based on older main `a3872ccd0db8dd75b756d716e70fa2139994b4db`; its safe stage diagnostics are not in the deployed 3 Dec commit (that deployment commit only added a handover document).
+- PR #325 (`fix(actor-gateway): enforce exact startup stage allowlists`) head `89fe9ea208397215649f1386a2853c357f54637c`, exact-head CI run #5992 passed. PR remains open/non-draft and based on `3b73a523551be12d2abd0c2fc14b72b52ebf6c76`, not the latest main. The CI result validates that exact PR head only; it does not qualify a current-main replacement or authorize a deploy.
+- PR #322 remains open/draft. Its five Runtime grant revocations remain blocked by lack of proven deployed Gateway/Resource API caller compatibility.
+
+### Decision / next sequence
+
+1. Reconcile PR #325's five source/test/CI files onto a fresh branch from current main and rerun exact-head CI; keep the existing PR for traceability.
+2. Reconcile PR #323's two diagnostic files onto current main and rerun exact-head CI, then use a reviewed/deployed diagnostic-only change to identify the Resource API startup stage. Do not change startup ACL predicates.
+3. Separately diagnose Actor Gateway's failed startup using source and Render deployment evidence; the old Render log window currently returns no Gateway logs. Do not guess environment values or weaken DB principal checks.
+4. Only after Gateway is healthy and the Resource API startup is qualified, establish deployed callers for the five legacy functions. Revisit PR #322 after that evidence.
+
+### Evidence boundary
+
+Read-only Render service/deploy inspection and logs for the 3 Dec Runtime deployment; read-only GitHub PR/CI inspection for #323 and #325. No Render environment variables were retrieved or changed; no deployment/restart, code transplant, PR merge, database operation, migration, grant, role, or traffic change was performed. Production migration manifest remains `[]`.
