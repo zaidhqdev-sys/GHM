@@ -437,3 +437,78 @@ The runbook is explicitly marked **CONTROLLED DRAFT — NOT AUTHORIZATION TO EXE
 The runbook does not create a cutover runner, move SQL into migrations, select a production batch, or authorize any database operation. It excludes Auth Issuer cutovers as a separate release track and preserves the early-launch restriction against enabling paid checkout/entitlements.
 
 This is documentation-only. No migration, manual cutover, SQL, role, grant, database, manifest, PR, Render configuration, secret, deployment, or product data was changed. Production batch manifest remains `[]`.
+
+
+## 2026-12-04 follow-up — exact 40-signature migration and route reconciliation
+
+### Authoritative allowlist
+Re-read `src/actor-gateway/database-privileges.ts` on current main and extracted all 40 expected function signatures. Reconciled them against migration SQL, the Campaign manual cutover SQL, Actor Gateway route registration in `src/actor-gateway/app.ts`, production reader construction in `src/actor-gateway/server.ts`, and Runtime registration in `src/http/app.ts`.
+
+The 40 signatures group as follows (argument types are the PostgreSQL function signature types; `timestamp with time zone` is PostgreSQL `timestamptz`):
+
+| # | Exact signature (schema omitted only where obvious: all are `ghm`) | SQL source / prerequisite | Registered caller path |
+|---:|---|---|---|
+| 1 | `assert_actor_gateway_capability(bigint,text,bigint,uuid,text,text)` | `20261111060000` final request-context assertion; foundation `20261111020000` | Shared signed assertion used by capability, supplier, profile, registration, saved-business, hours, trust, logo, storage and Business Capability readers |
+| 2 | `assert_actor_gateway_commercial_document_authority(bigint,bigint,uuid,text,text)` | `20261116170000` | `POST /v1/owner/commercial-document-approval-authority` |
+| 3 | `assert_actor_gateway_commercial_document_approval(bigint,bigint,uuid,text,text)` | `20261116180000` | `POST /v1/owner/commercial-document-approval` |
+| 4 | `assert_actor_gateway_commercial_payment_prepare(bigint,bigint,uuid,text,text)` | `20261116190000` | `POST /v1/commercial/payment-prepare` (separately feature/launch gated) |
+| 5 | `gateway_create_business_capability(bigint,bigint,uuid,text,text,jsonb)` | `20261120010000` | `POST /v1/business-capabilities` (route registered only when `businessCapabilityCreateEnabled`) |
+| 6 | `gateway_create_campaign(bigint,bigint,uuid,text,text,bigint,text)` | Manual cutover `20261112160000_campaign_directory_review_actor_gateway.sql` | `POST /v1/campaigns` |
+| 7 | `gateway_get_business_directory_review_presentation(bigint,bigint,uuid,text,text,bigint)` | Same Campaign cutover | `GET /v1/businesses/:businessId/directory-review-presentation` |
+| 8 | `gateway_update_campaign(bigint,bigint,uuid,text,text,bigint,text,text)` | Same Campaign cutover | `PATCH /v1/campaigns/:campaignId` |
+| 9 | `gateway_calculate_business_trust_score(bigint,bigint,uuid,text,text,bigint)` | `20261111150000` | `POST /v1/trust-scores/:businessId/calculate` |
+| 10 | `gateway_create_capability_draft(bigint,bigint,uuid,text,text,text,text,text,uuid,integer,text,integer)` | `20261110250000`, signed binding `20261111020000`, context binding `20261111060000` | `POST /v1/admin/capabilities/drafts` |
+| 11 | `gateway_create_saved_business(bigint,bigint,uuid,text,text,bigint)` | `20261111100000` | `POST /v1/saved-businesses` |
+| 12 | `gateway_delete_saved_business(bigint,bigint,uuid,text,text,bigint)` | `20261111100000` | `DELETE /v1/saved-businesses/:savedBusinessId` |
+| 13 | `gateway_get_actor_identity(bigint,bigint,uuid,text,text)` | `20261110220000`, signed/context binding `20261111050000`/`20261111060000` | `GET /v1/actor/me` |
+| 14 | `gateway_get_business_hours(bigint,bigint,uuid,text,text,bigint)` | `20261111140000` | `GET /v1/businesses/:businessId/hours` |
+| 15 | `gateway_get_trust_score(bigint,bigint,uuid,text,text,bigint)` | `20261111170000` | `GET /v1/trust-scores/:businessId` |
+| 16 | `gateway_get_saved_business(bigint,bigint,uuid,text,text,bigint)` | `20261111100000` | `GET /v1/saved-businesses/:savedBusinessId` |
+| 17 | `gateway_list_capabilities(bigint,bigint,uuid,text,text)` | `20261110250000`, signed/context bindings `20261111020000`/`20261111060000` | `GET /v1/admin/capabilities` |
+| 18 | `gateway_list_saved_businesses(bigint,bigint,uuid,text,text)` | `20261111100000` | `GET /v1/saved-businesses` |
+| 19 | `gateway_list_trust_scores(bigint,bigint,uuid,text,text,text)` | `20261111170000` | `GET /v1/trust-scores` |
+| 20 | `gateway_manage_commercial_document_approval_authority(bigint,bigint,uuid,text,text,text,text,text,bigint,text)` | `20261116170000` | `POST /v1/owner/commercial-document-approval-authority` |
+| 21 | `gateway_approve_commercial_document_version(bigint,bigint,uuid,text,text,bigint,text)` | `20261116180000` | `POST /v1/owner/commercial-document-approval` |
+| 22 | `gateway_prepare_commercial_payment_with_consent(bigint,bigint,uuid,text,text,bigint,bigint,bigint,text,text,boolean,timestamptz,text)` | `20261116190000` | `POST /v1/commercial/payment-prepare` (requires both payment-preparation and commercial-launch flags) |
+| 23 | `gateway_read_business_registration_identity(bigint,bigint,uuid,text,text,bigint)` | `20261110230000`, signed/context binding `20261111050000`/`20261111060000` | `GET /v1/businesses/:businessId/registration-identity` |
+| 24 | `gateway_replace_business_capability_assertions(bigint,bigint,uuid,text,text,bigint,jsonb)` | `20261111070000` | Business Capability route group; Runtime registers `registerBusinessCapabilityRoutes` |
+| 25 | `gateway_replace_business_hours(bigint,bigint,uuid,text,text,bigint,jsonb)` | `20261111130000` | `PUT /v1/businesses/:businessId/hours` |
+| 26 | `gateway_provision_connect_business(bigint,bigint,uuid,text,text,text,text,text)` | `20261112080000` | `POST /v1/connect/businesses/provision-or-resolve` |
+| 27 | `gateway_set_business_logo_object(bigint,bigint,uuid,text,text,bigint,bigint)` | `20261111160000` | `PUT /v1/businesses/:businessId/logo` |
+| 28 | `gateway_storage_create_pending(bigint,bigint,uuid,text,text,bigint,text,bigint,text,text,text,bigint,text,text)` | `20261112140000` | `POST /v1/storage/metadata` |
+| 29 | `gateway_storage_get_object(bigint,bigint,uuid,text,text,bigint)` | `20261112140000` | `GET /v1/storage/metadata/:objectId` |
+| 30 | `gateway_storage_mark_deletion_pending(bigint,bigint,uuid,text,text,bigint)` | `20261112140000` | `POST /v1/storage/metadata/:objectId/deletion-pending` |
+| 31 | `gateway_storage_mark_available(bigint,bigint,uuid,text,text,bigint,uuid,text,text,bigint,text,text,text,bigint)` | `20261112150000` | `POST /v1/storage/metadata/:objectId/available` (actor assertion + provider workflow attestation) |
+| 32 | `gateway_storage_mark_deleted(bigint,bigint,uuid,text,text,bigint,uuid,text,text,bigint,text)` | `20261112150000` | `POST /v1/storage/metadata/:objectId/deleted` (actor assertion + provider workflow attestation) |
+| 33 | `gateway_submit_business_capability_evidence(bigint,bigint,uuid,text,text,bigint,text,text,text,text,text,text,date,date,text)` | `20261111070000` | Business Capability evidence route group; Runtime registers `registerBusinessCapabilityEvidenceRoutes` |
+| 34 | `gateway_transition_business_capability_evidence(bigint,bigint,uuid,text,text,bigint,text,text)` | `20261111070000` | Business Capability evidence review route group |
+| 35 | `gateway_transition_business_capability_verification(bigint,bigint,uuid,text,text,bigint,text,text,text)` | `20261111070000` | Business Capability verification route group |
+| 36 | `gateway_transition_capability_lifecycle(bigint,bigint,uuid,text,text,uuid,text,uuid,integer)` | `20261110250000`, signed/context bindings `20261111020000`/`20261111060000` | `POST /v1/admin/capabilities/:capabilityId/transition` |
+| 37 | `gateway_update_business_profile(bigint,bigint,uuid,text,text,bigint,jsonb)` | `20261110270000`, signed/context bindings `20261111040000`/`20261111060000` | `PATCH /v1/businesses/:businessId/profile` |
+| 38 | `gateway_update_business_registration_identity(bigint,bigint,uuid,text,text,bigint,text,text,text)` | `20261110233000`, signed/context bindings `20261111050000`/`20261111060000` | `PUT /v1/businesses/:businessId/registration-identity` |
+| 39 | `gateway_update_business_supplier_classification(bigint,bigint,uuid,text,text,bigint,boolean)` | `20261110260000`, signed/context bindings `20261111030000`/`20261111060000` | `PUT /v1/businesses/:businessId/supplier-classification` |
+| 40 | `gateway_update_capability_draft(bigint,bigint,uuid,text,text,uuid,text,text,text,uuid,integer,text,integer)` | `20261110250000`, signed/context bindings `20261111020000`/`20261111060000` | `PATCH /v1/admin/capabilities/:capabilityId/draft` |
+
+### Route composition findings
+
+- `src/actor-gateway/server.ts` constructs all 16 reader dependencies and passes them into `createActorGatewayApp`; this is stronger than merely finding reader classes. It also derives `businessCapabilityCreateEnabled` from startup stage and only enables commercial payment preparation through explicit environment flags.
+- `src/actor-gateway/app.ts` registers the protected Gateway routes for the listed families. Some dependencies are optional in the app interface and return 503 when missing, but the production server composition supplies them.
+- `src/http/app.ts` wires Gateway clients based on `config.actorGatewayUrl` and registers the corresponding Resource API route groups, including business capability, evidence, registration identity, saved business, trust scores and campaigns. This is source composition evidence only, not a deployed/healthy endpoint or successful production E2E evidence.
+- Storage `available` and `deleted` are two-principal operations: the user actor assertion and provider workflow attestation are both required. They must be tested independently.
+- Commercial payment prepare is explicitly gated in the Gateway by both `GHM_COMMERCIAL_PAYMENT_PREPARATION_ENABLED=true` and `GHM_COMMERCIAL_LAUNCH_AUTHORIZED=true`. Preserve the early-launch no-paid-checkout/no-paid-entitlements boundary; these allowlist functions are not permission to enable paid product flows.
+
+### Startup-stage contract gap identified
+
+In `assertActorGatewayDatabasePrivileges`, the validator computes `preCampaignReviewExpected` by removing the three Campaign signatures, then accepts that set as an alternative to the complete expected set **without conditioning that alternative on startup stage**. Consequently, even when called with stage `full`, the code path can accept a missing Campaign wrapper set. Existing `database-privileges.test.ts` covers the Campaign pre/post sets using the default stage and covers `full` for the Business Capability create signature, but does not assert that `full` rejects the missing-Campaign set.
+
+This is a source-level test/contract gap, not evidence that production currently has this state. The next code task should make the stage model explicit (pre-Campaign, post-Campaign/pre-Business-Capability-create, and full), or otherwise require Campaign wrappers in the appropriate later stage, with tests for every accepted/rejected exact function set. Do not change production env `GHM_ACTOR_GATEWAY_STARTUP_STAGE` or deploy until a reviewed fix and migration/cutover state are agreed.
+
+### PR #322 refreshed status
+
+PR #322 remains open, draft and unmerged at head `06e914dca8c6a6debbb1122ad7c4230e335975cf`; GitHub currently reports it non-mergeable and its base SHA is still `a3872ccd0db8dd75b756d716e70fa2139994b4db`, behind the current mainline. Its body now describes five legacy SECURITY DEFINER write RPCs, while the earlier patch review identified three pending migration files with direct runtime grant changes; reconcile the exact current patch/file list before any review/merge. No merge attempted.
+
+### Updated decision
+
+The 40 signatures are now mapped to their SQL source and Actor Gateway route family. This closes the signature/migration/route inventory task at source level, but does not prove production caller deployment, database grants, E2E success, or safe legacy revocation. The outstanding hard blockers remain: live missing Gateway schema USAGE/function grants; no healthy approved Gateway origin; Runtime production startup/network qualification; seven cutovers without paired rollback; and the startup-stage test/contract gap above.
+
+Keep production migration manifest `[]`. Do not execute production SQL, manual cutovers, migrations, or deploys. Next: make a focused branch/PR for the startup-stage contract test/fix, then reconcile PR #322 against refreshed main and complete caller/rollback qualification.
