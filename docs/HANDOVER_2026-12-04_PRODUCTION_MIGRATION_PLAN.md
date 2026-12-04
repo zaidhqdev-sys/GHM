@@ -669,3 +669,26 @@ Exact-head CI query for `943e2d28cd7067a8f3d9e0fda045d395a74b71fc` returned no r
 
 ### Change record
 Source-contract test-only correction and this handover update. No production DB, SQL, roles/grants, migrations, Render environment, credentials, deployments, PR #322, or production manifest changed. Manifest remains `[]`.
+
+
+
+## 2026-12-04 follow-up — PR #324 exact-head CI passed
+
+### Exact-head result
+
+Fetched GitHub Actions run #5991 (run ID `47379844912`) for PR #324 head `943e2d28cd7067a8f3d9e0fda045d395a74b71fc`. Both required jobs completed successfully:
+
+- `quality` — success. All 70 listed steps completed, including TypeScript build, disposable PostgreSQL migration application, isolated least-privilege database role setup, Actor Gateway principal qualification, Cloudflare Worker local-runtime smoke test, storage dual-proof and rollback qualification, signed Gateway/cutover qualification, Runtime boundary verification, and the full Node test suite.
+- `web-quality` — success. Web build, tests, dependency audit and security-sensitive toolchain verification all completed.
+
+This closes the exact-head CI gap recorded in the preceding entry. It is source/disposable-PostgreSQL qualification only; it does not prove live production ACLs, deployed Actor Gateway health, production caller compatibility, or authorize a production migration.
+
+### Current PR disposition
+
+PR #324 remains open and draft, head `943e2d28cd7067a8f3d9e0fda045d395a74b71fc`, base branch `main`, and GitHub reports `mergeable=true`. No merge or deployment was performed. Keep the PR draft until it receives the required review and its production-stage implications are explicitly reconciled. In particular, the source default is `pre_campaign_review`; any future production deployment must set the stage to match independently verified database/cutover state rather than relying on the default.
+
+PR #322 remains open/draft/unmerged at head `06e914dca8c6a6debbb1122ad7c4230e335975cf`; its recorded base SHA is stale and GitHub reports `mergeable=false`. Do not merge or rewrite it as part of this PR #324 CI result.
+
+### Change boundary
+
+This follow-up records CI evidence only. No source files, PR branches, migration SQL, production database, roles, grants, Render environment, credentials, deployments, product entitlements, or production batch manifest were changed. `config/production-migration-batches.json` remains exactly `[]`; no production SQL migration was executed.
