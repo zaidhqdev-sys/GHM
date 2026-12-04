@@ -1081,3 +1081,33 @@ Verified branch ref, exact compare result, created PR #326 metadata, and empty e
 ### Evidence boundary
 
 Verified PR #328 metadata and five-file compare, current-main base, CI #5996 queued; verified PR #327 initial CI #5994 cancelled and latest PR handover commit produced CI #5995 queued. No production or Render action.
+
+
+## 2026-12-04 follow-up — exact-head CI and Render startup recheck
+
+### CI for current-main diagnostic PRs
+
+- PR #328 head `9c081a0b5c1dd021c8a2320fe90749adc6bfff0f`: exact-head workflow run #5996 completed successfully. Both `quality` and `web-quality` jobs passed; the quality job completed its disposable PostgreSQL migration suite, isolated Actor Gateway principal qualification, Actor Gateway Worker smoke test, full test suite and runtime boundary checks.
+- PR #327 head `e5d04cc72c44c167782dddb07fd294da6ed3049d`: exact-head workflow run #5995 completed successfully. Both `quality` and `web-quality` jobs passed. Earlier #5994 was cancelled and is superseded by #5995.
+- Both PRs remain open/draft. Current main has since advanced beyond their base `76f3312d40442919cac3930e177e595f7352be34`; they are one commit behind the latest main at the time of this recheck. Passing CI is tied to the exact tested heads and is not a production/deployment authorization.
+
+### Read-only Render evidence
+
+- Actor Gateway service `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`) remains Frankfurt Free, auto-deploy disabled, health path `/healthz`, URL `https://ghm-actor-gateway.onrender.com`. Its four recorded deployments all show `update_failed`; latest `dep-dc0b5lbm8hqs73dh2ds0` (commit `0dc1b27c2b7de71c77d071966a9f374e13075e2b`) exited non-zero. The historical deployment log query for 20 Nov returned no logs, so the exact stage/error for that attempt cannot be recovered from Render logs.
+- Current main Actor Gateway startup sequence requires `GHM_ACTOR_GATEWAY_DATABASE_URL`, `DATABASE_SSL_MODE` in production, ES256 public key + KID, and `GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET`; it verifies the isolated `ghm_actor_gateway` identity, then the exact function/schema privilege contract, then listens on the configured port. It does not require the issuer private key. Startup stage `GHM_ACTOR_GATEWAY_STARTUP_STAGE` defaults to `pre_business_capability_create` and may be `full` only when the corresponding grant set is present.
+- The current production migration runbook records the latest read-only ACL audit as: principal identity/attributes pass, but the Gateway login lacks `USAGE` on schema `ghm` and expected Gateway wrapper EXECUTE grants are absent. This is a current production ACL blocker for the Gateway privilege assertion. It is consistent with the failed startup, but because the old Render log stream is unavailable, do not claim the exact historical deployment failed at that stage without a fresh diagnostic deployment.
+- GHM Internal Runtime (`srv-damupsek1f9s73eq8kkg`) latest deploy `dep-dc8tdq2vcj2c7394pi3g` on `8133f8edd6c7d4b8942fa639631904b371580999` is `update_failed`. Its 3 Dec build passed; startup exits at `dist/http/app.js:326` because production storage is configured but `GHM_ACTOR_GATEWAY_URL` is absent from the Runtime process environment. The existing Gateway public URL is not sufficient evidence of a healthy target, because Gateway has no successful deployment. Do not set the URL or redeploy Runtime until Gateway is deployed and health/network/ACL-qualified.
+- Auth Issuer (`srv-dc3nfr59el5s73923deg`) latest 3 Dec deploy `dep-dc8kp1c9v7es739geo3g` also failed after a successful build. Logs show identity and identity-assertion checks pass, then the `database_privilege_assertion` fails with categories `schema_usage_missing`, `issuer_function_allow_list_mismatch`, `unsafe_future_function_defaults`, `unsafe_security_definer_functions`, and `resource_runtime_auth_function_allow_list_mismatch`. This is a separate Auth Issuer ACL track; do not conflate it with Actor Gateway or change its grants here.
+- Render service records and deploy logs were inspected read-only. Existing environment variable values were not retrieved or changed. No deploy/restart, secret update, database action, grant, role change, migration or traffic change was performed.
+
+### Decision / next safe sequence
+
+1. Keep PRs #327 and #328 draft until reviewed; their exact-head CI passes are now confirmed, but main advanced by one documentation commit after their base.
+2. Do not trigger Actor Gateway or Runtime deployment as a diagnostic shortcut. The current Gateway schema/function ACL baseline fails the production runbook gate; the exact historical Gateway failure log is unavailable.
+3. Continue read-only review of the pending Actor Gateway migration sequence and its expected postconditions/rollback. Keep `config/production-migration-batches.json` empty until a specific production batch is separately reviewed and approved.
+4. Once the Gateway's reviewed migration path has been explicitly authorized and applied by the correct operator, re-audit schema/function ACLs, then deploy/qualify Gateway with the dedicated login and health endpoint. Only then set the Runtime URL and deploy Runtime.
+5. Keep PR #322's legacy Runtime grant revocations blocked until deployed Gateway and Resource API callers are proven compatible. No hand-grants or ad hoc role changes.
+
+### Evidence boundary
+
+Verified GitHub exact-head workflow runs #5995 and #5996 and their job summaries; read-only Render service, deployment, event and log queries; current-main Actor Gateway server, privilege model, Runtime config/app wiring; and the current Actor Gateway production runbook. No production or Render mutation.
