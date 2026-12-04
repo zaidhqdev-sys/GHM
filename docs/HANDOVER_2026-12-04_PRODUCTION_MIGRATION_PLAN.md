@@ -512,3 +512,35 @@ PR #322 remains open, draft and unmerged at head `06e914dca8c6a6debbb1122ad7c423
 The 40 signatures are now mapped to their SQL source and Actor Gateway route family. This closes the signature/migration/route inventory task at source level, but does not prove production caller deployment, database grants, E2E success, or safe legacy revocation. The outstanding hard blockers remain: live missing Gateway schema USAGE/function grants; no healthy approved Gateway origin; Runtime production startup/network qualification; seven cutovers without paired rollback; and the startup-stage test/contract gap above.
 
 Keep production migration manifest `[]`. Do not execute production SQL, manual cutovers, migrations, or deploys. Next: make a focused branch/PR for the startup-stage contract test/fix, then reconcile PR #322 against refreshed main and complete caller/rollback qualification.
+
+
+## 2026-12-04 follow-up — startup-stage allowlist fix opened as PR #324
+
+### Exact 40-signature matrix completed
+The 40 expected Actor Gateway signatures in `src/actor-gateway/database-privileges.ts` were individually extracted and reconciled against their SQL source migration/cutover and the production server's reader construction and HTTP route registration. The full matrix and route groups are recorded above. This is source-level reconciliation; it does not prove deployed health, production function existence/grants, or successful live end-to-end requests.
+
+### Defect found and corrected on a draft branch
+The prior startup validator accepted the three Campaign functions as absent regardless of startup stage. That meant `full` could pass without Campaign wrappers even though the Campaign cutover is a prerequisite for the complete 40-signature contract. The existing test only checked acceptance of both campaign sets under the default stage and did not assert that later stages rejected the incomplete set.
+
+PR #324 (`fix(actor-gateway): enforce exact startup stage allowlists`) was opened as a draft:
+- Branch: `fix/actor-gateway-startup-stage-contract`
+- Head: `43520f5c697c39c5c1bcf90deebe793cfea7fbfc`
+- Base: main at `0c77e4da2b2577ea3270a2e01c022e6ddfb6b89e`
+- Two files changed: `src/actor-gateway/database-privileges.ts` and its test.
+- Three exact startup stages now exist:
+  - `pre_campaign_review`: permits the exact allowlist minus the three Campaign wrappers and Business Capability create wrapper.
+  - `pre_business_capability_create`: requires Campaign wrappers; permits only the exact Business Capability create wrapper to be absent.
+  - `full`: requires all 40 functions.
+- Unknown stage values fail. Unset retains the prior pre-Campaign default for backward compatibility.
+- Tests now explicitly reject missing Campaign functions in later stages and reject missing Business Capability create in full stage.
+
+Exact-head GitHub Actions query for PR event returned no workflow runs at the time checked. Do not describe this as passing CI or tested locally. PR #324 remains draft/open/unmerged and requires exact-head CI and review before merge.
+
+### Deployment caution
+Because unset stage still resolves to `pre_campaign_review`, production must not rely on an unset value as proof of its actual migration/cutover state. Before a future deployment, explicitly set the stage matching the independently audited database state. Do not alter current Render environment or deploy as part of this PR.
+
+### PR #322 reconciliation remains separate
+PR #322 remains open/draft/unmerged and GitHub reports it non-mergeable, with stale base SHA `a3872ccd0db8dd75b756d716e70fa2139994b4db`. Its body now claims five legacy SECURITY DEFINER write RPCs, whereas earlier patch inspection found three edited pending migrations. Refresh the exact changed-file patch and base before any decision. Do not merge #322 as part of this startup validator correction.
+
+### Change record
+Source/test-only PR #324 and this documentation handover update. No migration SQL, production database, roles, grants, batch manifest, Render environment, credentials, deployment, manual cutover, PR #322, or product entitlement changed. Production manifest remains `[]`; no production SQL executed.
