@@ -995,3 +995,36 @@ No production SQL, ACLs, roles, data, Render configuration, secrets, deployments
 ### Evidence boundary
 
 Read-only GitHub inspection: PR #325, PR #322, exact-head workflow run #5992 and its jobs, PR #325 reviews/threads, and current handover. No PR was merged or rebased; no source branch, production database, migration, ACL, role, data, Render configuration, secret, deployment, or traffic was changed. Production batch manifest remains exactly `[]`.
+
+
+## 2026-12-04 follow-up — exact migration ACL delta and storage caller blocker
+
+### PR #322 migration SQL compared directly with current main
+
+Fetched the three migration files from both `main` and `fix/pending-migration-runtime-rpc-grants`. Their function bodies and schema operations are otherwise unchanged; the relevant differences are EXECUTE ACL statements:
+
+- `20261110010000_add_business_supplier_classification.sql`: main grants `ghm.update_business_supplier_classification(bigint,bigint,boolean)` to `ghm_runtime`; PR #322 removes that Runtime grant and leaves PUBLIC, Runtime, and migrator revoked.
+- `20261110140000_allow_pending_storage_object_cleanup.sql`: main grants `ghm.storage_mark_deletion_pending(bigint)` to `ghm_runtime`; PR #322 removes that Runtime grant and leaves PUBLIC, Runtime, and migrator revoked.
+- `20261110160000_add_admin_capability_catalogue_governance.sql`: main grants Runtime EXECUTE on `create_capability_draft`, `update_capability_draft`, and `transition_capability_lifecycle`; PR #322 removes all three Runtime grants.
+
+These are five specific Runtime EXECUTE revocations encoded into three pending migration files. They are not merely test or documentation changes.
+
+### Critical storage caller evidence — do not proceed with the first-five prefix
+
+The PR #322 handover's source-at-deployed-commit comparison records that the last known successful GHM Internal Runtime source directly invokes all five legacy storage metadata RPCs, including `ghm.storage_mark_deletion_pending(bigint)`. The newer Actor Gateway metadata HTTP client and wrapper path exists on a newer source branch but is not proven deployed. The Actor Gateway Render service history recorded in that same handover has no successful deployment; the Resource API / Runtime service also has failed deployment state, and its currently active traffic/build is not established.
+
+Therefore the storage Runtime grant removal cannot be treated as safe on source-only Gateway implementation evidence. In particular, revoking `storage_mark_deletion_pending` from Runtime would break the direct legacy call if that code is running. The manual five-function storage cutover already contains preconditions requiring deployed/qualified Resource API and Actor Gateway, all wrapper migrations, isolated Gateway DB identity, Runtime startup ACL model, and a fresh verified recovery point. Those preconditions remain unmet.
+
+### Reconciliation decision
+
+- Do not transplant PR #322 wholesale or selectively remove the storage cleanup Runtime grant.
+- Do not apply any of the three migration ACL edits to production; no production migration execution is authorized.
+- Keep PR #322 open/draft. Its old-head CI pass is not sufficient for current-main compatibility, and it does not override the deployed-caller blocker.
+- The two other migration areas (supplier classification and capability governance) also require a precise route/caller audit against the deployed Resource API source before their Runtime grants are removed; source routes that call Gateway directly do not prove that all legacy repository methods are unreachable.
+- The new branch `fix/pending-migration-runtime-rpc-grants-main-20261204` was created from current main and remains identical to main; no PR #322 changes were transplanted. Leave it untouched until caller compatibility is proven.
+- Main advanced to `d8e43ff23ba743bf54d599da3024e3d5a4417bb5` when this check ran; PR #322 is 35 commits ahead / 31 behind and diverged from merge base `a3872ccd0db8dd75b756d716e70fa2139994b4db`.
+- Production migration manifest remains `[]`; do not trigger Render deployments or alter environment variables as a workaround.
+
+### Evidence boundary
+
+Read-only GitHub file comparison of the three migration files and the PR branch's storage cutover/rollback, privilege model, qualification scripts and handover. No source code was changed on the reconciliation branch, no PR was rebased or merged, and no database, grant, role, service, environment variable, deployment, or traffic was changed.
