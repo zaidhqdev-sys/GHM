@@ -1069,3 +1069,17 @@ Read-only Render service/deploy inspection and logs for the 3 Dec Runtime deploy
 ### Evidence boundary
 
 Verified branch ref, exact compare result, created PR #326 metadata, and empty exact-head workflow-run response for commit `399a89025750cf9f92c97f7f10d8f3e4b2f119a9`. No production or Render action performed.
+
+
+## 2026-12-04 follow-up — Runtime startup diagnostics current-main PR #327
+
+- Created `diagnostic/runtime-startup-stage-logging-mainline-20261204` from current main `76f3312d40442919cac3930e177e595f7352be34`.
+- Reconciled PR #323's three-file patch onto that base: new diagnostic handover, `src/server.ts` fixed startup stage labels/safe error metadata, and `src/db/runtime-startup-acl-contract.test.ts` source contract. Startup identity/ACL predicates and order are unchanged.
+- Opened draft PR #327: https://github.com/zaidhqdev-sys/GHM/pull/327. Compare at creation: 3 files, 94 additions, 1 deletion, 3 commits ahead, 0 behind.
+- Exact-head CI run #5994 for `ccaa19bc018790e5f5b55d7099e49456db02c66e` was in progress at last check. Prior PR #323 CI run #5980 is not a substitute for #327. Keep draft and do not merge/deploy until #5994 completes successfully and diff is reviewed.
+- PR #326 exact-head CI run #5993 for `399a89025750cf9f92c97f7f10d8f3e4b2f119a9` completed successfully. PR #326 remains open/draft. Current main advanced to `76f3312d40442919cac3930e177e595f7352be34` after #326 was based on `5612b291336637b6daf758c6a7b7cca39a218ecc`; it is now one commit behind main. Do not merge until rebased/reconciled and exact-head CI rerun.
+- PR #322 remains open/draft and blocked on deployed caller proof. No migrations, batch manifest edits, DB roles/grants, Render environment or deployments changed. Production migration manifest remains `[]`.
+
+### Evidence boundary
+
+Verified PR #327 metadata, three-file compare, exact-head CI #5994 in-progress status, PR #326 exact-head CI #5993 success, and current main ref. No Render or production actions.
