@@ -1911,3 +1911,41 @@ Disposition unchanged: `config/production-migration-batches.json` remains exactl
 - The third CI attempt reached and passed the intermediate-state assertions, including the storage constraint, but the subsequent full-chain run on that same partially migrated database correctly re-ran the migrator's least-privilege startup assertion and rejected effective relation privileges introduced later in the migration chain. Isolated the intermediate-prefix experiment from the normal full-chain CI database by cloning the empty disposable database within the same existing PostgreSQL service; prefix migration and assertions now run only on the clone, while the unchanged primary disposable database receives the normal single full-chain migration run. This avoids changing migration security checks or requiring additional infrastructure.
 
 - CI attempt 4 found the cloned database did not inherit the explicit database-level CREATE grant to `ghm_schema_owner` (database ACLs are not copied by `CREATE DATABASE ... TEMPLATE`). The migration runner correctly rejected the clone before applying any migration. Added the same narrow CREATE grant on the disposable clone that the existing disposable database setup already uses; no role attributes or production grants changed.
+
+## 2026-12-05 follow-up — existing supplier column provenance and storage audit boundary
+
+### Existing production supplier-column evidence
+
+User-supplied read-only catalog output from the dedicated `ghm_audit_login` session (2026-12-03) records:
+
+- `ghm.business.is_supplier` already exists in production.
+- Type: `boolean`; nullable; no default.
+- Owning table owner: `ghm_schema_owner`.
+- Existing column comment: `Nullable compatibility filter for Connect supplier/contractor discovery. NULL means unresolved; do not infer contractor status.`
+- Effective `ghm_runtime` privileges: table/column SELECT and INSERT true; UPDATE false.
+- `ghm_audit_login` has no SELECT on `ghm.business`.
+- The source migration `20261110010000_add_business_supplier_classification.sql` is still pending in the production migration ledger (the read-only planner previously found the ledger ending at `20261109210000`). Its `ADD COLUMN IF NOT EXISTS is_supplier boolean` is nullable and has no default, consistent with the observed live type/nullability/default. Because the column exists while this migration remains unapplied, the column predates this migration. PostgreSQL catalog metadata does not identify the historical DDL actor or exact creation statement; do not claim provenance beyond that.
+- The source migration's `COMMENT ON COLUMN` would replace the existing compatibility comment. Its remaining material effect is to create `ghm.update_business_supplier_classification(bigint,bigint,boolean)` as SECURITY DEFINER and temporarily grant EXECUTE to `ghm_runtime`.
+
+### Required supplier write-path cutover
+
+The source chain makes the temporary write-path state explicit:
+
+1. `20261110010000_add_business_supplier_classification.sql` creates the caller-account-ID RPC and grants Runtime EXECUTE.
+2. `20261110260000_gateway_supplier_classification_cutover.sql` introduces `ghm.gateway_update_business_supplier_classification`, grants it to `ghm_actor_gateway`, and revokes Runtime EXECUTE from both the gateway wrapper and legacy RPC.
+3. `20261111030000_bind_supplier_gateway_actor_to_signed_assertion.sql` replaces the wrapper with the short-lived, one-use signed assertion contract for `supplier.classification.update`, retaining gateway-only execution.
+
+Do not apply the first migration as a standalone production step or treat the temporary Runtime grant as the target state. The complete signed Actor Gateway path and its required prerequisites must be qualified in source/disposable PostgreSQL and included in a separately reviewed ordered rollout. No production batch is authorized by this note.
+
+### Storage row-distribution evidence boundary
+
+- User-supplied result from `ghm_audit_login`: direct SELECT and UPDATE privileges on `ghm.storage_object` are both false.
+- The checked repository audit file `database/audits/storage-persistence-readonly-audit.sql` reads relation metadata, function ownership/settings/ACLs, Runtime table privileges, and scoped getter presence. It does not expose row distribution.
+- No approved read-only aggregate view or function for storage-object status/availability/deletion counts was identified in the source checked for this review. Do not query rows with a different or more privileged identity, add audit grants, or infer counts from the lifecycle constraint.
+- Current live constraint evidence remains: `deletion_pending` requires `available_at IS NOT NULL` and `deleted_at IS NULL`; row-level compatibility remains unknown.
+
+### Next read-only evidence required
+
+Use only the existing `ghm_audit_login` session to retrieve the missing `attinhcount`/`attislocal` flags, raw column ACL, effective `ghm_actor_gateway` column/table privileges (if that role exists), and current supplier RPC/wrapper function inventory and ACLs. Catalog inheritance flags do not establish historical DDL provenance. Do not use the Render query connector if it cannot guarantee the approved audit login identity.
+
+No production SQL, migration, role, membership, grant, data, secret, Render setting, deployment, restart, or traffic was changed. The production migration manifest remains exactly `[]`.
