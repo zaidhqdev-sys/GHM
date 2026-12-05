@@ -2858,3 +2858,13 @@ Latest observed compare: branch is 8 commits ahead and 1 behind current main. Th
 - Keep manifest `config/production-migration-batches.json` as `[]`; no production migration, role/ACL, secret, environment, deployment, or infrastructure change.
 
 Next safe step: reconcile the single newer mainline handover commit non-destructively, then run the qualification on disposable PostgreSQL and inspect CI results before deciding whether this should be integrated with the existing supplier-classification PR rather than opening a duplicate.
+
+
+## 2026-12-05 follow-up — focused supplier Runtime revocation PR opened
+
+- Reconciled branch `fix/supplier-runtime-revoke-after-v2-20261205` with current main non-destructively. It is now exactly 9 commits ahead / 0 behind; merge commit `3365c9470777da4c09e7eb7f12796fa2d0040bfa` includes the newer main handover commit and preserves the supplier implementation.
+- Opened one focused draft integration PR: #333, `fix(db): defer supplier Runtime revoke until signed v2 cutover`, base `main`, head `3365c9470777da4c09e7eb7f12796fa2d0040bfa`, six changed files. This is not a duplicate PR for the existing broad supplier PR #243; #243 is stale/draft and its handover says its supplier implementation was superseded by later mainline work.
+- PR #333 includes the deferred legacy Runtime EXECUTE revocation, guarded post-v2 revocation, explicit non-production migration-prefix allowlist, and migration-15 / migration-20 checkpoint CI coverage.
+- Exact-head GitHub Actions CI has not yet appeared in the PR workflow-run listing at handover time. The Cloudflare Pages check completed successfully, but that is not GHM CI qualification. Do not call the branch tested or merge-ready until exact-head CI passes.
+- Review the CI workflow trigger: it currently filters pull_request branches to main, capability-evidence admin, and auth-issuer stacked branch; PR #333 targets main, so should qualify, but verify the run appears. If it does not, inspect the workflow trigger configuration rather than creating another PR.
+- No production migration/ACL/role/secret/environment/deployment/infrastructure change. `config/production-migration-batches.json` and production pending allowlist remain unchanged; execution manifest remains `[]`.
