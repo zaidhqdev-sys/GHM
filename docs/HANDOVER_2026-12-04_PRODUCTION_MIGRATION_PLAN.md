@@ -1991,3 +1991,21 @@ Disposition:
 - Do not select migration 1, migration 2, or migration 3 as a standalone production batch. Preserve the ordered chain through the v2 context-bound wrapper and all independent prerequisites.
 - Live production has neither supplier RPC installed, as confirmed by the user's read-only function inventory. Existing `is_supplier` values remain NULL/unresolved unless explicitly classified by an authorized owner/admin; do not backfill.
 - Production manifest remains exactly `[]`. No production SQL, migration, grant, role, data, secret, Render setting, deployment, restart, or traffic was changed. No new paid infrastructure or external dependency was added.
+
+
+## 2026-12-05 follow-up — Actor Gateway startup assertion / deployment reconciliation
+
+Read-only Render evidence for existing service `ghm-actor-gateway`:
+
+- Service ID: `srv-dc09scl9el5s73fdgj1g`; existing Free web service in Frankfurt. No new service or infrastructure.
+- Service tracks repository branch `main`, with `autoDeploy=no` / trigger `off`; deploys must be deliberately initiated.
+- Configured build command: `npm ci --include=dev && npm run build`; start command: `npm run start:actor-gateway`; health path `/healthz`.
+- Environment key inventory includes `DATABASE_SSL_MODE`, `GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET`, `GHM_ACTOR_GATEWAY_DATABASE_URL`, `GHM_JWT_ES256_KID`, `GHM_JWT_ES256_PUBLIC_KEY_PEM`, and `NODE_ENV`. There is no `GHM_ACTOR_GATEWAY_STARTUP_STAGE` key. Values were not read or changed.
+- Latest observed deploy `dep-dc9tr4vlk1mc738et0jg`, commit `426db1c7d844df14af4ac8224d15c3949e084dbc`, built successfully, then the process exited at `database_privileges_assertion` with safe category `database_privileges_rejected`. This does not expose which exact ACL predicate failed. Render events classify it as a non-zero process exit, not an eviction/OOM.
+- The running service has not been updated to the staged startup allow-list code.
+
+Existing PR #328 is the relevant existing source fix; do not create a duplicate PR. Exact head `9c081a0b5c1dd021c8a2320fe90749adc6bfff0f` has CI run #5996 successful. However, PR #328 remains draft and is 34 commits behind current main (`01b72c7fabc89f8e0525408ddb3d199dc9e9c0cd`), with GitHub reporting a divergent comparison / non-mergeable state. Its change set overlaps the subsequently expanded CI workflow. Its stale green run is not sufficient to merge or deploy against current main.
+
+PR #328 changes the startup-stage model to support an explicit `pre_campaign_review` allow-list stage, uses that stage in the isolated principal qualification and Worker smoke-test fixture, and tightens exact stage-specific function allow-list assertions. Current main still defaults the startup-stage resolver to `pre_business_capability_create`. A safe reconciliation must transplant only the five reviewed PR changes onto current main while preserving the 25 later CI workflow additions and all intervening migration/handover work; then rerun exact-head CI. Do not overwrite the current CI file with the stale PR branch copy.
+
+No Render environment key was added or changed. No manual database grants, role changes, production SQL/migrations, secret changes, Render config changes, deployment, restart, or traffic change was performed. Because service auto-deploy is disabled, any later deployment must be a deliberate separately confirmed action after the current-main patch is qualified. Production migration manifest remains exactly `[]`. No paid infrastructure or external dependency was introduced.
