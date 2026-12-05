@@ -2284,3 +2284,29 @@ The above is source-level wiring only. It does not prove that the deployed Resou
 Review capability catalogue governance route fallback and the exact Runtime revoke migrations against all current route handlers, then map each manual cutover to a production-required caller plus its rollback and smoke-test evidence. Do not change source or revoke any privileges until that mapping is complete. Keep production manifest `[]`.
 
 No application code, database state, grants/revokes, environment variables, deployments, or traffic were changed in this review. No new PR, branch, CI run or paid infrastructure was created.
+
+
+## 2026-12-05 follow-up — capability catalogue governance caller review (gap closed by existing fail-closed behavior)
+
+The prior note identified a possible missing production-required flag on `registerCapabilityCatalogueRoutes`. Exact route and test inspection shows that this is **not a production fallback gap** and does not require a source change.
+
+### Actual route behavior
+
+- `src/http/app.ts` constructs `HttpCapabilityGovernanceGatewayClient` when `GHM_ACTOR_GATEWAY_URL` is configured and passes it to `registerCapabilityCatalogueRoutes`.
+- `src/http/capability-catalogue-router.ts` has no legacy service fallback for the four admin governance endpoints. Each of `GET /api/v1/admin/capabilities`, draft create, draft update, and lifecycle transition explicitly returns HTTP 503 when the Gateway client is absent. When present, each operation requires the bearer token and calls the Gateway client.
+- The same router's separate `GET /api/v1/capabilities` is the ordinary selectable capability catalogue read for business capability discovery. It calls `listSelectableCapabilities`; it is not one of the four privileged governance RPCs revoked by the Runtime capability-governance cutover. Do not conflate these two API surfaces.
+- `src/http/capability-catalogue-router.test.ts` explicitly tests that all four admin endpoints return 503 when the Gateway is absent and that the legacy `CapabilityService` is never called. This is direct route-level fail-closed evidence.
+
+### Cutover migration and qualification boundary
+
+`20261117020000_revoke_runtime_capability_governance.sql` preflights the signed assertion verifier plus all four signed Gateway operations; checks each is SECURITY DEFINER, owned by `ghm_schema_owner`, pinned to `search_path=pg_catalog, ghm, pg_temp`; checks Gateway EXECUTE exists and Runtime EXECUTE does not; then revokes the three legacy caller-supplied-account-ID governance functions from PUBLIC, Runtime and Gateway. Its postcondition checks there are no remaining Runtime/Gateway or unexpected direct grantees on the legacy functions.
+
+The current Actor Gateway startup allow-list includes the signed capability governance wrappers. The existing migration contract test checks the exact hardened search_path/owner/SECURITY DEFINER and Gateway-versus-Runtime preconditions. The router test verifies missing-Gateway fail-closed behavior. The migration itself documents the remaining operational gate: do not execute until the dedicated Actor Gateway passes startup identity/ACL checks and authenticated capability list/create/update/transition end-to-end tests.
+
+These are different qualification layers: static migration contract and route fail-closed tests do not establish live production startup or authenticated end-to-end behavior. Current production Actor Gateway still fails its database privilege assertion; therefore the manual cutover migration is not approved to execute.
+
+### Corrected status
+
+Capability Catalogue Governance is **source-integrated and fail-closed in production routes**; no explicit `gatewayRequired` boolean is necessary because all four privileged handlers unconditionally return 503 when the client is absent. The earlier statement that this was a caller-readiness gap is withdrawn. No code change, PR, or additional CI run is warranted.
+
+Next: continue reconciling remaining manual Runtime revocation migrations and their route-level fail-closed behavior, then map the required end-to-end gates and paired rollback. Keep the production manifest `[]`. No production state, grants/revokes, deployment, environment, route, or paid infrastructure changed.
