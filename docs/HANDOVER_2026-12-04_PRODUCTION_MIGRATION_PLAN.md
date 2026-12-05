@@ -1772,3 +1772,38 @@ The supplier cutover and signed replacement can now fit in a five-migration cont
 - Source integration is not production authorization. No production migration was executed, no database grants/roles or Render settings were changed, and no service was deployed.
 - Production migration manifest remains exactly `[]`.
 - Operational rollout still requires separately reviewed caller transition, deployment ordering, signed gateway readiness, and a forward-recovery plan that does not restore the revoked legacy Runtime privilege. Do not describe live rollback as qualified.
+
+
+### 2026-12-05 — Actor Gateway live startup diagnosis (read-only)
+
+#### Source and service identity
+- Current source main at the time of this diagnosis: 5f017c1f9c4e411b1189a5550779f2a3322c9e8d.
+- Render service: ghm-actor-gateway, srv-dc09scl9el5s73fdgj1g, Frankfurt Free, branch main, auto-deploy disabled.
+- Latest deploy attempt: dep-dc9tr4vlk1mc738et0jg, source commit 426db1c7d844df14af4ac8224d15c3949e084dbc; build succeeded, process exited with code 1.
+- Application event: actor_gateway_startup_failed, stage database_privileges_assertion, category database_privileges_rejected. Render's later no-open-port/port-scan warning is a consequence of the process exiting, not the root cause.
+- Expected environment-variable keys are configured: DATABASE_SSL_MODE, GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET, GHM_ACTOR_GATEWAY_DATABASE_URL, GHM_JWT_ES256_KID, GHM_JWT_ES256_PUBLIC_KEY_PEM, and NODE_ENV. Values were not read or changed.
+
+#### Fresh production Postgres evidence
+A read-only query was run against Render Postgres ghm-db (dpg-dag0sdtbedkc7389vi2g-a). The query connection was session_user=ghm_app_user, current_user=ghm_db_user, with transaction_read_only=on. Results:
+- ghm_actor_gateway exists and has LOGIN, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION and NOBYPASSRLS.
+- Gateway has database CONNECT and no database CREATE.
+- Gateway has no USAGE on schema ghm and no schema CREATE.
+- Gateway currently has zero executable GHM functions.
+- ghm.assert_actor_gateway(bigint) is absent.
+- The checked signed identity and signed Business-profile gateway functions are absent.
+- No gateway-named functions are currently executable by ghm_runtime.
+- ghm_audit_login has SELECT on ghm.ghm_schema_migrations; ghm_migrator does not. A direct ledger SELECT through the Render query connection was denied with SQLSTATE 42501, so this connection cannot establish the current applied migration ledger.
+- The gateway role's membership is the bounded ghm_db_user ADMIN=true / INHERIT=false / SET=false membership expected by the foundational migration guard. The broader ghm_db_user role-admin model remains a separate recorded production prerequisite; this diagnostic did not change it.
+
+#### Root cause and safe boundary
+- Source migration 20261110210000_add_actor_gateway_principal_guard is the migration that creates ghm.assert_actor_gateway(bigint), grants USAGE on schema ghm to ghm_actor_gateway, and grants the assertion function.
+- The source pending-migration allowlist currently contains 56 entries. This is the repository allowlist count, not a fresh production ledger/pending count.
+- The missing schema/function foundation explains the observed startup rejection. Do not hand-grant schema/function privileges or weaken the startup assertion.
+- The production batch manifest remains exactly []. No production migration, grant, role, secret, Render environment, service configuration or deployment was changed.
+
+#### PR disposition reconciliation
+- PR #322 (fix(db): remove direct runtime grants from gateway-owned legacy RPCs) was closed unmerged on 2026-12-05 at 09:19:25Z. Its branch/head 06e914dca8c6a6debbb1122ad7c4230e335975cf remains a preserved source artifact; do not describe it as an open PR or as merged. Its first-five early revocations were not integrated.
+- PR #331 is merged as recorded above. No new PR or branch was created for this diagnosis.
+
+#### Next single action
+Obtain a fresh read-only production migration reconciliation using the existing dedicated ghm_audit_login connection (the existing audit terminal / planner path), and record the exact applied versions, pending prefix and checksums against current main. Do not select a batch or execute migrations as part of that audit. The current Render query connection cannot read the ledger, and the 2026-12-04 planner snapshot is historical. After the fresh ledger result, review only the first required foundation batch and its caller/backup/role prerequisites; keep the manifest empty until separately reviewed and explicitly authorized.
