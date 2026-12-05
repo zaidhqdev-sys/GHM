@@ -5,7 +5,7 @@ import path from 'path';
 import historicalProvenanceExceptions from '../../config/historical-migration-provenance-exceptions.json';
 import { migrationSqlChecksum, matchesMigrationSqlChecksum, normalizeMigrationSqlForExecution, stripPostgresSslConnectionStringOptions } from './migration-checksum';
 import { Pool, PoolClient } from 'pg';
-import { assertPostgresTargetConfiguration } from './postgres-target-guard';
+import { assertMatchingPostgresTargets, assertNonProductionQualificationTarget, assertPostgresTargetConfiguration } from './postgres-target-guard';
 import { assertMigratorDatabaseIdentity, type MigratorDatabaseIdentity } from './migrator-principal';
 import { assertAppliedMigrationNames, findOutOfOrderPendingMigration } from './migration-order';
 import productionPendingMigrationAllowlist from '../../config/pending-migrations.production.json';
@@ -19,6 +19,20 @@ const approvedTarget = assertPostgresTargetConfiguration(databaseUrl, {
   host: process.env.GHM_MIGRATION_DATABASE_HOST,
   label: 'GHM migration target',
 });
+
+const nonProductionPrefixCount = process.env.GHM_NONPRODUCTION_MIGRATION_MAX_COUNT?.trim();
+if (nonProductionPrefixCount !== undefined) {
+  if (!/^[1-5]$/.test(nonProductionPrefixCount)) {
+    throw new Error('Non-production migration prefix must be an integer from 1 through 5');
+  }
+  assertNonProductionQualificationTarget(approvedTarget, 'Non-production migration prefix');
+  const explicitlyPinnedNonProductionTarget = assertPostgresTargetConfiguration(databaseUrl, {
+    databaseName: process.env.GHM_NONPRODUCTION_DATABASE_NAME,
+    host: process.env.GHM_NONPRODUCTION_DATABASE_HOST,
+    label: 'GHM non-production migration prefix target',
+  });
+  assertMatchingPostgresTargets(approvedTarget, explicitlyPinnedNonProductionTarget, 'Non-production migration prefix');
+}
 
 const databaseSsl = process.env.DATABASE_SSL === 'true';
 if (approvedTarget.databaseName === 'ghm_db' && !databaseSsl) {
@@ -221,7 +235,9 @@ const migrate = async (): Promise<void> => {
         productionMigrationBatches as MigrationBatch[],
         process.env.GHM_MIGRATION_BATCH_ID,
       )
-      : pendingMigrations;
+      : nonProductionPrefixCount !== undefined
+        ? pendingMigrations.slice(0, Number(nonProductionPrefixCount))
+        : pendingMigrations;
     const executionVersions = new Set(executionMigrations.map((migration) => migration.version));
 
     for (const migration of migrations) {
