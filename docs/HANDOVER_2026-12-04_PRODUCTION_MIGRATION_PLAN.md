@@ -2895,3 +2895,12 @@ Next safe step: reconcile the single newer mainline handover commit non-destruct
 - Diagnostic commit: `dda355d217d375a37c6c7e93fcfa0798c74c3010` on `fix/supplier-runtime-revoke-after-v2-20261205`. Await exact-head CI and inspect the ACL rows before any further source change.
 - PR #333 remains draft and unmerged. The migration-15 and migration-20 checkpoint scripts have not run; the supplier SQL guard remains unqualified. Do not weaken the migrator preflight or alter ACLs to make CI pass.
 - No production SQL, database ACL/role changes, secret/environment changes, deployment, or infrastructure changes. Production migration manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — PR #333 explicit ACL diagnostic SQL corrected
+
+- Exact-head CI run #6040 for diagnostic commit `dda355d217d375a37c6c7e93fcfa0798c74c3010` failed at the new diagnostic query, not at the migrator preflight: PostgreSQL 18 reported `function acldefault(text, oid) does not exist`. The query passed text literals where `acldefault` expects the internal `"char"` object-kind type.
+- Corrected the diagnostic expression to cast relation kind explicitly as `'S'::"char"` or `'r'::"char"`.
+- Fix commit: `bf6e0b5f63bc3b09a8c115ea91e12bfdacffb949` on `fix/supplier-runtime-revoke-after-v2-20261205`. Await its exact-head CI. This is a diagnostic-only correction; it does not alter production migration SQL or database privileges.
+- Run #6040 confirms first-five migration checkpoint passes and web-quality passes; explicit ACL diagnosis failed on SQL type resolution, so migration 15/20 and full-chain qualification remain skipped.
+- PR #333 remains draft/unmerged. No production SQL, ACL/role changes, secrets, environment, deployment, or infrastructure changes. Production execution manifest remains `[]`.
