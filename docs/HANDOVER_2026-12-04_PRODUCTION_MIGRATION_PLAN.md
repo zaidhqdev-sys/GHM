@@ -2039,3 +2039,35 @@ Rechecked existing Render service after PR #328 merge:
 Next diagnostic is a single read-only catalog query from the existing `ghm_audit_login` psql session, checking effective privileges for `ghm_actor_gateway` and the exact allow-list arrays / unsafe function ACL predicates. The query reads PostgreSQL catalogs only; it does not access application rows, alter grants, or execute migrations. Use its results to identify exact failing predicate(s) before any deployment consideration.
 
 No production SQL writes, migrations, grants, role changes, secret changes, Render environment/configuration changes, deployment, restart, or traffic changes were performed. Production migration manifest remains exactly `[]`. No paid infrastructure or external dependency was added.
+
+
+## 2026-12-05 follow-up — Actor Gateway live ACL diagnostic result
+
+User supplied the completed read-only catalog diagnostic from the existing `ghm_audit_login` psql session. The first execution lost its connection before returning a row; the reconnect and rerun completed successfully with one row. The query evaluated effective privileges for the named `ghm_actor_gateway` role and read PostgreSQL catalogs only.
+
+Observed values:
+
+- Database CONNECT: true; database CREATE: false.
+- Schema `ghm` USAGE: false; schema CREATE: false.
+- Direct table/view/foreign-table/sequence privileges: false.
+- No functions in schema `ghm` were executable by `ghm_actor_gateway` according to the role-targeted `has_function_privilege` check; the result array was empty.
+- No matching gateway/assertion functions were executable by `ghm_runtime`; result array empty.
+- No PUBLIC-executable SECURITY DEFINER functions were returned by the diagnostic.
+- The exact source predicate for unsafe SECURITY DEFINER functions returned a large non-empty array. It includes functions whose owner is not `ghm_schema_owner` or whose configured search_path is not exactly `pg_catalog, ghm, pg_temp`. This is a direct failure of the merged startup assertion's `unsafe_security_definer_functions.length === 0` requirement.
+- The diagnostic's `unsafe_function_defaults=false` checked only explicit grants to non-owner grantees. It did not test the startup SQL's additional requirement that a global function default-ACL entry for `ghm_schema_owner` must exist. Therefore the exact startup `unsafe_function_defaults` result remains unverified.
+- `runtime_column_insert_privileges=true` was returned, but the current `assertActorGatewayDatabasePrivileges` implementation records this field without adding it to the startup failure list. Do not treat this value alone as a startup blocker.
+
+Compared with `src/actor-gateway/database-privileges.ts` on main, the diagnostic establishes at least three independent live startup failures for the deployed role:
+
+1. `schema_usage_missing`.
+2. `gateway_function_allow_list_mismatch`: the live executable-function array is empty, while the source allow-list for `pre_campaign_review` expects the non-campaign Actor Gateway functions.
+3. `unsafe_security_definer_functions`: the live catalog array is non-empty, while startup requires it to be empty.
+
+The source migration `20261110210000_add_actor_gateway_principal_guard.sql` explicitly creates `ghm.assert_actor_gateway(bigint)`, revokes PUBLIC/Runtime execution, and grants schema `USAGE` plus function EXECUTE to `ghm_actor_gateway`. The production migration handover records that this migration is pending and that schema USAGE is intentionally absent until the reviewed migration chain is applied. Do not hand-grant schema USAGE or function privileges as a workaround. Other allow-listed gateway functions and safe SECURITY DEFINER ownership/search_path state depend on the ordered migration chain and cutovers; do not cherry-pick or apply the principal-guard migration alone.
+
+Operational disposition:
+
+- Do not deploy the newly merged Actor Gateway source to the existing Render service yet; the currently observed live database state would still reject startup.
+- Do not change Render environment variables, set a startup stage to mask missing functions, weaken the startup assertion, or manually grant privileges.
+- Keep `config/production-migration-batches.json` exactly `[]`; no production migration, grant, role change, data change, secret/config change, deployment, restart, or traffic change was performed.
+- Next safe source task: map the exact required Actor Gateway function allow-list and SECURITY DEFINER hardening predicates to their ordered pending migration prerequisites, then qualify the complete sequence in disposable PostgreSQL. Any production rollout remains a separately reviewed and explicitly authorized decision.
