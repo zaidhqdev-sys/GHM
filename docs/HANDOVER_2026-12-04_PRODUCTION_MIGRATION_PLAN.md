@@ -2152,3 +2152,50 @@ Do not describe the subset query as having fully reproduced every startup check.
 Run a read-only, role-targeted catalog breakdown in the existing `ghm_audit_login` session. It should report: global `ghm_schema_owner` function-default ACL row existence; any PUBLIC/default EXECUTE grantees; every SECURITY DEFINER function split into wrong-owner and wrong-search_path lists; the exact 40-signature executable gateway list (using `has_function_privilege('ghm_actor_gateway', ...)`); Runtime-executable gateway/assertion functions; and gateway-executable functions with non-owner/non-gateway or grant-option grantees. This will pinpoint whether the large unsafe list is dominated by legacy function ownership, functions created after the normalizer, or both. No application-table reads are needed.
 
 Keep all production operations prohibited at this stage: no migration, manual cutover, GRANT/REVOKE, ownership/default-ACL change, role change, secret/config update, deployment/restart, or traffic change. Manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — exact Actor Gateway ACL result and reuse of existing qualification
+
+### Live ACL result reconciled to source
+
+The owner supplied the completed retry of the role-targeted read-only catalog query. The first query attempt lost its SSL connection; the retry returned one complete row. The evaluated principal was `ghm_actor_gateway`, not the connected `ghm_audit_login`.
+
+Observed results:
+- `gateway_schema_usage=false`; the principal currently has no `USAGE` on schema `ghm`.
+- `gateway_executable_functions={}`; none of the expected gateway wrappers is currently executable by the gateway principal.
+- The expected source inventory contains 40 signatures. The default `pre_campaign_review` stage still requires the non-campaign set; an empty executable list cannot pass it.
+- `missing_global_function_default_acl=true`; the required global function-default ACL entry for `ghm_schema_owner` is absent.
+- `security_definers_wrong_owner` is NULL/empty. The current catalog therefore passes the owner-only preflight condition in `20261112090000_pin_security_definer_search_path.sql`.
+- `security_definers_wrong_search_path` is non-empty. This is the condition the normalizer migration is designed to repair, after its owner preflight.
+- `runtime_executable_gateway_functions`, `unsafe_gateway_function_grantees`, and `public_executable_security_definers` are NULL/empty in this query.
+- `runtime_column_insert_privileges` from the earlier diagnostic is informational; the current startup assertion does not fail on that field.
+
+This identifies separate ordered prerequisites, not one missing GRANT: `20261110210000_add_actor_gateway_principal_guard` establishes schema USAGE and the principal assertion helper; the gateway wrapper migrations establish the function allow-list; `20261112050000_revoke_public_default_function_execution` establishes the mandatory global default-ACL row; and `20261112090000_pin_security_definer_search_path` normalizes existing SECURITY DEFINER functions after verifying ownership. Do not apply any of these manually or out of order.
+
+### Existing qualification reused — no duplicate script or CI run
+
+Inspected current-main `src/actor-gateway/database-privileges.ts`, `scripts/qualify-actor-gateway-principal.mjs`, `scripts/qualify-campaign-directory-review-gateway-postgres.mjs`, `.github/workflows/ci.yml`, the normalizer migration, and both campaign cutover artifacts.
+
+The existing CI path already:
+1. Applies the complete ordered migration chain to disposable PostgreSQL.
+2. Runs the Actor Gateway principal qualification using the `pre_campaign_review` stage and asserts the exact function/relation ACL contract.
+3. Runs the campaign/directory-review qualification, which applies the manual campaign cutover, verifies the full 40-function startup contract and Runtime/Gateway ACL split, rehearses the paired rollback inside a transaction, verifies post-rollback restoration, and reapplies the cutover before signed-operation tests.
+
+The campaign cutover is correctly separate from the migration runner: `database/cutovers/20261112160000_campaign_directory_review_actor_gateway.sql`; paired rollback: `database/cutovers/20261112161000_campaign_directory_review_actor_gateway_rollback.sql`. The default startup stage intentionally excludes only those three campaign/review functions until that manual cutover and caller switch are coordinated.
+
+Exact-head CI for merged PR #328 already passed `quality` and `web-quality` on `e2c224a842fcf912141f49859dcd815e1bbfcb6f`. The current main branch at this review is `fcf99a017b66f41bff882b714f42b3d461e03022`; the subsequent change is handover-only. Reuse this evidence; do not repeat unchanged qualification merely to generate another run.
+
+### PR and cutover disposition
+
+- PR #328 is merged; its exact-head qualification remains the relevant source evidence.
+- PR #322 is closed unmerged. Its early legacy Runtime revocations are not on main and must not be treated as part of the production migration sequence.
+- PR #285 (bounded production migration execution) and PR #286 (Resource API storage metadata ACL cutover-state model) remain open/draft on old bases. Their existence is not approval to populate the production manifest or execute a cutover. Preserve them; do not create overlapping PRs.
+- Campaign cutover qualification does not establish that Connect/Runtime production callers are already switched, that storage metadata cutover is operationally ready, or that a production batch is approved.
+
+### Decision and next action
+
+The complete Actor Gateway source dependency map and disposable qualification path already exist. The live diagnostic now confirms the expected pre-migration absence of gateway privileges plus the pending global-default-ACL and search-path-normalization prerequisites. No new migration, test script, PR, branch, or CI run is needed for this finding.
+
+Next work is to reconcile actual Connect and Runtime caller readiness against each separate manual cutover (especially storage metadata and campaign/review), then verify the required backup/restore and contiguous batch review before proposing any production batch. Keep `config/production-migration-batches.json` exactly `[]`.
+
+No production SQL, migration, grant/revoke, ownership/default-ACL change, role, secret, environment variable, Render configuration, deployment, restart, route, or user data was changed. No additional paid infrastructure was created.
