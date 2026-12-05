@@ -3016,3 +3016,11 @@ Next safe step: reconcile the single newer mainline handover commit non-destruct
 - The migrator principal contract still expected obsolete `has_table_privilege`/`has_sequence_privilege` checks. The runner now intentionally uses explicit ACL catalog inspection; updated the contract to assert `direct_relation_privileges`, `aclexplode`, and `direct_relation_privilege_acl` instead. No production invariant relaxed.
 - Commits on existing PR #333 branch: `57575bb0d247b94c7c4a20d6d42d80d65ad1eb99`, `1a49a6e5e2f836dca5061d6dd7f9b51ba23cd8ff`, `db1c2c440b392e245a30f5acdcf3ce5b0aa2e451`. Await exact-head CI for final commit `db1c2c440b392e245a30f5acdcf3ce5b0aa2e451`.
 - PR #333 remains draft/unmerged. No production database/ACL/role changes or production migrations. Manifest remains `[]`.
+
+## 2026-12-05 follow-up — CI #6065 only fails on stale pending-migration expectation
+
+- Exact-head CI #6065 for `db1c2c440b392e245a30f5acdcf3ce5b0aa2e451`: migration and security stages all passed, including supplier prefixes 15/20, full migration chain, Business Analytics, Auth Issuer/Actor Gateway principal, Worker smoke, storage, Connect Business, Opportunity, commercial settlement, and the general test suite. `web-quality` passed.
+- The only failing step was Migration audit policy tests. Full job log identifies two duplicate subtests (tests 10 and 15) named `production pending allowance is pinned to the reviewed pending migration set`. Actual manifest now correctly includes the new forward-only migration `20261109220000_revoke_legacy_migrator_relation_acl`, while the hard-coded `EXPECTED_PRODUCTION_PENDING_MIGRATIONS` fixture did not.
+- Updated only the expected pending-set fixture in `scripts/migration-audit-checksum.test.mjs` to include that exact migration/version. The production pending manifest itself was already updated earlier and the separate production migration batch manifest remains exactly `[]`. Commit: `0eabbaaf6025f8c126b257aa3f2fb541e71ae5e3`.
+- Await exact-head CI for `0eabbaaf6025f8c126b257aa3f2fb541e71ae5e3`. All other qualification stages passed on the prior head; do not claim final CI green until audit policy tests and downstream steps pass.
+- PR #333 remains draft/unmerged. No production database/ACL/role changes or production migrations. `config/production-migration-batches.json` remains `[]`.
