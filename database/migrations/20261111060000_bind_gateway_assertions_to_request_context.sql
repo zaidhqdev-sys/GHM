@@ -8,6 +8,9 @@ DROP FUNCTION ghm.gateway_create_capability_draft(bigint,bigint,uuid,text,text,t
 DROP FUNCTION ghm.gateway_update_capability_draft(bigint,bigint,uuid,text,uuid,text,text,text,uuid,integer,text,integer);
 DROP FUNCTION ghm.gateway_transition_capability_lifecycle(bigint,bigint,uuid,text,uuid,text,uuid,integer);
 DROP FUNCTION ghm.gateway_update_business_supplier_classification(bigint,bigint,uuid,text,bigint,boolean);
+-- The five-migration prefix installs the seven-argument v2 supplier wrapper.
+-- Drop it explicitly before recreating the shared v2 wrapper below.
+DROP FUNCTION IF EXISTS ghm.gateway_update_business_supplier_classification(bigint,bigint,uuid,text,text,bigint,boolean);
 DROP FUNCTION ghm.gateway_update_business_profile(bigint,bigint,uuid,text,bigint,jsonb);
 DROP FUNCTION ghm.gateway_get_actor_identity(bigint,bigint,uuid,text);
 DROP FUNCTION ghm.gateway_read_business_registration_identity(bigint,bigint,uuid,text,bigint);
