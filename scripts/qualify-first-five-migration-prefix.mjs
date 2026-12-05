@@ -59,7 +59,7 @@ try {
          AND conname = 'storage_object_lifecycle_check'
     `);
     assert.equal(storageConstraint.rowCount, 1, 'Storage lifecycle constraint must exist');
-    assert.match(storageConstraint.rows[0].definition, /status = 'deletion_pending' AND deleted_at IS NULL/i,
+    assert.match(storageConstraint.rows[0].definition, /status = 'deletion_pending'::text\)\s+AND\s+\(deleted_at IS NULL/i,
       'Deletion-pending state must no longer require available_at');
 
     const capabilityFunctions = [
