@@ -68,7 +68,7 @@ test('legacy Runtime capability calls remain available until the signed Gateway 
       `Initial capability migration must preserve the Runtime grant for ${signature}`,
     );
     const initialRevoke = legacyGovernance
-      .split('\\n')
+      .split('\n')
       .find((line) => line.includes(`REVOKE ALL ON FUNCTION ${signature}`));
     assert.ok(initialRevoke, `Initial migration must explicitly revoke PUBLIC/migrator access for ${signature}`);
     assert.ok(
