@@ -2979,3 +2979,9 @@ Next safe step: reconcile the single newer mainline handover commit non-destruct
 - Changed only the failure diagnostic in `src/db/migrate.ts` on the existing PR #333 branch. Instead of reporting a boolean, the final invariant now includes each remaining row's relation name/kind, grantee (including PUBLIC), grantor, privilege type and grant-option state in the thrown error. The fail-closed invariant is unchanged. Commit: `7d7cf70bf808d5a7503bc43ca0491f0f6b8bc0fe`.
 - This is diagnostic instrumentation only. It does not revoke additional ACLs, relax checks, or modify migrations/production. Await exact-head CI to identify the remaining ACL source from its emitted rows.
 - PR #333 remains draft/unmerged. Production migration manifest remains `[]`; no production database, permission, role, secret, environment, deployment, or infrastructure changes.
+
+## 2026-12-05 follow-up — CI #6053 caught TypeScript nullability in ACL diagnostic
+
+- Exact-head CI run #6053 for commit `7d7cf70bf808d5a7503bc43ca0491f0f6b8bc0fe`: `web-quality` passed; `quality` failed at Build before database qualification. Compiler error: `src/db/migrate.ts(353,9): TS18047: remainingDirectRelationPrivileges.rowCount is possibly null`.
+- Corrected the diagnostic guard to use `remainingDirectRelationPrivileges.rows.length > 0`, which is non-null and exactly reflects returned ACL rows. No security condition was relaxed. Commit on existing PR #333 branch: `a75cb98af984fef9cdd84f9d465504a07e01b074`.
+- Await exact-head CI. PR #333 remains draft/unmerged. No production changes; manifest remains `[]`.
