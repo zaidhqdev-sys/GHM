@@ -2868,3 +2868,12 @@ Next safe step: reconcile the single newer mainline handover commit non-destruct
 - Exact-head GitHub Actions CI has not yet appeared in the PR workflow-run listing at handover time. The Cloudflare Pages check completed successfully, but that is not GHM CI qualification. Do not call the branch tested or merge-ready until exact-head CI passes.
 - Review the CI workflow trigger: it currently filters pull_request branches to main, capability-evidence admin, and auth-issuer stacked branch; PR #333 targets main, so should qualify, but verify the run appears. If it does not, inspect the workflow trigger configuration rather than creating another PR.
 - No production migration/ACL/role/secret/environment/deployment/infrastructure change. `config/production-migration-batches.json` and production pending allowlist remain unchanged; execution manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — PR #333 exact-head CI failure diagnosed
+
+- PR #333 exact-head quality job failed at the newly added migration-15 prefix invocation; the earlier first-five prefix qualification passed. Failure: `Migration database principal failed least-privilege verification: current_user=ghm_migrator, session_user=ghm_migrator, invalid_flags=direct_relation_privileges`. Later migration checkpoints and the rest of quality were skipped. `web-quality` passed.
+- This is not a failure in the supplier SQL guard yet: migration 15 was not applied because the migrator principal preflight stopped first. Do not weaken `assertMigratorDatabaseIdentity` or grant/revoke any privileges to bypass it.
+- The clone is created from `ghm_disposable_test` using `CREATE DATABASE ... TEMPLATE ...`; the first-five prefix runner and qualification passed on that clone. The subsequent invocation unexpectedly sees effective relation privileges for `ghm_migrator`. A diagnostic SQL step has been added to the PR branch to enumerate exact relations/privileges before the migration-15 retry.
+- Diagnostic commit: `c383ac3b506c925a16ad39f37da3d6b6f9e812d1` on `fix/supplier-runtime-revoke-after-v2-20261205`. Await its exact-head CI and use the emitted relation list to trace the grant source. No privileges changed by the diagnostic step.
+- PR #333 remains draft and unmerged. No production SQL, grants, roles, secrets, environment, deployment, or infrastructure changes. Production migration manifest remains `[]`.
