@@ -1761,3 +1761,14 @@ The supplier cutover and signed replacement can now fit in a five-migration cont
 - The existing `qualify-business-profile-runtime` legacy runtime workflow still documents the pre-gateway expectation that `ghm_runtime` can execute `ghm.update_business_profile`; it must not be treated as a post-cutover qualification command. The CI-executed `qualify:business-profile-contract` is the applicable post-cutover contract.
 - PR #331 remains draft and unmerged. CI #6017 passed; review is still required for exact caller transition, deployment ordering, and forward-recovery strategy.
 - Production manifest remains `[]`; no production migration, grant, database, Render configuration, deployment, secret, or traffic changed.
+
+
+### 2026-12-05 integration update — PR #331 merged
+
+- PR #331 was marked ready for review and merged after exact-head CI run #47509418038 completed successfully on `07652146a8e309f4ffeeb97c8df08aaf70c423af`.
+- Both required jobs passed: `quality` (74/74 steps) and `web-quality` (11/11 steps). The quality job applied the complete migration tree to disposable PostgreSQL and passed the Business-profile gateway/compatibility qualification, supplier-classification qualification, migration audit policy tests and full test suite.
+- Merge commit on `main`: `c8e4575ec1a3c68a38673c9bcbc8037dcc2f1c54`.
+- The merged source changes are integrated on `main`; earlier statements in this handover that PR #331 was draft/unmerged or awaiting exact-head CI are superseded by this entry.
+- Source integration is not production authorization. No production migration was executed, no database grants/roles or Render settings were changed, and no service was deployed.
+- Production migration manifest remains exactly `[]`.
+- Operational rollout still requires separately reviewed caller transition, deployment ordering, signed gateway readiness, and a forward-recovery plan that does not restore the revoked legacy Runtime privilege. Do not describe live rollback as qualified.
