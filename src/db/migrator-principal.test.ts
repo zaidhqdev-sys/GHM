@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertMigratorDatabaseIdentity, type MigratorDatabaseIdentity } from './migrator-principal';
+import { assertMigratorDatabaseIdentity, matchesExpectedLegacyMigratorRelationAcl, type LegacyMigratorRelationAclEntry, type MigratorDatabaseIdentity } from './migrator-principal';
 
 const leastPrivilegeMigrator: MigratorDatabaseIdentity = {
   current_database: 'ghm_disposable_test',
@@ -11,6 +11,7 @@ const leastPrivilegeMigrator: MigratorDatabaseIdentity = {
   schema_usage: false,
   schema_create: false,
   direct_relation_privileges: false,
+  direct_relation_privilege_acl: [],
   migrator_rolcanlogin: true,
   migrator_rolinherit: false,
   migrator_rolsuper: false,
@@ -93,4 +94,104 @@ test('rejects a generic or unexpected effective migration identity', () => {
       /Migration database principal failed least-privilege verification/,
     );
   }
+});
+
+const legacyAcl: LegacyMigratorRelationAclEntry[] = [
+  ...[
+    'commercial_event',
+    'commercial_founding_allocation',
+    'commercial_payment_attempt',
+    'commercial_payment_transaction',
+    'commercial_plan',
+    'commercial_plan_entitlement',
+    'commercial_plan_price',
+    'commercial_plan_version',
+    'commercial_provider_event',
+    'commercial_subscription',
+    'commercial_trial',
+    'country',
+    'currency',
+    'opportunity',
+    'opportunity_participant',
+    'opportunity_type',
+  ].flatMap((relation_name) =>
+    ['DELETE', 'INSERT', 'SELECT', 'UPDATE'].map((privilege_type) => ({
+      schema_name: 'ghm',
+      relation_name,
+      relation_kind: 'r',
+      grantee: 'ghm_migrator',
+      grantor: 'ghm_schema_owner',
+      privilege_type,
+      is_grantable: false,
+    })),
+  ),
+  ...[
+    'account_identity_id_seq',
+    'business_id_seq',
+    'business_membership_id_seq',
+    'commercial_event_id_seq',
+    'commercial_founding_allocation_id_seq',
+    'commercial_payment_attempt_id_seq',
+    'commercial_payment_transaction_id_seq',
+    'commercial_plan_entitlement_id_seq',
+    'commercial_plan_id_seq',
+    'commercial_plan_price_id_seq',
+    'commercial_plan_version_id_seq',
+    'commercial_provider_event_id_seq',
+    'commercial_subscription_id_seq',
+    'commercial_trial_id_seq',
+    'country_id_seq',
+    'currency_id_seq',
+    'enquiry_id_seq',
+    'opportunity_capability_requirement_id_seq',
+    'opportunity_id_seq',
+    'opportunity_participant_id_seq',
+    'opportunity_type_id_seq',
+    'project_id_seq',
+    'project_quote_id_seq',
+    'review_id_seq',
+  ].flatMap((relation_name) =>
+    ['SELECT', 'USAGE'].map((privilege_type) => ({
+      schema_name: 'ghm',
+      relation_name,
+      relation_kind: 'S',
+      grantee: 'ghm_migrator',
+      grantor: 'ghm_schema_owner',
+      privilege_type,
+      is_grantable: false,
+    })),
+  ),
+];
+
+test('recognizes the exact historical direct ACL fingerprint and rejects mutations to it', () => {
+  assert.equal(legacyAcl.length, 112);
+  assert.equal(matchesExpectedLegacyMigratorRelationAcl(legacyAcl), true);
+  assert.equal(matchesExpectedLegacyMigratorRelationAcl(legacyAcl.slice(1)), false);
+  assert.equal(matchesExpectedLegacyMigratorRelationAcl([
+    ...legacyAcl,
+    { ...legacyAcl[0], relation_name: 'unexpected_table' },
+  ]), false);
+  assert.equal(matchesExpectedLegacyMigratorRelationAcl([
+    ...legacyAcl.slice(1),
+    { ...legacyAcl[0], grantee: 'PUBLIC' },
+  ]), false);
+  assert.equal(matchesExpectedLegacyMigratorRelationAcl([
+    ...legacyAcl.slice(1),
+    { ...legacyAcl[0], is_grantable: true },
+  ]), false);
+});
+
+test('allows the exact historical ACL only in explicit bootstrap mode', () => {
+  const legacyIdentity = {
+    ...leastPrivilegeMigrator,
+    direct_relation_privileges: true,
+    direct_relation_privilege_acl: legacyAcl,
+  };
+  assert.throws(
+    () => assertMigratorDatabaseIdentity(legacyIdentity),
+    /direct_relation_privileges/,
+  );
+  assert.doesNotThrow(() =>
+    assertMigratorDatabaseIdentity(legacyIdentity, { allowLegacyDirectRelationPrivileges: true }),
+  );
 });
