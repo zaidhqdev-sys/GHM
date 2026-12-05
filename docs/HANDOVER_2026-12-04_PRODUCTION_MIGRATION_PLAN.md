@@ -2885,3 +2885,13 @@ Next safe step: reconcile the single newer mainline handover commit non-destruct
 - Corrected `src/db/migrate.ts` on PR #333 to define `direct_relation_privileges` by explicit ACL entries for `ghm_migrator` or PUBLIC (grantee OID 0), separately for tables/views and sequences. This preserves detection of direct grants and PUBLIC grants while not misclassifying privileges available only after the permitted explicit SET ROLE to `ghm_schema_owner`. No security assertion was weakened; all role flags and exact membership-count checks remain unchanged.
 - Fix commit: `8ba0d0b142637b48991a0cbf6652559b0e095ccf`. Exact-head CI run #6039 was queued at handover update time. Await the complete quality job; do not merge until migration-15, migration-20, full migration chain, supplier qualification, and all required CI pass.
 - Diagnostic CI output was read-only. No database ACL, role, production migration, secret, environment, deployment, or infrastructure changes. Production migration execution manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — PR #333 second exact-head CI failure and explicit-ACL diagnostic
+
+- Exact-head CI run #6039 for commit `8ba0d0b142637b48991a0cbf6652559b0e095ccf` completed with `quality=failure`, `web-quality=success`.
+- The migration-15 prefix still fails before any supplier migration checkpoint is applied. Failure remains `invalid_flags=direct_relation_privileges`. The diagnostic step that ran in #6039 still used effective `has_table_privilege` / `has_sequence_privilege` queries, so its 112-row output did not identify the explicit ACL entries used by the corrected preflight predicate. Do not conclude the corrected predicate is necessarily wrong or that privileges were granted directly based on that output.
+- Replaced the workflow diagnostic with a read-only catalog query that enumerates explicit relation ACL entries for `ghm_migrator` and `PUBLIC`, including grantor, grantee, privilege type, and grantability, covering tables/views and sequences.
+- Diagnostic commit: `dda355d217d375a37c6c7e93fcfa0798c74c3010` on `fix/supplier-runtime-revoke-after-v2-20261205`. Await exact-head CI and inspect the ACL rows before any further source change.
+- PR #333 remains draft and unmerged. The migration-15 and migration-20 checkpoint scripts have not run; the supplier SQL guard remains unqualified. Do not weaken the migrator preflight or alter ACLs to make CI pass.
+- No production SQL, database ACL/role changes, secret/environment changes, deployment, or infrastructure changes. Production migration manifest remains `[]`.
