@@ -2353,3 +2353,43 @@ Do not invent or run ad-hoc compensating GRANT statements. Before any one of tho
 ### Next single action
 
 Continue with exact per-route ACL dependency reconciliation for the remaining potentially affected read surfaces (especially public trust-score, business-capability evidence, and business logo), and verify the corresponding Actor Gateway routes and Resource API integration tests. Then produce one consolidated, ordered cutover readiness table with explicit rollback status. Keep the production manifest `[]`.
+
+
+## 2026-12-05 follow-up — exact Trust Score, Evidence and Business Logo ACL dependency check
+
+### Trust Score: public reads survive the table SELECT revoke by design
+
+Compared `src/resources/trust-score/repository.ts`, `src/http/trust-score-router.ts`, `src/http/trust-score-router.test.ts`, Actor Gateway reader/routes, the signed read-projection migration, and manual cutover `20261111150000_revoke_legacy_trust_score_runtime.sql`.
+
+- Public endpoints `GET /api/v1/public/trust-scores` and `GET /api/v1/public/trust-scores/:businessId` call `ghm.list_public_trust_scores(text)` and `ghm.get_public_trust_score(bigint)`, respectively—not direct table SELECT. Migration `20261111170000_add_trust_score_read_projections.sql` defines both as SECURITY DEFINER, owned by `ghm_schema_owner`, pinned to `search_path=pg_catalog,ghm`, and grants EXECUTE to `ghm_runtime`. Therefore revoking Runtime SELECT on `ghm.trust_score` does not remove the intended public projection path.
+- Authenticated Resource API list/get/calculate routes choose the Gateway client and fail closed when production requires it. The Actor Gateway uses signed `gateway_list_trust_scores`, `gateway_get_trust_score`, and `gateway_calculate_business_trust_score` wrappers. The first two are added by the read-projection migration; all are owner-pinned SECURITY DEFINER functions, and the signed reader uses request-bound assertions.
+- Existing HTTP tests cover public unauthenticated reads, Gateway member reads, and fail-closed behavior when the Gateway is required but unavailable.
+- The manual cutover revokes Runtime EXECUTE on the legacy calculation RPC, Runtime SELECT on the trust_score table, and sequence access. The public SECURITY DEFINER projections remain an explicit permitted interface. Source-level dependency reconciliation is therefore **satisfied**, but production cutover remains blocked on live Gateway health, deployed Resource API, authenticated end-to-end smoke, verified role identities and fresh independently verified backup.
+
+### Business Capability Evidence: read access is intentionally retained
+
+Compared `src/http/business-capability-evidence-router.ts`, its tests, `src/resources/business-capability-evidence/repository.ts`, the table-creation migration and manual mutation cutover `20261111030000_revoke_legacy_business_capability_runtime_mutations.sql`.
+
+- Evidence submit and admin review use the signed Gateway client in production and fail closed if it is unavailable. Existing tests verify signed bearer forwarding and 503 behavior when the Gateway is required but absent.
+- Admin pending/verified evidence list and business-scoped evidence list still use the Resource API service/repository and direct SELECT joins over `business_capability_evidence`, `business_capability`, `business` and `capability`.
+- The manual cutover revokes INSERT (including column INSERT), sequence usage/select, and the legacy replace/transition RPCs; it does **not** revoke SELECT. The initial table migration explicitly grants Runtime SELECT. Therefore the read paths are not broken by this exact cutover. Do not expand the revocation to SELECT without a separately designed read Gateway and caller cutover.
+- Source-level dependency reconciliation is **satisfied for the exact current SQL**, subject to the common live deployment, identity, backup and authenticated end-to-end gates.
+
+### Business Logo: mutation is Gateway-backed; public presentation is separate
+
+Compared `src/http/storage-router.ts`, `src/http/app.ts`, `src/http/business-logo-gateway-client.ts`, Actor Gateway `business-logo-reader` and route, and migrations `20261111160000_add_signed_business_logo_gateway.sql` and `20261106090000_business_logo_storage_binding.sql`.
+
+- Production composition sets `businessLogoGatewayRequired = config.isProduction || ...`; the PUT and DELETE logo handlers use the Gateway client and fail closed if it is unavailable. The signed Actor Gateway reader invokes `ghm.gateway_set_business_logo_object`; the manual cutover revokes only Runtime EXECUTE on the legacy `ghm.set_business_logo_object`.
+- Public logo presentation uses the separate `ghm.storage_get_public_business_logo` SECURITY DEFINER projection (and storage metadata path); the logo-binding cutover does not revoke it. Do not conflate the binding mutation cutover with the storage metadata cutover.
+- Existing Actor Gateway reader tests verify signed operation/context and rollback on assertion rejection. The exact SQL dependency is **source-reconciled**; production deployment and end-to-end logo update/delete/public-fetch smoke tests remain required.
+
+### Consolidated conclusion for these three domains
+
+The prior read-surface concern is resolved for the exact existing cutover SQL:
+- Trust Score public reads: retained through Runtime-executable SECURITY DEFINER projections.
+- Business Capability Evidence reads: retained because the cutover revokes mutations only, not SELECT.
+- Business Logo public presentation: retained through its separate public projection/storage metadata path.
+
+No extra code or migration is justified by these findings. The production cutover gates remain unchanged: live Actor Gateway privilege assertion must pass; Resource API and Gateway must be deployed at qualified commits with required environment; authenticated and public smoke tests must pass; actual database role identities and ACLs must be verified; a fresh independently verified backup and rollback/forward-recovery plan must exist. For manual cutovers without paired rollback SQL, recovery remains a required pre-execution artifact. Keep `config/production-migration-batches.json` exactly `[]`.
+
+No source, tests, PRs, branches, CI runs, database state, grants/revokes, secrets, environment, deployment, restart, route or paid infrastructure were changed by this review.
