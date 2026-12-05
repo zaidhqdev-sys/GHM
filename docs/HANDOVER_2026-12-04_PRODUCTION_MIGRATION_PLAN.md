@@ -2024,3 +2024,18 @@ Supersedes the earlier pending-PR status above.
 - Existing Render Actor Gateway service has auto-deploy disabled. This source merge did not deploy, restart, or alter live service traffic. The last observed production startup failure remains `database_privileges_assertion`; this merge does not establish that live ACLs now satisfy the startup assertion.
 - No database grants, role attributes, production SQL/migrations, secrets, Render environment/configuration, or service deployment were changed. No new paid infrastructure or external dependency was introduced.
 - Next operational decision remains separate: inspect/qualify the live Actor Gateway ACL mismatch using permitted read-only evidence, then consider a deliberate deployment only after the live prerequisite state is verified. Do not weaken the assertion or issue manual grants. Keep production migration manifest empty until the full migration and cutover prerequisites are independently approved.
+
+
+## 2026-12-05 follow-up — exact Actor Gateway live ACL diagnosis prepared
+
+Rechecked existing Render service after PR #328 merge:
+
+- Service remains on branch `main`, `autoDeploy=no`, and the latest failed deployment still ran source commit `426db1c7d844df14af4ac8224d15c3949e084dbc`, not the newly merged source.
+- That deployment built successfully, then emitted only `stage=database_privileges_assertion`, `category=database_privileges_rejected`. It exited non-zero and restarted; no OOM/eviction evidence.
+- Render environment key names remain the existing six keys; no `GHM_ACTOR_GATEWAY_STARTUP_STAGE` key exists. Values were not read or changed.
+- Current main source `src/actor-gateway/database-privileges.ts` has the exact predicate list and query. The merged fix defaults to `pre_campaign_review`, and CI tests all three explicit stages. This source change cannot affect the old deployed commit until a deliberate deployment.
+- No new deployment was triggered.
+
+Next diagnostic is a single read-only catalog query from the existing `ghm_audit_login` psql session, checking effective privileges for `ghm_actor_gateway` and the exact allow-list arrays / unsafe function ACL predicates. The query reads PostgreSQL catalogs only; it does not access application rows, alter grants, or execute migrations. Use its results to identify exact failing predicate(s) before any deployment consideration.
+
+No production SQL writes, migrations, grants, role changes, secret changes, Render environment/configuration changes, deployment, restart, or traffic changes were performed. Production migration manifest remains exactly `[]`. No paid infrastructure or external dependency was added.
