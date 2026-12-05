@@ -1510,3 +1510,32 @@ Render workspace: ZAID Technologies, Frankfurt.
 3. Refresh the read-only production migration planner from the preserved, clean/known audit checkout after the dedicated audit credential is available; reconcile ledger/checksums and current pending prefix. Do not edit the manifest or execute SQL.
 4. Separately complete the issuer-specific privilege and Gateway startup prerequisites on disposable PostgreSQL, then qualify each existing Render service build/startup with exact commits before connecting Runtime to Gateway.
 5. Only after those gates, prepare a production change plan for explicit owner authorization. No production action is implied by this handover.
+
+
+## 2026-12-05 follow-up — correct Actor Gateway deployment context; PR #330 contract refinements
+
+### Actor Gateway deployment context correction
+The owner clarified that the Actor Gateway Render web-service form had just been completed and its initial deployment was expected to fail during setup. Do not classify that expected first deployment failure as evidence of a regression in the Actor Gateway implementation. The previous checkpoint's language implying a pre-existing failed production Gateway was too strong.
+
+The Render connector currently returns the existing service record `srv-dc09scl9el5s73fdgj1g`, branch `main`, URL `https://ghm-actor-gateway.onrender.com`, autoDeploy off, and only historical deployment records through 20 Nov. It does not yet expose a newer deployment record corresponding to the owner's latest form submission. Therefore, the latest submission's actual build/startup outcome is not independently verified in the connector snapshot. Do not manually trigger another deployment: the owner has just deployed, and duplicate deployment would add noise. Obtain/refresh the latest deployment record and inspect its own build/startup logs before drawing conclusions. The Actor Gateway's initial expected failure is not a reason to change migration SQL, grants, or production state.
+
+### PR #330 contract-test refinements
+Continued work on the existing PR #330 branch only; no new PR or branch:
+- Branch: `test/capability-assertion-migration-chain-20261204`
+- Latest head: `bfa0d8826bd51e678c5139cea81d868b2a9f2272`
+- Latest file: `src/db/capability-assertion-migration-chain.test.ts`
+- Changes refine source assertions to distinguish the initial migration's PUBLIC/migrator revoke from its explicit `ghm_runtime` grant, and to match the final migration's multiline revocation statements.
+- These changes were inspected against the actual migration SQL. They have not been executed locally or on disposable PostgreSQL in this session.
+
+### Exact-head qualification status
+- PR #330 is still open and draft.
+- The Cloudflare Pages check for commit `3d7d07501bfe7e3c7b4f3911222ebf0a6103be5c` completed successfully, but that is not GitHub quality CI.
+- GitHub Actions workflow lookup did not show a run for the recent PR #330 heads. The CI workflow's `pull_request` trigger targets `main`, and its `paths-ignore` excludes Markdown/docs but not the changed TypeScript test. Exact-head quality CI is therefore still unverified; do not label these commits qualified.
+- The current workflow file has a `workflow_dispatch` trigger, but the connected GitHub action set exposes no workflow-dispatch write operation. Do not manufacture a new PR or edit unrelated CI files to force a run. Use the repository's supported Actions UI/manual workflow trigger or normal PR check trigger, then qualify the exact latest head.
+
+### Product and production boundaries
+- The initial Actor Gateway deploy failure is expected setup context per owner clarification, not an established code blocker.
+- Auth Issuer's latest observed failure remains the database privilege assertion on 3 Dec; that is a separate, previously recorded issue.
+- Runtime's 3 Dec missing `GHM_ACTOR_GATEWAY_URL` remains an observed startup failure, but do not point it at the Gateway until the latest Gateway deployment and health check succeed.
+- Production migration batch manifest remains exactly `[]`. No production SQL, migration, database ACL/role/grant, environment variable, deployment, restart, or traffic change was made in this follow-up.
+- Continue with the latest deployment evidence and exact-head test qualification; prioritize real Connect/QuoteFlow integration after the required services are healthy.
