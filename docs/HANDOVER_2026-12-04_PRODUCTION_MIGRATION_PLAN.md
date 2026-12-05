@@ -2132,3 +2132,23 @@ This confirms the service cannot satisfy even its default pre-campaign startup s
 ### Next safe qualification task
 
 Use disposable PostgreSQL to run the complete ordered migration chain (within the existing qualification harness) through the latest Actor Gateway function migrations, including the global default-ACL and SECURITY DEFINER normalizer prerequisites. Verify the normalizer's ownership preflight, the exact 40-signature startup SQL for each intended stage, PUBLIC/Runtime/grantee checks, and the separate campaign cutover/rollback rehearsal. Keep all production actions out of this qualification. Then map the actual Connect/Runtime caller readiness and existing cutover gates before proposing any contiguous production batch.
+
+
+## 2026-12-05 follow-up — qualification harness and remaining live-catalog proof
+
+### Existing disposable qualification path
+The repository already has `scripts/qualify-actor-gateway-principal.mjs`, invoked by the CI job after the full ordered migration chain has been applied to disposable PostgreSQL. It verifies distinct Runtime, Actor Gateway and Migrator session identities; Runtime's exact function allow-list; the Actor Gateway's exact 40-function/least-privilege startup contract; and signed actor, identity, registration and commercial-document operations. The CI setup provisions isolated roles and test-only secrets. The same workflow includes a pre-Actor-Gateway migration-prefix qualification through `20261110160000`, then applies the full migration chain. Do not create a duplicate qualification script or rerun unchanged tests just for activity.
+
+The exact-head CI for merged Actor Gateway PR #328 was previously verified passing for `quality` and `web-quality` on source `e2c224a842fcf912141f49859dcd815e1bbfcb6f`. This is disposable/source qualification evidence, not evidence that production has received migrations or that Render is healthy. A subsequent handover-only commit does not change executable source. The workflow-run detail endpoint could not be re-fetched in this session, so no additional job-log assertions are made here.
+
+### Important distinction in the production diagnostic
+The first live catalog query was a useful subset, not the exact full startup SQL. In particular:
+- it did not test the mandatory global default-ACL row for `ghm_schema_owner` (the startup SQL fails if that row is absent);
+- it did not emit `unsafe_function_grantees`;
+- its search_path check was aligned to the exact source predicate, but did not separate owner failures from search_path failures in the returned list.
+Do not describe the subset query as having fully reproduced every startup check.
+
+### Next single safe action
+Run a read-only, role-targeted catalog breakdown in the existing `ghm_audit_login` session. It should report: global `ghm_schema_owner` function-default ACL row existence; any PUBLIC/default EXECUTE grantees; every SECURITY DEFINER function split into wrong-owner and wrong-search_path lists; the exact 40-signature executable gateway list (using `has_function_privilege('ghm_actor_gateway', ...)`); Runtime-executable gateway/assertion functions; and gateway-executable functions with non-owner/non-gateway or grant-option grantees. This will pinpoint whether the large unsafe list is dominated by legacy function ownership, functions created after the normalizer, or both. No application-table reads are needed.
+
+Keep all production operations prohibited at this stage: no migration, manual cutover, GRANT/REVOKE, ownership/default-ACL change, role change, secret/config update, deployment/restart, or traffic change. Manifest remains `[]`.
