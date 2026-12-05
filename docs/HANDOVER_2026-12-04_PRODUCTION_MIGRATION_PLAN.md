@@ -2393,3 +2393,65 @@ The prior read-surface concern is resolved for the exact existing cutover SQL:
 No extra code or migration is justified by these findings. The production cutover gates remain unchanged: live Actor Gateway privilege assertion must pass; Resource API and Gateway must be deployed at qualified commits with required environment; authenticated and public smoke tests must pass; actual database role identities and ACLs must be verified; a fresh independently verified backup and rollback/forward-recovery plan must exist. For manual cutovers without paired rollback SQL, recovery remains a required pre-execution artifact. Keep `config/production-migration-batches.json` exactly `[]`.
 
 No source, tests, PRs, branches, CI runs, database state, grants/revokes, secrets, environment, deployment, restart, route or paid infrastructure were changed by this review.
+
+
+## 2026-12-05 follow-up — consolidated production cutover readiness register
+
+Register reconciled against current main 01b3848f47663abded91b654fb33352ddee47678, the full database/cutovers inventory, the reviewed route/ACL source notes above, current open PR metadata, and config/production-migration-batches.json. This is a readiness register, not an execution authorization or a declaration that the full migration chain is ready.
+
+### Global gates — all required before any production cutover
+
+| Gate | Current evidence | Status |
+|---|---|---|
+| Actor Gateway deployed source | PR #328 merged; current main includes staged assertion allow-lists | Source qualified |
+| Actor Gateway live startup | Latest observed Render deployment still fails at database privilege assertion on old source; latest live DB diagnostic shows missing gateway schema USAGE/functions and default-ACL/search-path prerequisites | BLOCKED |
+| Resource API production | Existing Render evidence records startup blocked because GHM_ACTOR_GATEWAY_URL was missing; current live deployment/env not re-proven | BLOCKED / unverified |
+| Runtime-to-Gateway caller wiring | Source route-by-route review completed for the domains in this register; production route fail-closed behavior exists for protected operations | Source only |
+| End-to-end authenticated/public smoke | Cannot be completed against a healthy production Gateway/Resource API pair yet | BLOCKED |
+| Production role identity and exact ACL | Role-targeted read-only diagnostic performed for Actor Gateway; required live state is not yet established | BLOCKED |
+| Fresh independent backup and restore evidence | Must be checked immediately before any batch/cutover; no new backup evidence in this register | NOT RECONFIRMED |
+| Manual rollback/forward recovery | Only cutovers with explicit paired files are marked paired below; others need an approved, rehearsed recovery plan | PARTIAL |
+| Production batch authorization | config/production-migration-batches.json is exactly []; no batch is authorized | CLOSED / EMPTY |
+
+### Dependency order (gates, not a proposed SQL execution sequence)
+
+1. Repair and qualify live service prerequisites: reconcile the live Actor Gateway privilege assertion against exact current-main predicates; do not bypass it with manual grants. Verify the dedicated Gateway role, schema/function ACLs, default ACL, SECURITY DEFINER owner/search_path, and startup stage. Separately verify the existing Resource API service's required Gateway URL and provider-workflow attestation secret only after consulting its handover and with explicit authorization for environment changes.
+2. Deploy only after the live ACL diagnosis is resolved: deploy the existing Actor Gateway service from qualified current main; verify health and authenticated signed operations. Verify Resource API startup against that healthy Gateway and its existing environment. No new service or paid tier.
+3. Prove callers and data paths: run existing route-level and disposable PostgreSQL qualifications, then production-safe authenticated/public smoke tests for each domain. Verify public projection paths and read ACLs remain intact. Source wiring alone is insufficient.
+4. Backup and recovery gate: obtain a fresh independent production backup and verify restore/recovery evidence. For every manual revoke without a paired script, approve and rehearse a precise rollback/forward-recovery plan against exact ACLs before the cutover can be considered.
+5. Only then consider a bounded automatic migration prefix: reconcile the complete pending migration ledger, exact next contiguous prefix, prerequisites and rollback behavior. PR #285 is a draft proposal, not authorization. Keep the manifest empty until the user explicitly authorizes a specific batch.
+6. Manual product cutovers remain separate: do not combine them implicitly with automatic migrations. Each requires separate caller/ACL/backup/recovery approval and an explicit user decision.
+
+### Product cutover register
+
+| Domain / artifact | Runtime caller and exact ACL effect | Source / read-path reconciliation | Recovery artifact | Current disposition |
+|---|---|---|---|---|
+| Capability catalogue governance — 20261111010000_revoke_legacy_capability_governance_runtime.sql | Revokes three legacy admin governance RPCs; selectable catalogue read is separate | Four admin endpoints use Gateway and return 503 without it; route test verifies fail-closed | No paired manual rollback found | HOLD — live Gateway gate; recovery plan required |
+| Registration identity — 20261111020000_revoke_legacy_registration_identity_runtime.sql | Revokes legacy identity read/write RPCs | Protected routes select Gateway and fail closed | No paired manual rollback found | HOLD — live Gateway gate; recovery plan required |
+| Business capability mutations/evidence — 20261111030000_revoke_legacy_business_capability_runtime_mutations.sql | Revokes evidence INSERT/sequence and legacy mutation RPCs; does not revoke SELECT | Submit/review use Gateway; evidence reads remain Resource API SELECT | No paired manual rollback found | HOLD — recovery plan required; preserve read grants |
+| Saved Business — 20261111110000_revoke_legacy_saved_business_runtime.sql | Revokes Runtime table/sequence and legacy create/delete access | Protected routes use Gateway and fail closed | No paired manual rollback found | HOLD — recovery plan required |
+| Business Hours — 20261111130000_revoke_legacy_business_hours_runtime.sql | Revokes legacy replace function, table SELECT and sequence access | Protected routes use Gateway and fail closed | No paired manual rollback found | HOLD — confirm no other read caller; recovery plan required |
+| Trust Score — 20261111150000_revoke_legacy_trust_score_runtime.sql | Revokes legacy calculate function, Runtime table SELECT and sequence | Authenticated routes use Gateway; public endpoints use retained Runtime-executable SECURITY DEFINER projections | No paired manual rollback found | HOLD — source dependencies reconciled; recovery plan required |
+| Business Logo — 20261111160000_revoke_legacy_business_logo_runtime.sql | Revokes legacy logo mutation RPC only | PUT/DELETE use Gateway; public logo lookup is separate retained projection/storage path | No paired manual rollback found | HOLD — recovery plan required |
+| Business capability create — 20261120012000_revoke_legacy_business_capability_runtime_create.sql | Revokes direct Runtime INSERT/column INSERT and sequence access | Signed Gateway create path exists and is production-required | No paired manual rollback found | HOLD — verify create end-to-end; recovery plan required |
+| Campaign / directory review — 20261112160000_campaign_directory_review_actor_gateway.sql | Revokes legacy campaign create/update and directory-review presentation RPCs; campaign get/list remain Resource API reads | Gateway mutations/presentation integrated; source only until live E2E | Paired 20261112161000_campaign_directory_review_actor_gateway_rollback.sql | HOLD — paired artifact exists; live gates still block |
+| Storage metadata — 20261116010000_revoke_legacy_storage_metadata_runtime.sql | Revokes five legacy metadata functions; separate public business-logo lookup retained | Resource API production requires Gateway URL and provider-workflow attestation; fail-closed composition | Paired 20261116010000_restore_legacy_storage_metadata_runtime.sql; PR #286 separately proposes startup ACL stage-model update | HOLD — startup ACL model must be reconciled/qualified; PR #286 remains draft |
+| Business Profile — automatic migration 20261111041000_revoke_business_profile_runtime_after_signed_cutover.sql | Guarded migration revokes Runtime EXECUTE on legacy profile update after signed Gateway replacement preflight | Update uses Gateway; presentation response still reads through Resource API | No paired manual script; automatic migration transaction/forward recovery must be reviewed | HOLD — include only in reviewed automatic prefix after preflight/live gates |
+| Supplier classification — automatic 20261110260000_gateway_supplier_classification_cutover.sql plus signed binding migrations | Replaces legacy Runtime update path with signed Gateway operation | Resource API mutation uses Gateway; nullable NULL means unresolved | No separate manual rollback artifact identified | HOLD — source/CI qualification exists; do not backfill NULL |
+| Auth Issuer privilege cutover — 20261112010000_authentication_issuer_privilege_cutover.sql | Dedicated Auth Issuer principal/privilege boundary | Separate service; issuer startup previously failed its own privilege assertion | Paired 20261112020000_authentication_issuer_privilege_rollback.sql | HOLD — issuer must be healthy and exact role/ACL verified |
+| Auth Issuer enablement / Runtime auth retirement — 20261201010000, 20261201020000 | Enables issuer and retires Runtime auth paths | QuoteFlow handover still records production GHM auth default-off | Paired 20261201030000 and 20261201040000 rollback scripts | HOLD — separate QuoteFlow/issuer E2E and coordinated enablement required |
+
+### Existing PR and branch disposition
+
+Current open PR snapshot:
+- #285 bounded production migration execution: open/draft, stale base relative to current main, mergeable=false. Proposes explicit contiguous batch prefix and max five migrations. Not authorization; its diff includes proposed manifest inventory while current main manifest remains []. Do not merge or populate the manifest as part of this register.
+- #286 storage metadata runtime ACL cutover-state model: open/draft, stale base, mergeable=false. Models future five-function revoked state and retains public-logo lookup; not a cutover or grant revocation. Reconcile against current main and exact-head CI only when live storage ACL model is next actionable.
+- #327 Runtime safe startup-stage diagnostics: open/draft, stale base, mergeable=false; diagnostic-only. Do not merge/deploy just to create activity; revisit only if a safe Runtime startup stage is needed to diagnose the live Resource API.
+- #243 supplier classification, #233 PayFast date determinism, and #201 QuoteFlow legal acceptance remain open/draft; not part of this production cutover authorization.
+- No new PR or branch is required to record this register.
+
+### Decision
+
+No product cutover is currently production-ready. The next concrete blocker is the existing Actor Gateway live privilege assertion, followed by the existing Resource API missing Gateway URL/configuration and service qualification. Do not spend time designing rollback SQL or batching product revocations before those service prerequisites can be proven, but retain rollback requirements as hard gates.
+
+Current main commit for this register: 01b3848f47663abded91b654fb33352ddee47678. Production migration manifest remains exactly []. No production SQL, migrations, grants/revokes, role/ownership/default-ACL changes, secrets, environment variables, Render configuration, deployments, restarts, traffic switches, or user data were changed. No new paid infrastructure was created.
