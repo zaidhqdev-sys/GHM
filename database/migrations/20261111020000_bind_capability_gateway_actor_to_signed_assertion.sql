@@ -175,6 +175,4 @@ GRANT EXECUTE ON FUNCTION ghm.gateway_transition_capability_lifecycle(bigint,big
 COMMENT ON FUNCTION ghm.assert_actor_gateway_capability(bigint,text,bigint,uuid,text) IS
  'Verifies a short-lived one-use HMAC actor assertion signed by the trusted Actor Gateway. The gateway DB login cannot read the HMAC key and cannot forge actor identity by supplying an account ID.';
 
-
-
 COMMIT;
