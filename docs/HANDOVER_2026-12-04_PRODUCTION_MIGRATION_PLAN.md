@@ -1861,3 +1861,17 @@ A read-only catalog-only query against Render `ghm-db` using the Render query co
 - The first-five source contracts and caller wiring have been reviewed, but the first five are NOT yet a production-approved batch. Static/source tests and final-state full-chain CI do not replace an intermediate-prefix disposable PostgreSQL qualification or production data/ACL review.
 - First next action: use the existing dedicated `ghm_audit_login` read-only terminal to establish the origin and live values/ACL of `business.is_supplier` and the storage lifecycle rows. Then qualify the actual first-five intermediate state on disposable PostgreSQL with a five-entry cutoff, confirming existing callers continue to function before later Gateway replacements/revocations. Keep all legacy grants until their separately gated signed cutovers; do not revive PR #322 early revocations.
 - Production manifest remains exactly `[]`. No production SQL, migration, grant, role, data, credential, Render setting, deployment, restart or traffic was changed. All Render database inspection in this checkpoint was read-only.
+
+
+## 2026-12-05 — PR #330 merged after exact-head qualification
+
+- PR #330 `test(db): qualify capability assertion migration chain` was marked ready for review and merged by squash.
+- Exact head: `7aa3a6de53393db8fda711a9f9b63f80967967c2`.
+- Exact-head CI run #6020 / GitHub run `47511878199`: both required jobs passed. `quality` completed successfully, including full build, full migration application to disposable PostgreSQL, all qualification steps and the test suite; `web-quality` also passed.
+- Main merge commit: `7616d1bcdf83d3191a431478ab19d79391f75a6a`.
+- Scope was test/CI wiring only: added the ordered capability assertion chain contract to the root test suite, included existing request-context and Runtime-revocation contracts in the normal test list, and removed the superseded manual cutover CI step. No production SQL, grants, roles, migration manifest, Render settings, secrets, deployments or traffic changed.
+- The PR branch had one commit of divergence from current main at merge time; the merge API accepted the exact expected head. The actual compare against then-current main showed only three intended files changed: CI workflow, package test script, and the new capability assertion migration-chain test.
+- This is source/disposable-PostgreSQL qualification only. It does not authorize production migrations or establish live Actor Gateway/Runtime readiness.
+- User-supplied read-only audit output: 16 businesses, all 16 with `is_supplier IS NULL`; supplier classification RPC absent; audit identity could not read `ghm.storage_object` rows; live storage lifecycle constraint still requires `available_at IS NOT NULL` for `deletion_pending`. The psql conditional emitted a warning for an attempted `\\echo` inside a false `\\if` branch; the business count query itself completed. No ACL changes were permitted or made.
+- Follow-up: reconcile the production origin/default/nullability/ACL of the already-existing `business.is_supplier` column and inspect storage row distribution only through the approved read-only audit identity/path. Then qualify the five-migration intermediate prefix on disposable PostgreSQL. Keep `config/production-migration-batches.json` exactly `[]` until the full operational review and explicit approval.
+- No production migration or database write was performed in this task.
