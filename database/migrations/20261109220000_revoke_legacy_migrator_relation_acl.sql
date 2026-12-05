@@ -22,29 +22,7 @@ REVOKE ALL PRIVILEGES ON TABLE
   ghm.opportunity_type
 FROM ghm_migrator;
 
-REVOKE ALL PRIVILEGES ON SEQUENCE
-  ghm.account_identity_id_seq,
-  ghm.business_id_seq,
-  ghm.business_membership_id_seq,
-  ghm.commercial_event_id_seq,
-  ghm.commercial_founding_allocation_id_seq,
-  ghm.commercial_payment_attempt_id_seq,
-  ghm.commercial_payment_transaction_id_seq,
-  ghm.commercial_plan_entitlement_id_seq,
-  ghm.commercial_plan_id_seq,
-  ghm.commercial_plan_price_id_seq,
-  ghm.commercial_plan_version_id_seq,
-  ghm.commercial_provider_event_id_seq,
-  ghm.commercial_subscription_id_seq,
-  ghm.commercial_trial_id_seq,
-  ghm.country_id_seq,
-  ghm.currency_id_seq,
-  ghm.enquiry_id_seq,
-  ghm.opportunity_capability_requirement_id_seq,
-  ghm.opportunity_id_seq,
-  ghm.opportunity_participant_id_seq,
-  ghm.opportunity_type_id_seq,
-  ghm.project_id_seq,
-  ghm.project_quote_id_seq,
-  ghm.review_id_seq
-FROM ghm_migrator;
+-- Use the schema-wide sequence form because later historical migrations may
+-- introduce sequences after the original blanket grants were issued. The
+-- preflight admits no sequence ACL beyond the exact known legacy fingerprint.
+REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA ghm FROM ghm_migrator;
