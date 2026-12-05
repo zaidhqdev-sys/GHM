@@ -350,7 +350,7 @@ const migrate = async (): Promise<void> => {
          )
        ORDER BY relation.relname, grantee, acl.privilege_type
     `);
-    if (remainingDirectRelationPrivileges.rowCount > 0) {
+    if (remainingDirectRelationPrivileges.rows.length > 0) {
       throw new Error(
         `Migration refused: direct ghm_migrator/PUBLIC relation privileges remain after migration execution: ${JSON.stringify(remainingDirectRelationPrivileges.rows)}`,
       );
