@@ -254,6 +254,7 @@ jobs:
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           CREATE DATABASE ghm_migration_prefix_test WITH TEMPLATE ghm_disposable_test OWNER postgres;
           GRANT CONNECT ON DATABASE ghm_migration_prefix_test TO ghm_migrator, ghm_schema_owner, ghm_runtime;
+          GRANT CREATE ON DATABASE ghm_migration_prefix_test TO ghm_schema_owner;
           SQL
 
       - name: Apply migration history through the fifth November migration to disposable PostgreSQL
