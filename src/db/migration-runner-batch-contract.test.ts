@@ -22,3 +22,15 @@ test('the runner verifies applied ledger version/name identity before selecting 
   assert.match(runner, /SELECT version, name, checksum FROM \$\{ledgerTable\}/);
   assert.match(runner, /assertAppliedMigrationNames\(migrations, applied\.rows\)/);
 });
+
+
+test('non-production migration prefix is explicitly pinned and bounded before connecting', () => {
+  assert.match(runner, /GHM_NONPRODUCTION_MIGRATION_MAX_COUNT/);
+  assert.match(runner, /assertNonProductionQualificationTarget\(approvedTarget/);
+  assert.match(runner, /GHM_NONPRODUCTION_DATABASE_NAME/);
+  assert.match(runner, /GHM_NONPRODUCTION_DATABASE_HOST/);
+  assert.match(runner, /assertMatchingPostgresTargets\(/);
+  assert.match(runner, /!\^\[1-5\]\$/);
+  assert.match(runner, /pendingMigrations\.slice\(0, Number\(nonProductionPrefixCount\)\)/);
+  assert.match(runner, /approvedTarget\.databaseName === 'ghm_db'/);
+});
