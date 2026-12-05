@@ -38,7 +38,12 @@ try {
     assert.equal(ledger.rowCount, 1, `Expected migration ${expectedVersion} in ledger`);
 
     const privileges = await client.query(
-      'SELECT has_function_privilege($1,$2,\'EXECUTE\') AS runtime_legacy, has_function_privilege($3,$4,\'EXECUTE\') AS gateway_signed',
+      `SELECT
+         has_function_privilege($1, $2, 'EXECUTE') AS runtime_legacy,
+         CASE
+           WHEN to_regprocedure($4) IS NULL THEN false
+           ELSE has_function_privilege($3, to_regprocedure($4), 'EXECUTE')
+         END AS gateway_signed`,
       ['ghm_runtime', legacySignature, 'ghm_actor_gateway', signedSignature],
     );
     const functions = await client.query(`
