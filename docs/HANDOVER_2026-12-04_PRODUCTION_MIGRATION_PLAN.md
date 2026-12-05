@@ -2506,3 +2506,20 @@ Next safe step: identify the current session identity and effective read privile
 Then `\conninfo` to verify the connection target (do not paste connection strings or secrets). If identity is not `ghm_audit_login`, switch to the already-established read-only audit connection using its existing secure credentials; do not disclose credentials. If identity is `ghm_audit_login` and privilege remains false, stop: ledger SELECT is not authorized for that role, and no grants or role changes are approved. Use an already-authorized source of ledger evidence or request an explicit access decision; do not try to bypass permissions with another role.
 
 No production database changes, grants/revokes, role changes, migrations, environment changes, deployments, or paid infrastructure changes were made. Manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — confirmed ledger denial is the application connection, not audit login
+
+User supplied session identity and connection details from psql:
+- `session_user = ghm_app_user`
+- `current_user = ghm_db_user`
+- database `ghm_db`
+- host is the existing Frankfurt Render Postgres instance
+- `has_table_privilege(current_user, 'ghm.ghm_schema_migrations', 'SELECT') = false`
+- connection is SSL; backend PID 2681064 at time of check.
+
+This confirms the attempted ledger read was made through the Resource API application login, not `ghm_audit_login`. The permission denial is expected for this principal and is not evidence that the audit role itself lacks access. No attempt to grant application access is appropriate.
+
+Next action: use the already-open, separately authenticated read-only `ghm_audit_login` psql terminal (the existing audit connection), verify `session_user/current_user` there, then run the bounded SELECT against `ghm.ghm_schema_migrations`. If that terminal is no longer connected or its identity is not `ghm_audit_login`, stop and reconnect using its existing secure connection method; do not paste credentials and do not grant additional permissions. Keep the production manifest empty and do not deploy/run migrations until ledger state is reconciled.
+
+No production database changes, grants/revokes, role changes, migrations, environment changes, deployments, or paid infrastructure changes were made. Manifest remains `[]`.
