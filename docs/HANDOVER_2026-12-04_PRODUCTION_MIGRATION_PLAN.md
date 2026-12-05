@@ -3039,3 +3039,37 @@ Next safe step: reconcile the single newer mainline handover commit non-destruct
 - Discovered the existing Render Postgres resource `ghm-db` (Frankfurt, `ghm_db`) and ran only a read-only identity probe. Render's query connector reported `session_user=ghm_app_user`, `current_user=ghm_db_user`, `current_database=ghm_db`, `transaction_read_only=on`. This is not the dedicated audit identity, so it is deliberately not used for the production planner or treated as acceptable substitute. No ledger query, privilege change, SET ROLE, migration, or write was attempted.
 - Therefore the five-migration live planning gate remains outstanding. The exact safe next operation is for the user to run `npm run plan:migrations:production` from the GHM repository in an environment already configured with the existing dedicated `GHM_MIGRATION_AUDIT_DATABASE_URL`, `GHM_MIGRATION_AUDIT_DATABASE=ghm_db`, `GHM_MIGRATION_AUDIT_HOST`, and `DATABASE_SSL=true`; do not paste or disclose the URL/secret. With batch manifest empty, planner should report `NO_AUTHORIZED_BATCH` / `PLAN_ONLY_NOT_EXECUTABLE`; that is expected and does not authorize migration. Capture its read-only report for checksum/history review. If the gate specifically requires a selected batch, obtain explicit authorization before any manifest edit; do not change `[]` unilaterally.
 - No repository changes to PR branch, no production ACL/role changes, no migration execution, no environment/secret changes, no deployment, no paid infrastructure. Production batch manifest remains `[]`.
+
+## 2026-12-05 — PR #333 live read-only production planner reconciliation
+
+PR #333 (`fix(db): defer supplier Runtime revoke until signed v2 cutover`) remains draft and unmerged. Its exact head is `0eabbaaf6025f8c126b257aa3f2fb541e71ae5e3`; CI run #6066 passed for that head. No review evidence or authorization to execute production migrations is implied by this planner result.
+
+The live planner was built and run from the isolated worktree `C:\GHM-pr333-planner` at the exact PR #333 head. `npm ci` and `npm run build` succeeded. Installation reported three high-severity npm audit findings, and the `argon2@0.41.1` install script was not approved. No audit fix or script approval was performed.
+
+The existing environment file was loaded using `DOTENV_CONFIG_PATH`; its contents and credentials were not printed or copied. The live database connection verified TLS and used `ghm_audit_login` against `ghm_db`. The transaction was read-only.
+
+Live reconciliation results:
+- Source migrations: 152
+- Production migration ledger rows: 105
+- Current source migrations applied: 95
+- Ledger-only historical rows: 10
+- Pending source migrations: 57
+- Pending allowlist entries: 57; all pending entries accounted for
+- Canonical checksum matches: 24
+- Legacy CRLF checksum matches: 62
+- Historical exception checksum matches: 9
+- Checksum mismatches: 0
+- Migration name mismatches: 0
+- Retained historical entries verified: 10/10
+- Unrecognized ledger-only entries: 0
+- Redundant or orphaned production exceptions: 0
+- Invalid or omitted pending allowlist entries: 0
+- Actor Gateway principal preflight: passed
+
+The planner executed zero SQL migrations. `execution_performed=false` and `production_execution_authorized=false`. The production pending-migrations manifest remains exactly `[]`. The planner returned `NO_AUTHORIZED_BATCH` and `PLAN_ONLY_NOT_EXECUTABLE`, with exit code 2 as expected for an empty execution manifest.
+
+Scope limitation: this run establishes live read-only ledger, checksum, retained-history, principal, and pending-allowlist reconciliation. It did not select or simulate a five-migration batch. The five-migration prefix selection and compatibility review therefore remain outstanding. In particular, source-backed qualification must still establish caller-compatible cutovers, Runtime and Actor Gateway deployment compatibility, backup/restore evidence, and rollback readiness.
+
+PR #333 must remain draft and unmerged until that five-migration batch planning and review evidence is complete. Do not mark the PR ready, populate the production manifest, or execute migrations without the required explicit approval and verified procedure.
+
+No production SQL migration, database write, ACL or role change, credential or secret change, environment change, deployment, or infrastructure change was performed. No additional paid infrastructure was created.
