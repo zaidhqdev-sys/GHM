@@ -447,8 +447,7 @@ The 40 signatures group as follows (argument types are the PostgreSQL function s
 | 1 | `assert_actor_gateway_capability(bigint,text,bigint,uuid,text,text)` | `20261111060000` final request-context assertion; foundation `20261111020000` | Shared signed assertion used by capability, supplier, profile, registration, saved-business, hours, trust, logo, storage and Business Capability readers |
 | 2 | `assert_actor_gateway_commercial_document_authority(bigint,bigint,uuid,text,text)` | `20261116170000` | `POST /v1/owner/commercial-document-approval-authority` |
 | 3 | `assert_actor_gateway_commercial_document_approval(bigint,bigint,uuid,text,text)` | `20261116180000` | `POST /v1/owner/commercial-document-approval` |
-| 4 | `assert_actor_gateway_commercial_payment_prepare(bigint,bigint,uuid,text,text)` | `20261116190000` | `POST /v1/commercial/payment-prepare` (separately feature/launch gated) || 5 | `gateway_create_business_capability(bigint,bigint,uuid,text,text,jsonb)` | `20261120010000` | `POST /v1/business-capabilities` (route registered only when `businessCapabilityCreateEnabled`) |
-| 6 | `gateway_create_campaign(bigint,bigint,uuid,text,text,bigint,text)` | Manual cutover `20261112160000_campaign_directory_review_actor_gateway.sql` | `POST /v1/campaigns` |
+| 4 | `assert_actor_gateway_commercial_payment_prepare(bigint,bigint,uuid,text,text)` | `20261116190000` | `POST /v1/commercial/payment-prepare` (separately feature/launch gated) || 5 | `gateway_create_business_capability(bigint,bigint,uuid,text,text,jsonb)` | `20261120010000` | `POST /v1/business-capabilities` (route registered only when `businessCapabilityCreateEnabled`) || 6 | `gateway_create_campaign(bigint,bigint,uuid,text,text,bigint,text)` | Manual cutover `20261112160000_campaign_directory_review_actor_gateway.sql` | `POST /v1/campaigns` |
 | 7 | `gateway_get_business_directory_review_presentation(bigint,bigint,uuid,text,text,bigint)` | Same Campaign cutover | `GET /v1/businesses/:businessId/directory-review-presentation` |
 | 8 | `gateway_update_campaign(bigint,bigint,uuid,text,text,bigint,text,text)` | Same Campaign cutover | `PATCH /v1/campaigns/:campaignId` |
 | 9 | `gateway_calculate_business_trust_score(bigint,bigint,uuid,text,text,bigint)` | `20261111150000` | `POST /v1/trust-scores/:businessId/calculate` |
@@ -898,7 +897,6 @@ Read-only Render inspection on 2026-12-04 confirmed:
 
 Fresh logs for the 2026-12-03 Runtime attempt show TypeScript build success, followed by createApp throwing: GHM_ACTOR_GATEWAY_URL is required when production storage is enabled. A later instance printed GHM Core Engine listening on port 10000, but Render then reported port scan timeout with no open ports detected. The deployment remained update_failed. This confirms the URL variable is missing/empty in the deployed Runtime configuration at that attempted boot; it does not reveal any secret value.
 ### Operational conclusion
-
 Do not set GHM_ACTOR_GATEWAY_URL to https://ghm-actor-gateway.onrender.com yet. That URL resolves to an existing public Free Render service, but the service has no successful deployment, its latest recorded startup failed, it has not passed /healthz or typed operation qualification, and its public 0.0.0.0/0 ingress plus Free plan do not satisfy the documented production isolation/availability requirement. Setting the Runtime URL now would merely replace the confirmed missing-variable startup failure with a dependency on an unqualified Gateway.
 
 The recorded Gateway environment variable names do not cure the live production database ACL failure: ghm_actor_gateway still lacks schema ghm USAGE before the relevant migrations are applied, and the committed production migration batch manifest is empty. Do not hand-grant privileges or trigger a deployment as a workaround.
@@ -1347,7 +1345,6 @@ No production database was accessed or changed. No production SQL, grants, roles
 ### Next action
 Inspect the current Actor Gateway capability assertion SQL and its signer/client tests, reconcile the v1/v2 mismatch without reducing cryptographic binding, then inspect exact direct ACL diagnostic from a fresh CI run. Re-run exact-head CI only after these contracts are consistent.
 
-
 ## 2026-12-04 follow-up — PR #329 HMAC assertion contract investigation (cutover remains blocked)
 
 ### Source evidence from current main
@@ -1681,3 +1678,46 @@ Re-read the current production migration allowlist, the migration SQL and the la
 - Current source blobs inspected: principal guard `cc33de29c6f155760783be9061cab33fd06006c4`; PUBLIC default privilege migration `787908157add595911f6db5cbbc4e8700dfee127`; search-path migration `d0d3ce9eb9d76ac23ba6ec9d8f27df7ec30f73df`; Campaign cutover `14052c3b07f3ceb90b4170d8c56555588fe60ad7`; Campaign rollback `447ca9648b4a9bb2dd03453f62c59e2ad24aa118`.
 - The pending-migration list was read from `config/pending-migrations.production.json` (blob `44a0c16c527ff497ba8a90583f7b77074b386aa9`).
 - This task performed source and handover reads only after the preceding read-only catalog inventory. No production SQL, migration, manual cutover, role, grant, secret, environment variable, Render setting, deployment, branch or PR disposition was changed. The migration manifest remains `[]`.
+
+## 2026-12-05 production batch selector: overlapping signed cutover dependencies make queue unschedulable
+
+### Current source and repository state
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md`, this handover, current `main`, the pending migration queue, production batch selector/tests, and related PR/branch history.
+- Current `main` is `fa994f7361873014f7aa1f5722e593bee40404bb`; production batch manifest `config/production-migration-batches.json` remains exactly `[]`.
+- Current pending queue contains 52 migrations. The relevant entries are:
+  - Position 12: `20261110260000_gateway_supplier_classification_cutover`.
+  - Position 14: `20261110270000_gateway_business_profile_update`.
+  - Position 16: `20261111030000_bind_supplier_gateway_actor_to_signed_assertion`.
+  - Position 17: `20261111040000_bind_business_profile_gateway_actor_to_signed_assertion`.
+- Current `src/db/migration-batches.ts` sets `MAX_PRODUCTION_MIGRATIONS_PER_BATCH=5` and requires each selected batch to be the exact next contiguous pending prefix. Its `REQUIRED_SIGNED_CUTOVER_REPLACEMENTS` requires both cutover/replacement pairs to be complete in the applied-plus-selected state.
+- Inspected the exact SQL: migration 12 revokes `ghm_runtime` EXECUTE on the legacy supplier classification RPC; migration 14 revokes `ghm_runtime` EXECUTE on the legacy Business profile RPC. Their signed assertion replacements are migrations 16 and 17 respectively.
+
+### Proven scheduling contradiction
+- Any batch containing position 12 must also include position 16 or the supplier dependency check rejects it.
+- Because the queue is contiguous, that same batch necessarily contains position 14. It must therefore also include position 17 or the Business-profile dependency check rejects it.
+- A contiguous batch beginning at position 12 and ending at position 17 contains six migrations (12, 13, 14, 15, 16, 17), exceeding the hard five-migration ceiling.
+- Splitting earlier does not help: a batch ending at 12–15 fails the supplier and/or Business-profile dependency check; a batch that postpones position 12 cannot begin after it because the selector only accepts the next contiguous pending prefix. A replacement cannot be applied in an earlier batch because it occurs later in the ordered queue.
+- Independently simulated the current selector's exact dependency logic against the 17-entry pending prefix and the five-entry maximum. The search found **no valid contiguous batch partition**.
+- The current tests cover each cutover/replacement pair in isolation and a completed supplier pair, but do not test both overlapping pairs in the actual queue. They also test the five-entry cap separately, so the contradiction escaped existing unit coverage.
+
+### Existing work and PR disposition
+- PR #319, which established the five-migration hard ceiling, is closed and merged (head `839d89eb3865bd4dde8c6ca5b78019d20991bd05`). Do not weaken the ceiling as a quick workaround.
+- PR #285 remains open/draft and is an older production-batch execution proposal based on a different earlier implementation; it is not a current-main fix for this selector contradiction.
+- PR #297 is closed unmerged. Its branch `feature/explicit-production-migration-batches` is preserved.
+- PR #330 remains open/draft on branch `test/capability-assertion-migration-chain-20261204`, current head `bfa0d8826bd51e678c5139cea81d868b2a9f2272`, base SHA `10e4224d32d402140c8b98f020c83a39c106d5b6`; GitHub reports `mergeable=false`. A pull_request workflow-run lookup for this exact current head returned no runs. The earlier successful #6014 run documented for head `5ee99187ad1e93d7b5a86b2bf35b4a9503b937e6` does not qualify current head `bfa0d88`. PR #330's capability assertion test/CI changes do not fix the batch dependency contradiction.
+- Existing historical branches `feat/actor-gateway-production-migration-batches`, `feat/production-migration-batches-mainline-20261123`, and `fix/production-migration-batch-size-cap` were checked. The last is the merged PR #319 head; none is an active open PR proposing a fix for the overlapping signed cutover dependencies.
+
+### Required correction and safety decision
+- Do not increase the five-migration ceiling, bypass the dependency guard, reorder the queue, skip migrations, manually apply replacement SQL, or populate the production batch manifest.
+- The actual migration SQL revokes the legacy Runtime grants in positions 12 and 14. Therefore merely weakening the selector guard to permit those revocations in separate batches would create an intermediate state without the signed replacement path.
+- A source-level remediation must preserve the legacy Runtime caller until its corresponding signed replacement is installed, while retaining contiguous order and the five-entry ceiling. One viable design to evaluate is to defer the Business-profile Runtime revoke from migration 14 to a new later cutover migration after migration 17; this would require a checksum-aware review of the still-pending migration, exact caller compatibility evidence, a new forward migration and updated dependency tests. This is a design candidate, not an approved change.
+- The supplier pair can fit within a five-entry batch beginning at position 12 only if the Business-profile cutover at position 14 is no longer revoked before its signed replacement at position 17. That would still not establish deployed Actor Gateway/Runtime caller readiness; those operational prerequisites remain independent.
+- Do not edit SQL, add a migration, create a branch/PR, merge/close PRs, change Render configuration, or mutate production in this task. The next code task should be a focused correction on a justified existing workstream after the owner has reviewed the caller-compatibility design. Do not create another PR simply to report or close this finding.
+
+### PR #330 validation correction
+- The previously recorded #330 successful exact-head CI applies only to `5ee99187ad1e93d7b5a86b2bf35b4a9503b937e6`. Current open PR head is now `bfa0d8826bd51e678c5139cea81d868b2a9f2272`; no pull_request workflow runs were returned for that exact head.
+- Treat #330 as unqualified at its current head until it is refreshed against current `main` and exact-head CI completes. No PR update or rebase was performed.
+
+### Change boundary
+- This task used read-only GitHub source, branch, PR and workflow-run inspection plus a pure in-memory scheduling simulation. No source code, PR disposition, branch, migration manifest, database, role, grant, secret, Render configuration, deployment, or product data was changed.
+- Actor Gateway and Runtime deployment prerequisites remain unresolved. Production migration manifest remains exactly `[]`.
