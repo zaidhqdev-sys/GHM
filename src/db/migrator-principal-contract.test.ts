@@ -14,8 +14,9 @@ test('migration runner verifies the dedicated migrator role before SET ROLE', ()
   assert.match(migrationRunner, /membership\.set_option = true/);
   assert.match(migrationRunner, /has_database_privilege\('ghm_migrator'/);
   assert.match(migrationRunner, /has_schema_privilege\('ghm_migrator'/);
-  assert.match(migrationRunner, /has_table_privilege\('ghm_migrator'/);
-  assert.match(migrationRunner, /has_sequence_privilege\('ghm_migrator'/);
+  assert.match(migrationRunner, /direct_relation_privileges/);
+  assert.match(migrationRunner, /aclexplode\(/);
+  assert.match(migrationRunner, /direct_relation_privilege_acl/);
   assert.match(migrationRunner, /direct_membership_count/);
   assert.match(migrationRunner, /migrator_member_count/);
   assert.match(migrationRunner, /schema_owner_membership_count/);
