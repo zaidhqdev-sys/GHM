@@ -352,7 +352,7 @@ const migrate = async (): Promise<void> => {
     `);
     if (remainingDirectRelationPrivileges.rows.length > 0) {
       throw new Error(
-        `Migration refused: direct ghm_migrator/PUBLIC relation privileges remain after migration execution: ${JSON.stringify(remainingDirectRelationPrivileges.rows)}`,
+        `Migration refused: direct ghm_migrator relation privileges remain after migration execution (ghm_migrator/PUBLIC): ${JSON.stringify(remainingDirectRelationPrivileges.rows)}`,
       );
     }
     await client.query('COMMIT');
