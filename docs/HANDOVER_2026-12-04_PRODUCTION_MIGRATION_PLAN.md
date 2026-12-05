@@ -2809,3 +2809,52 @@ The three-commit-behind count corrects the previous handover's two-commit estima
 Current source review confirms the later shared-v2 migration itself defines the seven-argument supplier wrapper and context-bound verifier. The branch's added DROP IF EXISTS for that exact seven-argument signature may be redundant and potentially obscures dependencies; the early Runtime revocation deferral also remains incomplete without a later guarded revocation. Therefore do not treat these three branch edits as a completed fix or merge them.
 
 Next step is a controlled local checkout/reconciliation on the user's preserved worktree, or a properly constructed merge commit with full tree inspection, then implement the missing later guarded Runtime revocation and exact migration-15 prefix test. No PR, no CI run, no production SQL/ACL/secret/env/deployment/infrastructure change. Production manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — supplier Runtime revocation moved behind signed-v2 prerequisite
+
+A fresh implementation branch was created from current main: `fix/supplier-runtime-revoke-after-v2-20261205`. It is 4 commits ahead and 0 behind main at the latest comparison.
+
+### Changes on the branch
+
+1. `20261110260000_gateway_supplier_classification_cutover.sql`: removed the premature revocation of `ghm.update_business_supplier_classification(bigint,bigint,boolean)` from `ghm_runtime`. The old unsigned Gateway wrapper is still created and is only an intermediate migration state; the next signed migration replaces it.
+2. `20261111060000_bind_gateway_assertions_to_request_context.sql`: after creating and granting the seven-argument v2 context-bound supplier wrapper, added a guarded precondition checking exact argument types, owner `ghm_schema_owner`, pinned `search_path=pg_catalog, ghm`, and EXECUTE for `ghm_actor_gateway`. It also asserts that `ghm_runtime` still has the legacy RPC EXECUTE privilege, then revokes PUBLIC and Runtime EXECUTE. Since this is within the migration transaction, any failed prerequisite aborts the cutover.
+3. Updated `business-supplier-classification-migration-contract.test.ts` to assert that the early migration does not revoke Runtime EXECUTE and the v2 migration includes the guarded revocation.
+
+### Not yet qualified / blockers before merge
+
+- No GitHub Actions run has been triggered for this branch and no local test runner is available in this GitHub-only editing session. Do not describe this as tested or merge-ready.
+- The existing PostgreSQL supplier qualification script validates the final seven-argument contract and expects Runtime direct RPC denial, but it does not yet exercise a database checkpoint exactly after migration 15 with Runtime EXECUTE retained, nor verify the transition to denial after migration 20. Add this intermediate-prefix test before merge.
+- The guard uses `oidvectortypes(p.proargtypes)` for exact type matching and `p.proconfig` for search_path. Confirm both representations against the disposable PostgreSQL harness; test the guarded DO block in the full migration chain.
+- Check all five-migration batch boundaries and pending allowlist/checksum tooling after the SQL edits. The pending production allowlist and execution manifest on main have not been modified. Production execution manifest remains `[]`.
+- The migration-15 prefix still has an unsigned supplier wrapper until migration 16 replaces it with the v1 signed wrapper; the current application uses v2 and does not call that intermediate SQL wrapper. The critical safety property is retaining the Runtime legacy grant until the v2 wrapper exists, but the intermediate database checkpoint must explicitly prove the caller boundary is not exposed to an incompatible application deployment.
+- No PR created, no merge, no production SQL/ACL/secret/environment/deployment/infrastructure change.
+
+Next: add a disposable PostgreSQL test harness that applies the chain to exactly the migration-15 and migration-20 checkpoints, checks signed v2 supplier call success and Runtime legacy permission state at each checkpoint, then run targeted Node tests and full disposable migration qualification. Only then consider one integration PR.
+
+
+## 2026-12-05 follow-up — supplier cutover checkpoint qualification added (not executed)
+
+Working branch: `fix/supplier-runtime-revoke-after-v2-20261205`.
+
+### Added qualification coverage
+
+- Expanded the non-production migration runner's explicitly approved checkpoint list to include `20261111020000` (migration 15) and `20261111060000` (migration 20), retaining the prior reviewed checkpoint.
+- Added `scripts/qualify-supplier-runtime-cutover-prefix.mjs`. It is explicitly non-production-only and checks the migration ledger, exact Runtime legacy RPC EXECUTE state, seven-argument signed-v2 wrapper presence, wrapper owner, pinned search_path, Gateway EXECUTE and PUBLIC ACL.
+- Added CI steps to apply migration 15 to the isolated PostgreSQL clone, assert Runtime EXECUTE is retained and v2 wrapper absent, apply migration 20, then assert Runtime EXECUTE is revoked and signed-v2 wrapper is correctly owned and permissioned.
+- The production migration batch file and production pending allowlist were not edited.
+
+### Current branch comparison
+
+Latest observed compare: branch is 8 commits ahead and 1 behind current main. The one-behind commit is the newer mainline handover update. Branch diff currently contains six files: CI workflow, two migration SQL files, the new qualification script, the supplier migration contract test, and non-production migration runner. Do not force-update or overwrite the branch. Reconcile the docs-only main commit before merge.
+
+### Not yet qualified
+
+- No local Node/PostgreSQL test execution was available in this GitHub-only session.
+- No GitHub Actions run has executed for this branch. CI has not been triggered; no PR has been created.
+- The checkpoint script validates catalog/ACL state; it does not itself execute a signed supplier write at migration 15. This is intentional because the seven-argument v2 wrapper is introduced at migration 20. The live application must not be deployed against an intermediate prefix where its v2 call contract is absent.
+- Verify PostgreSQL 18 `oidvectortypes` / `proconfig` representations, the transactional revocation guard, full migration chain, existing supplier PostgreSQL fixture qualification, and batch planner output in CI.
+- Review that migration 15's ledger boundary corresponds exactly to the intended batch sequencing; current source migration ordering confirms 11020000 is item 15 and 11060000 is item 20 in the relevant ordered sequence.
+- Keep manifest `config/production-migration-batches.json` as `[]`; no production migration, role/ACL, secret, environment, deployment, or infrastructure change.
+
+Next safe step: reconcile the single newer mainline handover commit non-destructively, then run the qualification on disposable PostgreSQL and inspect CI results before deciding whether this should be integrated with the existing supplier-classification PR rather than opening a duplicate.
