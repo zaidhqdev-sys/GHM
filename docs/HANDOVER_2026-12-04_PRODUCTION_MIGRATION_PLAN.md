@@ -2071,3 +2071,64 @@ Operational disposition:
 - Do not change Render environment variables, set a startup stage to mask missing functions, weaken the startup assertion, or manually grant privileges.
 - Keep `config/production-migration-batches.json` exactly `[]`; no production migration, grant, role change, data change, secret/config change, deployment, restart, or traffic change was performed.
 - Next safe source task: map the exact required Actor Gateway function allow-list and SECURITY DEFINER hardening predicates to their ordered pending migration prerequisites, then qualify the complete sequence in disposable PostgreSQL. Any production rollout remains a separately reviewed and explicitly authorized decision.
+
+
+## 2026-12-05 follow-up — complete Actor Gateway startup prerequisite map
+
+### Governing objective and current source contract
+Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md`. Product-first direction remains Connect and QuoteFlow on GHM; no speculative infrastructure or duplicate architecture. The current startup contract in `src/actor-gateway/database-privileges.ts` has an exact 40-signature executable allow-list. The default stage is `pre_campaign_review`, which omits only the three campaign/review functions. `pre_business_capability_create` omits only the single Business Capability create signature. `full` requires all 40.
+
+### Source-confirmed function ownership map
+
+| Current startup function family | Source migration / cutover | Functions covered |
+|---|---|---|
+| Principal schema access | Migration `20261110210000` | Grants `ghm` schema USAGE and installs `assert_actor_gateway(bigint)`; that helper is subsequently revoked from all application roles in `20261112070000`. |
+| Capability catalogue/drafts/lifecycle | Migrations `20261110250000`, `20261111020000`, `20261111060000` | `gateway_list_capabilities`, `gateway_create_capability_draft`, `gateway_update_capability_draft`, `gateway_transition_capability_lifecycle`; signed/context-bound overloads replace earlier unsigned overloads. |
+| Supplier classification | Migrations `20261110010000`, `20261110260000`, `20261111030000`, `20261111060000` | `gateway_update_business_supplier_classification`; the final signature is request-context-bound. |
+| Business profile | Migrations `20261110270000`, `20261111040000`, `20261111060000` | `gateway_update_business_profile`; final request-context-bound signature. |
+| Actor identity and registration identity | Migrations `20261110220000`, `20261110230000`, `20261110233000`, `20261111050000`, `20261111060000` | `gateway_get_actor_identity`, `gateway_read_business_registration_identity`, `gateway_update_business_registration_identity`; final request-context-bound signatures. |
+| Business Capability evidence and verification | Migration `20261111070000` | `gateway_replace_business_capability_assertions`, `gateway_transition_business_capability_verification`, `gateway_transition_business_capability_evidence`, `gateway_submit_business_capability_evidence`. |
+| Saved businesses | Migration `20261111100000` | `gateway_list_saved_businesses`, `gateway_get_saved_business`, `gateway_create_saved_business`, `gateway_delete_saved_business`. |
+| Business hours | Migrations `20261111130000`, `20261111140000` | `gateway_replace_business_hours`, `gateway_get_business_hours`. |
+| Trust scores | Migrations `20261111150000`, `20261111170000` | `gateway_calculate_business_trust_score`, `gateway_get_trust_score`, `gateway_list_trust_scores`. |
+| Business logo | Migration `20261111160000` | `gateway_set_business_logo_object`. |
+| Connect business provisioning | Migration `20261112080000` | `gateway_provision_connect_business`. |
+| Storage metadata create/read/deletion-pending | Migration `20261112140000` | `gateway_storage_create_pending`, `gateway_storage_get_object`, `gateway_storage_mark_deletion_pending`. |
+| Storage provider-confirmed availability/deletion | Migration `20261112150000` | `gateway_storage_mark_available`, `gateway_storage_mark_deleted`; both require a separate provider attestation, and the verifier itself is not executable by the gateway. |
+| Campaign and directory-review operations | Manual cutover `database/cutovers/20261112160000_campaign_directory_review_actor_gateway.sql` | `gateway_create_campaign`, `gateway_update_campaign`, `gateway_get_business_directory_review_presentation`. This is not a migration and is not run by the migration planner/runner. It requires `session_user=ghm_migrator` and `current_user=ghm_schema_owner`, and has a paired rollback file. The startup default `pre_campaign_review` deliberately excludes only these three until the cutover and caller readiness are separately proven. |
+| Commercial document approval authority | Migrations `20261116170000`, `20261116180000` | `gateway_manage_commercial_document_approval_authority`, `gateway_approve_commercial_document_version`, plus their separate assertion helpers. |
+| Commercial payment preparation | Migration `20261116190000` | `gateway_prepare_commercial_payment_with_consent`, plus its separate assertion helper. |
+| Business Capability creation | Migrations `20261120010000`, `20261120011000` | `gateway_create_business_capability`; the companion migration extends the signed assertion operation allow-list. This is the one signature omitted by `pre_business_capability_create`. |
+
+### Cross-cutting SECURITY DEFINER prerequisites
+
+The live diagnostic's large `unsafe_security_definer_functions` result is explained by the source sequence that must normalize every privileged function, not by a reason to weaken startup:
+
+1. Migration `20261112050000_revoke_public_default_function_execution.sql` executes `ALTER DEFAULT PRIVILEGES FOR ROLE ghm_schema_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`. The current diagnostic's `unsafe_function_defaults=false` was not a complete check: it checked for explicit unsafe EXECUTE grants but did not assert that the required global default-ACL row exists. The production startup SQL explicitly fails if that global row is absent.
+2. Migration `20261112090000_pin_security_definer_search_path.sql` first requires every existing SECURITY DEFINER function in schema `ghm` to already be owned by `ghm_schema_owner`; only after that preflight does it set every such function's search path to exactly `pg_catalog, ghm, pg_temp`. It does not repair incorrect ownership. Its owner preflight must be qualified against the complete disposable migration chain before any production batch is considered.
+3. Later gateway migrations that introduce SECURITY DEFINER wrappers either explicitly set the required `pg_temp`-last search path or rely on the earlier normalizer only for functions created before it. Recheck the exact live catalog after the complete ordered chain, not after a partial prefix.
+
+The startup SQL also independently rejects PUBLIC-executable SECURITY DEFINER functions and function EXECUTE grantees other than the owner and `ghm_actor_gateway`. Do not interpret the large unsafe list as permission to bulk-change ownership manually.
+
+### What the live diagnostic establishes
+
+The completed read-only query evaluated named role `ghm_actor_gateway` (not the connected audit login) and returned:
+- database CONNECT true; schema `ghm` USAGE false; no direct relation privileges;
+- no gateway-executable functions in `ghm`;
+- no runtime-executable gateway/assertion functions in `ghm`;
+- no PUBLIC-executable SECURITY DEFINER functions in the query's result;
+- a non-empty set of SECURITY DEFINER functions failing the owner/search_path predicate;
+- `runtime_column_insert_privileges=true`, which is diagnostic context but is not itself a startup failure predicate.
+
+This confirms the service cannot satisfy even its default pre-campaign startup stage against the current live ACL state. The exact missing/unsafe checks must be re-run using the startup SQL itself after a separately approved and fully qualified production migration sequence. Do not use a temporary startup stage to bypass absent functions or ACL requirements.
+
+### Release sequencing / decision
+
+- The strict migration selector remains contiguous and capped at five migrations per batch. The first five pending migrations are unrelated to the Actor Gateway principal/function allow-list; the principal migration is sixth in the reviewed sequence. The later default-ACL and SECURITY DEFINER normalization migrations are additional ordered prerequisites.
+- The full 40-function list cannot be established by the first principal migration or a single five-migration batch. The campaign/review trio is a separate manual cutover and must not be mistaken for an automatically applied migration.
+- Legacy Runtime callers and all paired manual cutovers must be checked before any legacy grants are revoked. A gateway function's presence in SQL is not proof that its HTTP route is deployed or that its caller is switched.
+- Production manifest remains exactly `[]`. No migration, cutover, SQL write, grant/revoke, ownership change, role change, secret/config change, Render deployment/restart, or traffic change was performed. No paid infrastructure was added.
+
+### Next safe qualification task
+
+Use disposable PostgreSQL to run the complete ordered migration chain (within the existing qualification harness) through the latest Actor Gateway function migrations, including the global default-ACL and SECURITY DEFINER normalizer prerequisites. Verify the normalizer's ownership preflight, the exact 40-signature startup SQL for each intended stage, PUBLIC/Runtime/grantee checks, and the separate campaign cutover/rollback rehearsal. Keep all production actions out of this qualification. Then map the actual Connect/Runtime caller readiness and existing cutover gates before proposing any contiguous production batch.
