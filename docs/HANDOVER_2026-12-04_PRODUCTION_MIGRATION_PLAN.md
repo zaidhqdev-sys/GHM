@@ -2532,3 +2532,12 @@ The latest user-provided output again shows `session_user=ghm_app_user`, `curren
 Do not repeat the identity query in this same terminal. User needs to switch to the separate psql terminal/window that was previously connected with the existing `ghm_audit_login` credentials. Confirm only the first two identity fields in that terminal; do not request or expose passwords/connection strings. If they no longer have that separate connection available, stop and determine the approved existing audit connection procedure; no grants or role changes.
 
 No database changes or deployment actions. Production manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — second psql window also uses application credentials
+
+User checked the supposed second terminal and again received `session_user=ghm_app_user`, `current_user=ghm_db_user`, database `ghm_db`. This confirms both terminal windows are using the same application database credentials; the dedicated `ghm_audit_login` session has still not been established. Do not repeat identity checks in these application sessions, do not grant ledger access to the application role, and do not infer audit-role permissions from these results.
+
+Next safe action is to open a genuinely new psql connection specifying `user=ghm_audit_login` and the existing Frankfurt Render database host, database `ghm_db`, port 5432, and SSL required. Let psql prompt for the audit role's existing password; do not put credentials in command history or paste them into chat. First verify `session_user` and `current_user`; only if the session is actually `ghm_audit_login` proceed to the bounded ledger SELECT. If the audit credential is unavailable, stop and recover the approved credential source; no grants, role changes, migrations, or deployment.
+
+No production database changes or deployment actions. Production migration manifest remains `[]`.
