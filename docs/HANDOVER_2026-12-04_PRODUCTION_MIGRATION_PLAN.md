@@ -1807,3 +1807,23 @@ A read-only query was run against Render Postgres ghm-db (dpg-dag0sdtbedkc7389vi
 
 #### Next single action
 Obtain a fresh read-only production migration reconciliation using the existing dedicated ghm_audit_login connection (the existing audit terminal / planner path), and record the exact applied versions, pending prefix and checksums against current main. Do not select a batch or execute migrations as part of that audit. The current Render query connection cannot read the ledger, and the 2026-12-04 planner snapshot is historical. After the fresh ledger result, review only the first required foundation batch and its caller/backup/role prerequisites; keep the manifest empty until separately reviewed and explicitly authorized.
+
+
+### 2026-12-05 — Fresh audit reconciliation and Actor Gateway queue position
+
+Fresh output supplied from the production planner on current main; build completed successfully. This was READ_ONLY_PLAN_ONLY with execution_performed=false, sql_migrations_executed=0, session_user/current_user ghm_audit_login, database ghm_db, transaction_read_only=on, and verified TLS.
+- Source migrations: 150. Production ledger rows: 105 (95 matching current source, 10 registered ledger-only historical entries).
+- Checksum reconciliation: 24 canonical, 62 legacy-CRLF, 9 historical-exception matches; zero checksum mismatches and zero name mismatches.
+- Retained history: 10/10 verified; no retained failures, unrecognized ledger-only entries, redundant exceptions or orphaned exceptions.
+- Pending migrations: 55. Pending allowlist: 55, complete and valid; no omitted or invalid entries.
+- Actor Gateway principal preflight: PASS. ghm_actor_gateway role attributes are LOGIN/NOINHERIT with no elevated attributes; exact bounded membership is ghm_db_user -> ghm_actor_gateway with ADMIN true, INHERIT false, SET false. Planner explicitly states schema USAGE and assert_actor_gateway grants are created by migration 20261110210000 and are not expected before it.
+- Batch status: NO_AUTHORIZED_BATCH; manifest remains exactly []. Release gates confirm no reviewed batch selectable and production execution unauthorized. Verdict PLAN_ONLY_NOT_EXECUTABLE.
+
+Queue implications for the Actor Gateway startup issue:
+- The first six entries of the live pending queue are: (1) 20261110010000_add_business_supplier_classification; (2) 20261110100000_create_account_onboarding_progress; (3) 20261110120000_create_business_relationship_outcome_read_models; (4) 20261110140000_allow_pending_storage_object_cleanup; (5) 20261110160000_add_admin_capability_catalogue_governance; (6) 20261110210000_add_actor_gateway_principal_guard.
+- The batch selector enforces an exact contiguous pending prefix and a hard maximum of five migrations per batch. Therefore the gateway principal guard cannot be selected as the first production batch: the first five pending migrations must be qualified and applied as the preceding batch before the gateway foundation becomes the next prefix.
+- The first-five SQL wrappers were previously confirmed, and the compiled production migration runner's transaction/wrapper/ledger atomicity was qualified on a disposable local PostgreSQL 18 database (see 2026-12-03 entries). Those tests do not qualify the semantics/security of the five actual production migrations.
+- The first five migrations have now been inspected at source level for their purpose and direct grants. This is not yet a complete production semantic qualification or a reviewed batch. In particular, no production batch has been composed, no manifest entry added, and no production execution authorized.
+- Next work is to finish a focused semantic/security and operational prerequisite review of only these first five migrations, including existing app dependencies, data effects, ownership/grants, backup/restore readiness and migration execution role behavior. Then review the exact proposed first batch and required approval separately. Keep manifest [] until that review is complete and explicit authorization is given.
+
+No production database state, migrations, roles, grants, secrets, Render settings, service deployments, or traffic were changed by this audit or source review. No PR or branch was created.
