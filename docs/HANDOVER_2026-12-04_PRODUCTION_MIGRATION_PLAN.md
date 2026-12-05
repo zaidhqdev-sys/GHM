@@ -197,7 +197,6 @@ This follow-up used read-only GitHub source/PR/CI and Render service/deployment/
 
 
 ## 2026-12-04 follow-up — Actor Gateway function-to-migration dependency matrix (source review)
-
 ### Exact startup inventory
 
 Re-read current-main `src/actor-gateway/database-privileges.ts`. Its 40 expected executable signatures comprise:
@@ -398,7 +397,6 @@ Therefore the cutover SQL is a separate release operation requiring a controlled
 The cutover files themselves encode the order-of-operations rule: **deploy and qualify new caller path first; then revoke legacy path**. Several cutovers explicitly require old Resource API instances out of traffic. The Actor Gateway currently has no healthy deployment and Runtime currently fails startup without `GHM_ACTOR_GATEWAY_URL`. Thus none of these cutovers is currently eligible, regardless of disposable CI success or migration planner reconciliation.
 
 ### Route-registration caution
-
 `src/actor-gateway/app.ts` exposes typed route registrations and `/healthz`; dependency readers can be optional in the app dependency interface. Source presence alone does not prove the production service was constructed with all readers, that every route is active in the deployed artifact, or that requests succeed against the production DB. The route qualification must test the actual production-mode app composition and all required operation paths before any ACL revocation.
 
 ### Decision / next action
@@ -597,7 +595,6 @@ Documentation-only update to this handover. PR #322 and #324 remain unmerged. No
 
 
 ## 2026-12-04 follow-up — PR #324 CI failure diagnosed and stage fixture corrected
-
 ### Exact CI failure
 Fetched full GitHub Actions job logs for failed PR #324 run #5984 (run ID `47375290653`), exact merge commit `5b8170efea802028f01f6d18e16ff0e6c543bbde`, head `43520f5c697c39c5c1bcf90deebe793cfea7fbfc`.
 
@@ -798,7 +795,6 @@ However, the currently mounted AdminCapabilitiesPanel imports capabilityService 
 Connect's reviewed GHM backend migration handover states that GHM storage metadata maintains pending/available/deletion lifecycle metadata but the inspected HTTP app had no registered storage router at that checkpoint. The current storage Gateway migration adds a backend operation, but the reviewed Connect source did not establish an active caller for storage_mark_deletion_pending. Keep this classified as caller-unverified; do not claim the old Runtime call is unused or that the new route is deployed.
 
 ### Revised caller-compatibility conclusion
-
 - Supplier classification: current Connect Marketplace is read-only through GHM Directory; no Connect mutation caller identified in reviewed source. Other callers remain unverified.
 - Capability catalogue governance: active Connect admin UI still reaches Supabase capabilityService, while Business Capability assertions/evidence use GHM HTTP endpoints. A complete Connect admin taxonomy migration is still required before removing its legacy path.
 - Storage deletion-pending: no active Connect caller established; GHM HTTP storage route and deployed caller qualification remain outstanding.
@@ -998,7 +994,6 @@ Read-only GitHub inspection: PR #325, PR #322, exact-head workflow run #5992 and
 
 
 ## 2026-12-04 follow-up — exact migration ACL delta and storage caller blocker
-
 ### PR #322 migration SQL compared directly with current main
 
 Fetched the three migration files from both `main` and `fix/pending-migration-runtime-rpc-grants`. Their function bodies and schema operations are otherwise unchanged; the relevant differences are EXECUTE ACL statements:
@@ -1198,7 +1193,6 @@ The remaining first-five migrations are not Actor Gateway bootstrap migrations: 
 ### Evidence boundary and actions
 
 Read-only current-main SQL and PR #322 patch inspection. No code, PR, branch, manifest, database, role, grant, Render service, environment, deployment, or product route was changed. `config/production-migration-batches.json` remains exactly `[]`. No production planner refresh or migration execution was performed.
-
 ### Next action
 
 Reconcile PR #322's revocations back to the later, separately gated cutover migrations (or otherwise prove a no-outage staged transition) and update the disposable intermediate-state tests to exercise the first-five prefix before wrappers exist. Then rerun exact-head CI and only afterwards refresh the read-only production planner against the revised source. Keep the product integration priority in view: restore Connect/QuoteFlow workflows on GHM without an artificial platform-completion gate.
@@ -1400,7 +1394,6 @@ No files in the application signer/reader or historical migration were modified.
 Design the additive v2 migration and compatibility/rollback plan with explicit function signatures and canonical payload encoding; add migration contract tests and update the disposable qualifier to call the same SQL interfaces as the current reader. Only after that additive migration is independently reviewed and qualified should PR #329's manual cutover qualification be resumed.
 
 
-
 ## 2026-12-04 follow-up — corrected capability v2 migration diagnosis; PR #329 superseded
 
 ### Exact-head CI #6010 evidence
@@ -1595,3 +1588,26 @@ This confirms the old deployment's runtime logs are no longer retained and its b
 
 ### Next action
 Obtain the deployment ID for the fresh Actor Gateway deployment once it is initiated/visible. Diagnose that exact deployment, verify `/healthz`, and only then proceed with Runtime's gateway URL integration. Keep the production migration batch manifest `[]`.
+
+
+## 2026-12-05 Actor Gateway fresh Render deployment diagnosis
+
+### Deployment evidence
+- Owner manually deployed the existing Render service `ghm-actor-gateway` (service `srv-dc09scl9el5s73fdgj1g`) from `main`.
+- Deployment: `dep-dc9tr4vlk1mc738et0jg`, source commit `426db1c7d844df14af4ac8224d15c3949e084dbc`, started 2026-12-05 09:46:59Z and failed 09:47:36Z (GMT+2 11:46:59–11:47:36).
+- Build `bld-dc9tr4vlk1mc738et0k0` succeeded; `npm ci --include=dev && npm run build` completed and `tsc` passed.
+- Runtime started `node dist/actor-gateway/server.js`, then emitted `actor_gateway_startup_failed` with stage `database_privileges_assertion` and category `database_privileges_rejected`; Render recorded non-zero exit 1. The process retried once and failed at the same stage.
+- Render's safe startup log intentionally omits the individual privilege failure names, so this deployment alone does not prove the complete failing ACL set.
+
+### Source-backed diagnosis
+- Current `main` source `src/actor-gateway/database-privileges.ts` requires database CONNECT, denies database CREATE, requires `ghm` schema USAGE, denies schema CREATE and direct relation/sequence privileges, requires an exact gateway function EXECUTE allowlist, denies PUBLIC and `ghm_runtime` gateway execution, and checks safe default function privileges, SECURITY DEFINER ownership/search_path, and function grantees.
+- The latest read-only production plan in this handover records that `ghm` schema USAGE is absent and that pending migration `20261110210000_add_actor_gateway_principal_guard` is the intended source of schema USAGE and `ghm.assert_actor_gateway(bigint)`. This missing schema USAGE alone is sufficient to fail the current startup assertion. Do not hand-grant it.
+- The production migration manifest remains exactly `[]`; no migration has been authorized or executed. The gateway's required signed function set also depends on the reviewed pending migration chain. The last documented live ACL audit found the gateway wrapper functions absent; the 2026-12-04 planner refreshed migration ledger/checksum/role-only preflight, not the complete live function ACL inventory.
+- Existing draft PR #328 (`9c081a0b5c1dd021c8a2320fe90749adc6bfff0f`) changes the startup-stage contract to distinguish pre-Campaign, pre-Business-Capability-create and full stages. Its pre-Campaign stage only relaxes the three Campaign wrappers; it does not waive required schema USAGE or the remaining core gateway function allowlist. Therefore PR #328 alone cannot make this production database pass startup. Keep it as the existing workstream; do not create a duplicate PR or merge it as a deployment workaround.
+- Do not weaken the startup assertion, change Render environment variables to select a less strict stage, or manually grant schema/function privileges. The correct prerequisite is the separately reviewed and explicitly approved production migration/cutover sequence, not an ad hoc ACL patch.
+
+### Impact and next action
+- No source, PR, branch, production database, migration manifest, role, grant, secret, Render service configuration, or deployment setting was changed during diagnosis. No further deployment was triggered.
+- Actor Gateway remains failed/unhealthy and must not yet be configured as Runtime's production gateway endpoint.
+- Keep `config/production-migration-batches.json` exactly `[]`. Continue from the existing migration/cutover review and obtain explicit approval for a concrete safe batch before any production mutation. After approved migration execution, perform read-only ACL verification and then redeploy the existing service; verify `/healthz` before connecting Runtime.
+- No new PR or branch was created. Existing PR #328 remains draft/open; PR disposition is unchanged.
