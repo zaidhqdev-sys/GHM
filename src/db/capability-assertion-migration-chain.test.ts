@@ -48,3 +48,34 @@ test('the final-state disposable qualifier exercises v2 gateway calls and reject
   assert.ok(qualifier.includes('RUNTIME LEGACY CREATE FUNCTION DENIAL PASS'));
   assert.ok(qualifier.includes('GATEWAY ADMIN DRAFT CREATE POSITIVE PASS'));
 });
+
+
+const legacyGovernance = readFileSync('database/migrations/20261110160000_add_admin_capability_catalogue_governance.sql', 'utf8');
+const gatewayWrappers = readFileSync('database/migrations/20261110250000_add_gateway_capability_governance.sql', 'utf8');
+
+test('legacy Runtime capability calls remain available until the signed Gateway cutover migration', () => {
+  const legacyFunctions = [
+    'ghm.create_capability_draft(bigint,text,text,text,uuid,integer,text,integer)',
+    'ghm.update_capability_draft(bigint,uuid,text,text,text,uuid,integer,text,integer)',
+    'ghm.transition_capability_lifecycle(bigint,uuid,text,uuid,integer)',
+  ];
+
+  for (const signature of legacyFunctions) {
+    const grantStart = legacyGovernance.indexOf(`GRANT EXECUTE ON FUNCTION ${signature}`);
+    assert.notEqual(grantStart, -1, `Initial capability migration must grant Runtime access to ${signature}`);
+    assert.ok(
+      legacyGovernance.slice(grantStart, grantStart + 300).includes('TO ghm_runtime;'),
+      `Initial capability migration must preserve the Runtime grant for ${signature}`,
+    );
+    assert.ok(
+      !legacyGovernance.includes(`REVOKE ALL ON FUNCTION ${signature}`),
+      `Initial capability migration must not revoke the live Runtime path for ${signature}`,
+    );
+  }
+
+  assert.ok(gatewayWrappers.includes('Legacy runtime grants remain until the API gateway cutover is separately approved.'));
+  assert.ok(gatewayWrappers.includes('TO ghm_actor_gateway;'));
+  for (const signature of legacyFunctions) {
+    assert.ok(revoke.includes(`REVOKE ALL ON FUNCTION ${signature}`), `Final cutover must retire ${signature}`);
+  }
+});
