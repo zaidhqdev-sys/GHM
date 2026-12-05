@@ -1567,3 +1567,31 @@ Continue toward a working GHM path for Connect and QuoteFlow. Reuse the existing
 
 ### Safety
 No production database, SQL, migration, role, grant, credential, environment variable, Render setting, deployment, restart, or traffic change was made. Production migration batch manifest remains exactly `[]`. No PR was created, merged, closed, or rebased in this task.
+
+
+## 2026-12-05 Actor Gateway log-retention confirmation
+
+### Owner-provided Render dashboard evidence
+The owner opened the exact historical deployment `dep-dc0b5lbm8hqs73dh2ds0` for service `srv-dc09scl9el5s73fdgj1g` and confirmed:
+- Deployment was triggered by the owner via API on 20 Nov 2026 at 22:51 GMT+2, source commit `0dc1b27`.
+- Render reports `Deploy failed`, duration 1m 12s, with the notice `Exited with status 1 while running your code.`
+- The deployment's **All logs** panel explicitly reports: `No logs to show` because the selected time range is outside log retention.
+- The **Build Logs** panel reports `Build not found`; the build may have been deleted or the link may be incorrect.
+
+This confirms the old deployment's runtime logs are no longer retained and its build record is unavailable. The previous connector query also returned no app logs for the deployment window. The startup cause cannot be recovered from this historical deployment using the available Render records.
+
+### Operational decision
+- Do not infer a code defect from this expected initial service-creation failure.
+- Do not redeploy merely to reproduce the old log record. The preceding handover specifically prohibits a duplicate deployment while the owner's submitted service deployment remains unverified.
+- The service's deployment list/connector still did not surface a newer deployment than 20 Nov during this inspection. This is a visibility/evidence gap, not proof that a new deployment did or did not happen outside the records returned.
+- Wait for a new deployment to be initiated/confirmed by the owner, or for its exact deployment ID to become visible. Then inspect that deployment's build/startup logs and `/healthz` before connecting Runtime to it.
+- No deployment, restart, service configuration, environment variable, database, migration, role, grant, or traffic change was made in this task.
+
+### Repository and PR state checked
+- Governing objectives and this handover were re-read before acting.
+- GitHub default branch is `main`; its current head is `b52d27bc78bb124f335b2cfa93723164b0ee637f`. The handover file was read from that branch.
+- Current PR search confirms the maintained active PRs #328 and #327 remain open, PR #330 remains open, and the separate older open proposals remain unchanged. No PR or branch disposition was changed.
+- No new PR or branch was created.
+
+### Next action
+Obtain the deployment ID for the fresh Actor Gateway deployment once it is initiated/visible. Diagnose that exact deployment, verify `/healthz`, and only then proceed with Runtime's gateway URL integration. Keep the production migration batch manifest `[]`.
