@@ -2752,3 +2752,29 @@ A safe correction needs a deliberately designed migration-15-compatible v2 suppl
 
 This is a source-inspection finding and design constraint, not an implemented fix. The newly created branch remains preserved but has no code changes. No PR was created. Mainline migrations, allowlist, checksums and production manifest remain unchanged; production manifest remains `[]`. No production SQL, role/ACL, secret, environment, deployment, or infrastructure changes.
 
+
+
+## 2026-12-05 follow-up — supplier v2 prefix prototype (not qualified)
+
+Working branch: `fix/supplier-signed-gateway-prefix-20261205`.
+
+### Changes made on the branch
+
+1. In `20261110260000_gateway_supplier_classification_cutover.sql`, removed the premature revocation of `ghm.update_business_supplier_classification(bigint,bigint,boolean)` from `ghm_runtime`. The old three-argument Gateway wrapper remains Gateway-only, but the legacy Runtime function grant is retained temporarily.
+2. In `20261111020000_bind_capability_gateway_actor_to_signed_assertion.sql`, added a supplier-specific v2 HMAC verifier and seven-argument Gateway wrapper matching the current application call contract: actor, issued-at, nonce, serialized context, signature, business ID, supplier flag. The context must exactly equal JSONB `{businessId,isSupplier}`. The existing capability v1 verifier remains separate.
+3. In `20261111060000_bind_gateway_assertions_to_request_context.sql`, added an explicit drop for the seven-argument supplier wrapper before the shared v2 wrapper is recreated, preventing a duplicate-function creation failure at the later migration.
+4. Updated the existing supplier migration contract test to expect the earlier migration to retain the Runtime function grant.
+
+### Important remaining work / not yet safe to merge
+
+- The later guarded Runtime revocation migration has NOT been added. It must occur only after the shared v2 wrapper is installed, and must assert exact function existence, ownership, search_path, and Gateway EXECUTE ACL before revoking Runtime EXECUTE.
+- The migration chain's allowlist and five-migration batching configuration have NOT been regenerated or qualified for the source changes. Do not assume the old 56-entry allowlist remains valid if a new migration is introduced.
+- Add/adjust migration contract tests for the supplier-specific v2 verifier and exact seven-argument function signature, including owner, search_path, grants, context equality, nonce replay, expiry, forged MAC and caller contract.
+- Existing supplier PostgreSQL qualification script currently provisions the shared secret and tests the seven-argument API only against the final schema. Add explicit checkpoints at the exact end of the 11–15 prefix and after the later shared-v2 transition/revocation. The intermediate test must prove signed v2 supplier call succeeds and Runtime legacy RPC is still executable at that boundary; post-cutover test must prove Runtime RPC denial.
+- Run targeted tests and the complete disposable PostgreSQL migration chain on the branch before creating any PR. No PR has been created and no CI qualification has run for these edits.
+- The earlier source count was 56 pending migrations. Any new forward migration will change that count and all subsequent five-item batch boundaries; update planner, allowlist, handover and tests together, then verify exact head.
+- A source-only edit has not demonstrated a valid production batch. Keep production execution manifest `[]`.
+
+### Current state
+
+Branch contains the three SQL changes and one existing test adjustment described above. This is a prototype only; not merge-ready. No mainline change from this branch, no production SQL/ACL/secret/config/deployment change, no paid infrastructure, and no PR.
