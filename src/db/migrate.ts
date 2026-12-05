@@ -22,8 +22,13 @@ const approvedTarget = assertPostgresTargetConfiguration(databaseUrl, {
 
 const nonProductionMigrationThroughVersion = process.env.GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION?.trim();
 if (nonProductionMigrationThroughVersion !== undefined) {
-  if (nonProductionMigrationThroughVersion !== '20261110160000') {
-    throw new Error('Non-production migration qualification is pinned to the reviewed intermediate version 20261110160000');
+  const approvedNonProductionMigrationPrefixes = new Set([
+    '20261110160000',
+    '20261111020000',
+    '20261111060000',
+  ]);
+  if (!approvedNonProductionMigrationPrefixes.has(nonProductionMigrationThroughVersion)) {
+    throw new Error('Non-production migration qualification must use an explicitly reviewed migration prefix');
   }
   assertNonProductionQualificationTarget(approvedTarget, 'Non-production migration prefix');
   const explicitlyPinnedNonProductionTarget = assertPostgresTargetConfiguration(databaseUrl, {
