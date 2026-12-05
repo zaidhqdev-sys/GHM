@@ -18,7 +18,7 @@ const REQUIRED_SIGNED_CUTOVER_REPLACEMENTS: Array<{ cutover: string; replacement
     replacement: '20261111030000_bind_supplier_gateway_actor_to_signed_assertion',
   },
   {
-    cutover: '20261110270000_gateway_business_profile_update',
+    cutover: '20261111041000_revoke_business_profile_runtime_after_signed_cutover',
     replacement: '20261111040000_bind_business_profile_gateway_actor_to_signed_assertion',
   },
 ];

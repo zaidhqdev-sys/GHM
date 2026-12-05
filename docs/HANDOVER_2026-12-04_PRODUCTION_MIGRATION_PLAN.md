@@ -1721,3 +1721,43 @@ Re-read the current production migration allowlist, the migration SQL and the la
 ### Change boundary
 - This task used read-only GitHub source, branch, PR and workflow-run inspection plus a pure in-memory scheduling simulation. No source code, PR disposition, branch, migration manifest, database, role, grant, secret, Render configuration, deployment, or product data was changed.
 - Actor Gateway and Runtime deployment prerequisites remain unresolved. Production migration manifest remains exactly `[]`.
+
+
+## 2026-12-05 follow-up — defer Business-profile Runtime revocation until signed replacement
+
+### Defect and product/caller impact
+The production selector requires contiguous pending prefixes and caps each batch at five migrations. The original migration `20261110270000_gateway_business_profile_update` revoked the legacy `ghm.update_business_profile(bigint,bigint,jsonb)` Runtime grant before the signed replacement at `20261111040000` was installed. Because the supplier cutover at `20261110260000` also requires its signed replacement at `20261111030000`, the combined dependency window made positions 12–17 require six entries. This made the queue unschedulable under the hard five-entry ceiling and risked interrupting Business-profile callers if the selector were weakened.
+
+### Source correction on existing migration workstream
+- Existing pending migration `20261110270000_gateway_business_profile_update` now installs the unsigned-stage gateway wrapper but retains the legacy Runtime grant; it still revokes PUBLIC access to the legacy RPC and grants the wrapper only to `ghm_actor_gateway`.
+- Added forward migration `20261111041000_revoke_business_profile_runtime_after_signed_cutover`, immediately after the signed Business-profile wrapper migration `20261111040000`. It fails closed unless the signed wrapper exists and `ghm_actor_gateway` has EXECUTE, then revokes PUBLIC and Runtime access from the legacy RPC.
+- Added the new migration to the production pending allowlist in timestamp order.
+- Updated the batch selector dependency to bind the deferred revocation to the signed replacement.
+- Updated migration contract and batch-selector tests to prove the Business-profile wrapper can be installed without cutting off Runtime, the deferred revoke is rejected before its signed replacement, and is accepted only after the replacement is applied.
+- The five-migration hard ceiling and exact contiguous-prefix requirement are unchanged.
+
+### Expected scheduling effect
+The supplier cutover and signed replacement can now fit in a five-migration contiguous batch at positions 12–16. The Business-profile legacy Runtime grant remains available through position 17; its separate revocation follows at position 18. This removes the specific six-migration contradiction without skipping/reordering the pending queue or weakening the dependency guard.
+
+### Validation and remaining gates
+- Source files and exact pending order were re-read from the new branch after writes.
+- Root `npm test` already includes `dist/db/migration-batches.test.js` and `dist/db/business-profile-presentation-fields-migration-contract.test.js`.
+- CI/disposable-PostgreSQL qualification has not yet run for this branch head; do not claim tests passed until exact-head workflow evidence exists.
+- A full disposable PostgreSQL migration-chain run must verify the new migration and the intermediate caller-compatible states.
+- Existing live caller/deployment, fresh backup plus isolated restore, campaign manual-cutover, signed assertion secret provisioning, and full Actor Gateway/Runtime readiness gates remain independent and unresolved.
+- Production batch manifest remains exactly `[]`; no production migration, grant, database, Render configuration, deployment, secret, or traffic was changed.
+
+### Branch record
+- Branch: `fix/business-profile-runtime-cutover-batch-order-20261205`
+- Base: `36944e45aafce6f79bcd23cf7c610e4e092515f0`
+- Source correction is prepared for exact-head CI/review. No replacement or duplicate PR was created during the source edit.
+
+
+### Exact-head CI #6017 result and rollback review
+- Corrected exact head: `650c4c107a6fc32bbbef4e9146d8476a5134a29e`.
+- Pull-request CI run #6017 completed successfully. Both `quality` and `web-quality` passed. The quality job applied the full migration tree to disposable PostgreSQL and passed the Business-profile gateway/compatibility qualification, supplier classification qualification, migration audit policy tests and full test suite.
+- The migration chain's final state is covered: signed Business-profile wrapper exists and is executable by `ghm_actor_gateway`; the deferred migration then revokes PUBLIC and `ghm_runtime` execution from the legacy RPC.
+- Important qualification boundary: CI does not yet demonstrate a live application deployment transition or a rollback from the post-revocation state to a legacy Runtime caller. Re-granting the legacy Runtime RPC is not an acceptable rollback because it would restore the privilege this cutover removes. A rollback plan must keep the signed gateway path operational (or use a separately reviewed forward repair), and must specify application version/traffic handling. Do not call the change rollback-qualified.
+- The existing `qualify-business-profile-runtime` legacy runtime workflow still documents the pre-gateway expectation that `ghm_runtime` can execute `ghm.update_business_profile`; it must not be treated as a post-cutover qualification command. The CI-executed `qualify:business-profile-contract` is the applicable post-cutover contract.
+- PR #331 remains draft and unmerged. CI #6017 passed; review is still required for exact caller transition, deployment ordering, and forward-recovery strategy.
+- Production manifest remains `[]`; no production migration, grant, database, Render configuration, deployment, secret, or traffic changed.

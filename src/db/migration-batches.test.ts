@@ -48,9 +48,22 @@ test('rejects a supplier runtime revocation without its signed replacement', () 
   const cutover = { version: '20261110260000', name: 'gateway_supplier_classification_cutover', checksum: 'a'.repeat(64) };
   assert.throws(() => selectProductionMigrationBatch([cutover], new Set(), batch([cutover]), 'gateway-foundation-01'), /without signed replacement 20261111030000_bind_supplier_gateway_actor_to_signed_assertion/);
 });
-test('rejects a Business Profile runtime revocation without its signed replacement', () => {
-  const cutover = { version: '20261110270000', name: 'gateway_business_profile_update', checksum: 'b'.repeat(64) };
+test('allows the Business Profile wrapper before signed replacement without revoking Runtime', () => {
+  const wrapper = { version: '20261110270000', name: 'gateway_business_profile_update', checksum: 'b'.repeat(64) };
+  assert.deepEqual(selectProductionMigrationBatch([wrapper], new Set(), batch([wrapper]), 'gateway-foundation-01'), [wrapper]);
+});
+
+test('rejects deferred Business Profile Runtime revocation without its signed replacement', () => {
+  const cutover = { version: '20261111041000', name: 'revoke_business_profile_runtime_after_signed_cutover', checksum: 'c'.repeat(64) };
   assert.throws(() => selectProductionMigrationBatch([cutover], new Set(), batch([cutover]), 'gateway-foundation-01'), /without signed replacement 20261111040000_bind_business_profile_gateway_actor_to_signed_assertion/);
+});
+
+test('accepts deferred Business Profile Runtime revocation after signed replacement is applied', () => {
+  const cutover = { version: '20261111041000', name: 'revoke_business_profile_runtime_after_signed_cutover', checksum: 'c'.repeat(64) };
+  assert.deepEqual(
+    selectProductionMigrationBatch([cutover], new Set(['20261111040000']), batch([cutover]), 'gateway-foundation-01'),
+    [cutover],
+  );
 });
 test('allows a completed signed cutover and blocks an already-applied incomplete cutover', () => {
   const cutover = { version: '20261110260000', name: 'gateway_supplier_classification_cutover', checksum: 'a'.repeat(64) };

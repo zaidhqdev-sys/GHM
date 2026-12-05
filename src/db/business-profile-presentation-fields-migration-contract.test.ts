@@ -9,6 +9,8 @@ const repository = fs.readFileSync(path.resolve(process.cwd(), 'src/resources/bu
 const contracts = fs.readFileSync(path.resolve(process.cwd(), 'src/resources/business-identity/contracts.ts'), 'utf8');
 const gatewayCutover = fs.readFileSync(path.resolve(process.cwd(), 'database/migrations/20261110270000_gateway_business_profile_update.sql'), 'utf8');
 const legacyCompatibility = fs.readFileSync(path.resolve(process.cwd(), 'database/migrations/20261110265000_reconcile_business_profile_legacy_contract.sql'), 'utf8');
+const signedReplacement = fs.readFileSync(path.resolve(process.cwd(), 'database/migrations/20261111040000_bind_business_profile_gateway_actor_to_signed_assertion.sql'), 'utf8');
+const finalRuntimeCutover = fs.readFileSync(path.resolve(process.cwd(), 'database/migrations/20261111041000_revoke_business_profile_runtime_after_signed_cutover.sql'), 'utf8');
 
 test('owner-editable avatar and business tenure fields are stored in canonical GHM Business', () => {
   for (const field of ['avatar_letter', 'avatar_color', 'years_in_business']) {
@@ -54,7 +56,10 @@ test('directory migration reuses pre-existing canonical Business constraints and
 });
 
 test('Business profile writes are restricted to the isolated actor gateway', () => {
-  assert.match(gatewayCutover, /REVOKE ALL ON FUNCTION ghm\.update_business_profile\(bigint, bigint, jsonb\) FROM ghm_runtime/);
+  assert.doesNotMatch(gatewayCutover, /REVOKE ALL ON FUNCTION ghm\.update_business_profile\(bigint, bigint, jsonb\) FROM ghm_runtime/);
+  assert.match(finalRuntimeCutover, /to_regprocedure\([\s\S]*gateway_update_business_profile\(bigint,bigint,uuid,text,bigint,jsonb\)/);
+  assert.match(finalRuntimeCutover, /has_function_privilege\([\s\S]*ghm_actor_gateway[\s\S]*EXECUTE/);
+  assert.match(finalRuntimeCutover, /REVOKE ALL ON FUNCTION ghm\.update_business_profile\(bigint,bigint,jsonb\)[\s\S]*FROM PUBLIC, ghm_runtime/);
   assert.match(gatewayCutover, /GRANT EXECUTE ON FUNCTION ghm\.gateway_update_business_profile\(bigint, bigint, jsonb\) TO ghm_actor_gateway/);
   assert.match(gatewayCutover, /REVOKE ALL ON FUNCTION ghm\.gateway_update_business_profile\(bigint, bigint, jsonb\) FROM ghm_runtime/);
   assert.doesNotMatch(repository, /ghm\.update_business_profile/);
