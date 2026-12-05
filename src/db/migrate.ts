@@ -20,10 +20,10 @@ const approvedTarget = assertPostgresTargetConfiguration(databaseUrl, {
   label: 'GHM migration target',
 });
 
-const nonProductionPrefixCount = process.env.GHM_NONPRODUCTION_MIGRATION_MAX_COUNT?.trim();
-if (nonProductionPrefixCount !== undefined) {
-  if (!/^[1-5]$/.test(nonProductionPrefixCount)) {
-    throw new Error('Non-production migration prefix must be an integer from 1 through 5');
+const nonProductionMigrationThroughVersion = process.env.GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION?.trim();
+if (nonProductionMigrationThroughVersion !== undefined) {
+  if (nonProductionMigrationThroughVersion !== '20261110160000') {
+    throw new Error('Non-production migration qualification is pinned to the reviewed intermediate version 20261110160000');
   }
   assertNonProductionQualificationTarget(approvedTarget, 'Non-production migration prefix');
   const explicitlyPinnedNonProductionTarget = assertPostgresTargetConfiguration(databaseUrl, {
@@ -235,8 +235,14 @@ const migrate = async (): Promise<void> => {
         productionMigrationBatches as MigrationBatch[],
         process.env.GHM_MIGRATION_BATCH_ID,
       )
-      : nonProductionPrefixCount !== undefined
-        ? pendingMigrations.slice(0, Number(nonProductionPrefixCount))
+      : nonProductionMigrationThroughVersion !== undefined
+        ? (() => {
+          const selected = pendingMigrations.filter((migration) => migration.version <= nonProductionMigrationThroughVersion);
+          if (selected.at(-1)?.version !== nonProductionMigrationThroughVersion) {
+            throw new Error(`Non-production migration prefix must end at pending migration ${nonProductionMigrationThroughVersion}`);
+          }
+          return selected;
+        })()
         : pendingMigrations;
     const executionVersions = new Set(executionMigrations.map((migration) => migration.version));
 
