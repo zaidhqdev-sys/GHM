@@ -2310,3 +2310,46 @@ These are different qualification layers: static migration contract and route fa
 Capability Catalogue Governance is **source-integrated and fail-closed in production routes**; no explicit `gatewayRequired` boolean is necessary because all four privileged handlers unconditionally return 503 when the client is absent. The earlier statement that this was a caller-readiness gap is withdrawn. No code change, PR, or additional CI run is warranted.
 
 Next: continue reconciling remaining manual Runtime revocation migrations and their route-level fail-closed behavior, then map the required end-to-end gates and paired rollback. Keep the production manifest `[]`. No production state, grants/revokes, deployment, environment, route, or paid infrastructure changed.
+
+
+## 2026-12-05 follow-up — manual Runtime cutover inventory and rollback readiness
+
+Reviewed the current-main manual cutover SQL files, the signed Business Profile migration guard, the Resource API route handlers, and the current Actor Gateway route/client wiring. This is a source and repository-artifact review only.
+
+### Manual cutover inventory
+
+The following manual files are explicitly excluded from the automatic migration chain and require a coordinated deployed/qualified Gateway caller, verified role model, and/or fresh independently verified production backup as stated in each file:
+
+- `20261111010000_revoke_legacy_capability_governance_runtime.sql`: revokes three legacy admin capability governance RPCs. The four admin routes are Gateway-only and return 503 if the client is absent. The selectable capability catalogue read is a separate Resource API read path and is not one of the revoked admin RPCs.
+- `20261111020000_revoke_legacy_registration_identity_runtime.sql`: revokes legacy registration identity read and write RPCs. Both protected Resource API routes select the Gateway client and fail closed in production when it is absent.
+- `20261111030000_revoke_legacy_business_capability_runtime_mutations.sql`: revokes evidence INSERT/table/sequence access and legacy capability assertion/evidence transition functions. Mutation/evidence submission and review handlers use Gateway in production; evidence listing and business capability reads remain Resource API read paths and are not revoked by this file.
+- `20261111110000_revoke_legacy_saved_business_runtime.sql`: revokes direct saved-business table/sequence and legacy create/delete RPC access. The Resource API route handlers select Gateway and fail closed in production.
+- `20261111130000_revoke_legacy_business_hours_runtime.sql`: revokes legacy replace RPC, table SELECT and sequence access. Protected routes use the Gateway client and fail closed in production.
+- `20261111150000_revoke_legacy_trust_score_runtime.sql`: revokes legacy calculate RPC, table SELECT and sequence access. Authenticated protected routes use Gateway; public trust-score reads are a distinct public Resource API route and must be checked against the exact revoked table/function access before this cutover can be considered safe.
+- `20261111160000_revoke_legacy_business_logo_runtime.sql`: revokes the legacy logo mutation RPC. Gateway client/route source exists, but its complete Resource API route and product caller evidence must be confirmed before considering execution.
+- `20261120012000_revoke_legacy_business_capability_runtime_create.sql`: revokes direct table/column INSERT and sequence access after signed Gateway create route qualification and role/backup gates.
+- Campaign/review manual cutover `20261112160000_campaign_directory_review_actor_gateway.sql` revokes legacy campaign create/update and directory-review presentation RPCs; campaign get/list remain direct Resource API table reads. Its paired rollback is `20261112161000_campaign_directory_review_actor_gateway_rollback.sql`.
+- Storage metadata manual cutover `20261116010000_revoke_legacy_storage_metadata_runtime.sql` has an explicit, preflighted paired restore `20261116010000_restore_legacy_storage_metadata_runtime.sql`.
+
+### Ordered migration versus manual cutover distinction
+
+Business Profile is a different case: `20261111041000_revoke_business_profile_runtime_after_signed_cutover.sql` is in the automatic migration chain. It checks that the signed Gateway replacement exists and that `ghm_actor_gateway` can execute it before revoking Runtime access to the legacy profile update function. It is not one of the separate manual cutover files and has no paired migration rollback in the current tree. Its deployment and migration-batch prerequisites must therefore be satisfied before that migration is included in any proposed production batch.
+
+### Rollback readiness
+
+Repository inventory finds explicit paired rollback scripts for storage metadata and campaign/review only among the manual product cutovers reviewed above. The capability governance, registration identity, business capability mutations/create, saved business, business hours, trust score, and business logo cutover files have no paired rollback SQL artifact in the current `database/cutovers/` tree.
+
+Do not invent or run ad-hoc compensating GRANT statements. Before any one of those manual cutovers is proposed, its rollback/forward-recovery procedure must be deliberately designed, reviewed, and qualified against the exact revoked ACLs and route traffic state. That work should be done as one focused, necessary change—not by opening speculative PRs for every domain.
+
+### Important safety and scope findings
+
+- The manual cutover SQL is not approved for production execution merely because a Resource API route fails closed.
+- The live Actor Gateway still fails its production database privilege assertion; end-to-end route qualification cannot pass until that is resolved.
+- Current Render Resource API startup evidence still records missing `GHM_ACTOR_GATEWAY_URL`; do not assume the Gateway client is configured in the deployed process because source supports it.
+- The current production manifest remains exactly `[]`; no production migration, manual cutover, grant/revoke, role change, service environment update, deployment, restart, or traffic switch was performed.
+- Public trust-score reads and other read-only paths need to be compared with exact table/function ACLs; mutation-only Gateway coverage is not proof that all reads survive a table-level revoke.
+- No new PR, branch, test harness, CI run, or paid infrastructure was created.
+
+### Next single action
+
+Continue with exact per-route ACL dependency reconciliation for the remaining potentially affected read surfaces (especially public trust-score, business-capability evidence, and business logo), and verify the corresponding Actor Gateway routes and Resource API integration tests. Then produce one consolidated, ordered cutover readiness table with explicit rollback status. Keep the production manifest `[]`.
