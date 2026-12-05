@@ -2778,3 +2778,19 @@ Working branch: `fix/supplier-signed-gateway-prefix-20261205`.
 ### Current state
 
 Branch contains the three SQL changes and one existing test adjustment described above. This is a prototype only; not merge-ready. No mainline change from this branch, no production SQL/ACL/secret/config/deployment change, no paid infrastructure, and no PR.
+
+
+## 2026-12-05 follow-up — implementation attempt rejected; branch held
+
+During continued implementation, source review caught that the proposed supplier-specific v2 verifier insertion was malformed (the SQL body was truncated by quoting/interpolation) and had not been qualified. It was immediately removed. The capability assertion migration was restored byte-for-byte from current `main` so the prototype does not leave unrelated capability SQL changed.
+
+Current branch remains `fix/supplier-signed-gateway-prefix-20261205`. It retains only:
+- Deferral of the supplier legacy Runtime EXECUTE revocation in `20261110260000_gateway_supplier_classification_cutover.sql`;
+- Explicit drop of the seven-argument supplier wrapper before the shared-v2 wrapper is recreated in `20261111060000_bind_gateway_assertions_to_request_context.sql`;
+- The existing supplier migration contract test adjusted to assert that early migration does not revoke Runtime EXECUTE.
+
+These edits are incomplete and are not a valid supplier fix: no seven-argument v2 supplier wrapper has been installed at the 11–15 boundary, and no later guarded Runtime revocation migration has been added. The branch is diverged from current main (5 commits ahead, 2 behind at time of inspection); it must be reconciled with main before any further test or PR decision. No force push, reset, cherry-pick, or destructive branch operation is authorized.
+
+No SQL execution / PostgreSQL qualification / npm tests / CI run occurred for this prototype. No PR created, no merge. Production migration manifest remains `[]`; no production DB, grants, secrets, environment, deployment, or infrastructure changed.
+
+Next safe action: refresh the branch's base non-destructively and redesign the exact migration-15 and migration-20 contracts with a tested SQL file-edit method; first obtain a syntactically valid seven-argument wrapper and add the exact-prefix disposable PostgreSQL harness before making more migration changes. Do not call this implementation complete.
