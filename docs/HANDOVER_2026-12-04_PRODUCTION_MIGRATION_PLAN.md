@@ -2612,3 +2612,42 @@ The live catalog diagnosis found `ghm_actor_gateway` lacks `USAGE` on schema `gh
 - Do not create another PR solely for this inventory correction; this is a handover reconciliation.
 
 No production database writes, migrations, grants/revokes, role changes, default-ACL changes, environment/service configuration changes, deployments, restarts, traffic changes, or additional paid infrastructure occurred.
+
+
+## 2026-12-05 follow-up — source review of pending migrations 6–10
+
+Reviewed the next contiguous pending block on current `main` after the five-migration prefix. The block is:
+6. `20261110210000_add_actor_gateway_principal_guard`
+7. `20261110220000_add_actor_gateway_self_identity_read`
+8. `20261110230000_add_gateway_business_registration_identity_read`
+9. `20261110233000_add_gateway_business_registration_identity_write`
+10. `20261110240000_enforce_capability_catalogue_cross_row_invariants`
+
+### Findings
+
+- Migration 6 is an additive principal foundation. It validates the pre-provisioned `ghm_actor_gateway` login attributes and its exact bounded membership to `ghm_db_user` (ADMIN true, INHERIT false, SET false), creates `ghm.assert_actor_gateway(bigint)` owned by `ghm_schema_owner`, revokes PUBLIC/Runtime execution on that assertion, and grants schema USAGE plus assertion EXECUTE to the gateway. It does not revoke existing Runtime feature RPCs or table grants.
+- This matches the previously observed production principal shape from the read-only role catalog review. Do not infer that all guard conditions pass without a fresh exact predicate check when the production plan is eventually rerun.
+- Migration 7 adds an actor-self identity read wrapper; it validates the gateway principal through `assert_actor_gateway`, and grants only the gateway execution. It does not change the existing Runtime identity path.
+- Migration 8 adds a gateway-only private Business registration identity read wrapper. It delegates to the existing `read_business_registration_identity` SECURITY DEFINER function, whose source enforces active Business membership and owner/administrator authority. The legacy Runtime RPC is left in place.
+- Migration 9 repairs the legacy registration identity upsert's ambiguous `ON CONFLICT (business_id)` target by using the named primary-key constraint; it preserves the existing Runtime EXECUTE grant. It adds a gateway wrapper that validates the isolated principal and delegates to the same membership-authorized operation. No Runtime cutover occurs in this migration.
+- Migration 10 adds a `SECURITY DEFINER` trigger function owned by `ghm_schema_owner`, with pinned `pg_catalog, ghm` search path, and no PUBLIC/Runtime/Gateway direct execution. It takes a transaction advisory lock to serialize hierarchy validation and enforces non-retired parents, no cycles, valid same-version active replacements, immutable published slugs, and replacement-target consistency. It does not revoke existing feature RPCs or alter table grants. Existing governance trigger remains installed; the new trigger adds database-level cross-row invariants.
+
+### Existing qualification evidence
+
+Exact-head CI run #6019 for code commit `c8e4575ec1a3c68a38673c9bcbc8037dcc2f1c54` completed successfully:
+- `Apply all migrations to disposable PostgreSQL`
+- isolated Actor Gateway principal qualification
+- `Qualify system-admin Capability catalogue governance on disposable PostgreSQL`
+- `Qualify capability legacy RPC cutover and gateway-only access on disposable PostgreSQL`
+- `Qualify Business registration forward migration against existing table`
+- full test suite, runtime boundary verification, and the remaining disposable PostgreSQL cutover qualifications.
+
+This gives full-chain disposable PostgreSQL and feature-level qualification evidence for this block. The dedicated first-five intermediate-prefix check still stops before migration 6; there is not currently a separate committed checkpoint asserting the exact intermediate state after migration 10. Do not describe the 6–10 intermediate prefix as independently checkpoint-qualified.
+
+### Block conclusion
+
+Source review found no premature Runtime feature privilege revocation in migrations 6–10. Existing Runtime callers remain available while the gateway principal, self-identity and registration wrappers, and catalogue database invariants are introduced. Migration 9's repair is covered by the existing forward-migration qualification; migration 10's hierarchy invariants are exercised by the disposable Capability catalogue governance qualification.
+
+The next contiguous source-review block begins at `20261110250000_add_gateway_capability_governance`. Continue to inspect its Gateway wrappers, supplier/profile cutover ordering, and caller compatibility before considering any production batch. Production manifest remains exactly `[]`.
+
+No production database writes, migrations, grants/revokes, role changes, environment/service configuration changes, deployments, restarts, traffic changes, or additional paid infrastructure occurred.
