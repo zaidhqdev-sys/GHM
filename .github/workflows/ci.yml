@@ -271,6 +271,38 @@ jobs:
           GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
         run: node scripts/qualify-first-five-migration-prefix.mjs
 
+      - name: Diagnose migrator effective relation privileges on isolated prefix clone
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d ghm_migration_prefix_test -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT namespace.nspname AS schema_name,
+                 relation.relname AS relation_name,
+                 relation.relkind,
+                 privilege.name AS privilege,
+                 has_table_privilege('ghm_migrator', relation.oid, privilege.name) AS effective
+            FROM pg_class relation
+            JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+            CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
+                               ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS privilege(name)
+           WHERE namespace.nspname = 'ghm'
+             AND relation.relkind IN ('r', 'p', 'v', 'm', 'f')
+             AND has_table_privilege('ghm_migrator', relation.oid, privilege.name)
+          UNION ALL
+          SELECT namespace.nspname,
+                 relation.relname,
+                 relation.relkind,
+                 privilege.name,
+                 has_sequence_privilege('ghm_migrator', relation.oid, privilege.name)
+            FROM pg_class relation
+            JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+            CROSS JOIN (VALUES ('USAGE'), ('SELECT'), ('UPDATE')) AS privilege(name)
+           WHERE namespace.nspname = 'ghm'
+             AND relation.relkind = 'S'
+             AND has_sequence_privilege('ghm_migrator', relation.oid, privilege.name)
+          ORDER BY 1, 2, 4;
+          SQL
+
       - name: Apply supplier signed-v2 migration prefix through migration 15 on isolated clone
         env:
           GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
