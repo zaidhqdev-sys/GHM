@@ -1949,3 +1949,20 @@ Do not apply the first migration as a standalone production step or treat the te
 Use only the existing `ghm_audit_login` session to retrieve the missing `attinhcount`/`attislocal` flags, raw column ACL, effective `ghm_actor_gateway` column/table privileges (if that role exists), and current supplier RPC/wrapper function inventory and ACLs. Catalog inheritance flags do not establish historical DDL provenance. Do not use the Render query connector if it cannot guarantee the approved audit login identity.
 
 No production SQL, migration, role, membership, grant, data, secret, Render setting, deployment, restart, or traffic was changed. The production migration manifest remains exactly `[]`.
+
+
+## 2026-12-05 follow-up — focused live supplier-column catalog confirmation
+
+User supplied the successful focused read-only catalog query from the existing `ghm_audit_login` psql session for `ghm.business.is_supplier`:
+
+- Column exists and is `boolean`.
+- `attnotnull=false`: nullable.
+- No column default is recorded.
+- `attacl` is NULL (no explicit column-level ACL is recorded).
+- Existing comment is exactly: `Nullable compatibility filter for Connect supplier/contractor discovery. NULL means unresolved; do not infer contractor status.`
+
+The query completed and returned one row. This confirms the live column's current nullable/no-default compatibility shape and comment. It does not identify the historical DDL actor or creation statement, and a NULL `attacl` does not by itself describe effective table-level privileges. The earlier wider catalog query disconnected before returning, so `attinhcount`, `attislocal`, and effective role privilege booleans remain unverified by this latest output.
+
+The separately completed role/function inventory showed `ghm_runtime` and `ghm_actor_gateway` both exist with `rolinherit=false`; neither `ghm.update_business_supplier_classification` nor `ghm.gateway_update_business_supplier_classification` exists in the live schema. This is consistent with the pending migration chain. Do not hand-create either function, grant privileges, or apply migration 1 in isolation.
+
+Decision unchanged: preserve existing NULL values as unresolved; do not normalize them to contractor. Keep the signed Actor Gateway supplier wrapper and signed-assertion binding as required cutover dependencies. Production manifest remains exactly `[]`. No production SQL, migration, grant, role, data, secret, Render setting, deployment, restart, or traffic was changed.
