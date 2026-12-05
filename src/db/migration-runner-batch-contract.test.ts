@@ -30,7 +30,7 @@ test('non-production migration prefix is explicitly pinned and bounded before co
   assert.match(runner, /GHM_NONPRODUCTION_DATABASE_NAME/);
   assert.match(runner, /GHM_NONPRODUCTION_DATABASE_HOST/);
   assert.match(runner, /assertMatchingPostgresTargets\(/);
-  assert.match(runner, /!\^\[1-5\]\$/);
+  assert.match(runner, /!\/\^\[1-5\]\$/);
   assert.match(runner, /pendingMigrations\.slice\(0, Number\(nonProductionPrefixCount\)\)/);
   assert.match(runner, /approvedTarget\.databaseName === 'ghm_db'/);
 });
