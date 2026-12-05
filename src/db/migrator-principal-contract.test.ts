@@ -6,7 +6,7 @@ import test from 'node:test';
 const migrationRunner = fs.readFileSync(path.resolve(process.cwd(), 'src/db/migrate.ts'), 'utf8');
 
 test('migration runner verifies the dedicated migrator role before SET ROLE', () => {
-  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0])');
+  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0], { allowLegacyDirectRelationPrivileges: true })');
   const setRole = migrationRunner.indexOf('SET ROLE ${MIGRATION_OWNER_ROLE}');
   assert.ok(verifier >= 0 && setRole > verifier, 'migrator ACL verification must precede schema-owner role activation');
   assert.match(migrationRunner, /FROM pg_auth_members/);
