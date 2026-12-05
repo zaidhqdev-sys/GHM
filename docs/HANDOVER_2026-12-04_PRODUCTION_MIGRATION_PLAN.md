@@ -2726,3 +2726,29 @@ Important correction to the previous handover's broad wording: simply moving the
 
 This entry records source inspection and the proposed correction strategy only. No migration SQL, tests, migration names/order, allowlist, branch, PR, production database, grant, secret, service configuration, deployment, or infrastructure was changed. Do not treat the correction as implemented or qualified. Next action is to implement the smallest source change on a preserved working branch, run the targeted disposable PostgreSQL qualification, and only then decide whether it is ready for a single integration PR/merge. No speculative PR.
 
+
+
+## 2026-12-05 follow-up — supplier migration implementation stopped at exact v1/v2 contract mismatch
+
+A preserved working branch was created: `fix/supplier-signed-gateway-prefix-20261205` (based on current `main`). No source files have yet been modified on it.
+
+Further inspection of the current production caller, signed supplier migration and later request-context migration found an additional material contract mismatch. Do not implement the earlier simple suggestion to copy migration 16 into migration 15.
+
+### Exact contracts
+
+- Current `src/actor-gateway/supplier-classification-reader.ts` invokes `ghm.gateway_update_business_supplier_classification($1,$2,$3,$4,$5,$6,$7)` with: actor ID, issued-at, nonce, serialized context, signature, business ID, supplier boolean.
+- Current request assertion is v2: `ghm-actor-gateway:v2|actor|operation|issued|nonce|hex(context)`.
+- Migration `20261111030000_bind_supplier_gateway_actor_to_signed_assertion.sql` creates a six-argument supplier wrapper and v1 assertion verifier. It does not accept the context argument and does not validate the exact operation payload context. It is not compatible with the current seven-argument application call.
+- Migration `20261111060000_bind_gateway_assertions_to_request_context.sql` later drops the older supplier wrapper and v1 verifier, then creates the seven-argument supplier wrapper and six-argument v2 verifier. Its supplier wrapper checks that context JSON exactly equals `{businessId,isSupplier}` before validating the v2 signature.
+- Therefore the actual current application-compatible signed supplier wrapper is not installed until migration 20 (`20261111060000`), not migration 16. Merely moving the old migration-16 wrapper into migration 15 would still leave the current caller broken and would weaken the context-binding guarantee.
+
+### Correct next implementation requirement
+
+The five-migration 11–15 prefix must end with a supplier wrapper that exactly matches the current seven-argument v2 application contract, including canonical context validation and HMAC verification. Do not weaken the caller to v1 or add an unsigned/legacy fallback.
+
+A safe correction needs a deliberately designed migration-15-compatible v2 supplier assertion path using the secret and nonce tables introduced by migration 15, while preserving the v1 capability assertion paths until migration 20. Then migration 16–20 must transition atomically within the next five-item batch to the shared v2 assertion verifier and canonical wrappers without signature collisions or a committed intermediate gap. Add an exact-prefix PostgreSQL test that applies through 15 and calls the same seven-argument SQL contract used by the application, plus a second qualification after 20. Check function ownership, pinned search paths, ACLs, replay, forged signature, operation mismatch and context substitution. Only after this passes should the supplier Runtime EXECUTE revocation be introduced by a later guarded migration.
+
+### Status
+
+This is a source-inspection finding and design constraint, not an implemented fix. The newly created branch remains preserved but has no code changes. No PR was created. Mainline migrations, allowlist, checksums and production manifest remain unchanged; production manifest remains `[]`. No production SQL, role/ACL, secret, environment, deployment, or infrastructure changes.
+
