@@ -119,20 +119,28 @@ const migrate = async (): Promise<void> => {
             SELECT 1
               FROM pg_class relation
               JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-              CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
-                                 ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS privilege(name)
+              CROSS JOIN LATERAL aclexplode(
+                COALESCE(relation.relacl, acldefault('r', relation.relowner))
+              ) acl
              WHERE namespace.nspname = 'ghm'
                AND relation.relkind IN ('r', 'p', 'v', 'm', 'f')
-               AND has_table_privilege('ghm_migrator', relation.oid, privilege.name)
+               AND acl.grantee IN (migrator.oid, 0)
+               AND acl.privilege_type IN (
+                 'SELECT', 'INSERT', 'UPDATE', 'DELETE',
+                 'TRUNCATE', 'REFERENCES', 'TRIGGER'
+               )
           )
           OR EXISTS (
             SELECT 1
               FROM pg_class relation
               JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-              CROSS JOIN (VALUES ('USAGE'), ('SELECT'), ('UPDATE')) AS privilege(name)
+              CROSS JOIN LATERAL aclexplode(
+                COALESCE(relation.relacl, acldefault('S', relation.relowner))
+              ) acl
              WHERE namespace.nspname = 'ghm'
                AND relation.relkind = 'S'
-               AND has_sequence_privilege('ghm_migrator', relation.oid, privilege.name)
+               AND acl.grantee IN (migrator.oid, 0)
+               AND acl.privilege_type IN ('USAGE', 'SELECT', 'UPDATE')
           )
         ) AS direct_relation_privileges,
         migrator.rolcanlogin AS migrator_rolcanlogin,
