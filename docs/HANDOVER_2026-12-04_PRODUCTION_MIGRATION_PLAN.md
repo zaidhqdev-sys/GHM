@@ -1751,3 +1751,13 @@ The supplier cutover and signed replacement can now fit in a five-migration cont
 - Branch: `fix/business-profile-runtime-cutover-batch-order-20261205`
 - Base: `36944e45aafce6f79bcd23cf7c610e4e092515f0`
 - Source correction is prepared for exact-head CI/review. No replacement or duplicate PR was created during the source edit.
+
+
+### Exact-head CI #6017 result and rollback review
+- Corrected exact head: `650c4c107a6fc32bbbef4e9146d8476a5134a29e`.
+- Pull-request CI run #6017 completed successfully. Both `quality` and `web-quality` passed. The quality job applied the full migration tree to disposable PostgreSQL and passed the Business-profile gateway/compatibility qualification, supplier classification qualification, migration audit policy tests and full test suite.
+- The migration chain's final state is covered: signed Business-profile wrapper exists and is executable by `ghm_actor_gateway`; the deferred migration then revokes PUBLIC and `ghm_runtime` execution from the legacy RPC.
+- Important qualification boundary: CI does not yet demonstrate a live application deployment transition or a rollback from the post-revocation state to a legacy Runtime caller. Re-granting the legacy Runtime RPC is not an acceptable rollback because it would restore the privilege this cutover removes. A rollback plan must keep the signed gateway path operational (or use a separately reviewed forward repair), and must specify application version/traffic handling. Do not call the change rollback-qualified.
+- The existing `qualify-business-profile-runtime` legacy runtime workflow still documents the pre-gateway expectation that `ghm_runtime` can execute `ghm.update_business_profile`; it must not be treated as a post-cutover qualification command. The CI-executed `qualify:business-profile-contract` is the applicable post-cutover contract.
+- PR #331 remains draft and unmerged. CI #6017 passed; review is still required for exact caller transition, deployment ordering, and forward-recovery strategy.
+- Production manifest remains `[]`; no production migration, grant, database, Render configuration, deployment, secret, or traffic changed.
