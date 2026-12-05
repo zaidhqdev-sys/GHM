@@ -2557,3 +2557,58 @@ A bounded query for versions `20261110000000` through `20261201000000` returned 
 This is a ledger-history cutoff, not proof that every later migration is safe or independently applicable. Do not run migrations, populate the production migration manifest, or deploy the Gateway against this state. Preserve manifest `config/production-migration-batches.json` as `[]`. Next work should be repository-side reconciliation of all post-`20261109210000` migration files and their dependency/ordering/allowlist status against the live schema, using read-only evidence first; specifically resolve the already-recorded 52 pending source migrations / 50-item allowlist discrepancy and the two excluded versions before proposing a bounded batch. Do not create another PR merely for this investigation; update this handover as findings are established.
 
 No production database writes, grants/revokes, role changes, migration execution, environment/config changes, deploy/restart, or paid infrastructure changes occurred during these checks.
+
+
+## 2026-12-05 follow-up — exact current-main migration inventory and first-prefix qualification
+
+This section supersedes the earlier provisional inventory figures in this handover. In particular, the immediately preceding note's reference to 52 pending migrations and a 50-item allowlist was incorrect/stale and must not be used.
+
+### Live ledger evidence supplied by the owner
+
+The owner established a separate psql session with `session_user = current_user = ghm_audit_login` on `ghm_db`. The audit login successfully read the ledger and its columns:
+- total rows: 105
+- columns: `version`, `name`, `checksum`, `applied_at`
+- minimum version: `00000000000000`
+- maximum version: `20261109210000`
+- bounded query `20261110000000` through `20261201000000`: zero rows.
+
+### Current main source and allowlist reconciliation
+
+Read current `main` after commit `022c30015c3099796785932391568cb576cc24c3`:
+- `database/migrations` contains 151 migration files, including the bootstrap ledger migration.
+- 95 source migration files have versions at or before the live ledger's newest version `20261109210000`.
+- 56 source migration files have later versions and are pending against the observed live ledger cutoff.
+- `config/pending-migrations.production.json` contains 56 entries.
+- The 56 pending allowlist entries match the 56 post-cutoff source migration versions and names exactly, in repository order: no omissions, extras, or name/version mismatches.
+- `config/production-migration-batches.json` remains exactly `[]`.
+
+The earlier read-only planner report on the previous source snapshot recorded 150 source migrations / 55 pending and reported 95 current-source applications, 10 retained ledger-only historical rows, zero checksum/name mismatches, and a complete pending allowlist. Current main adds one further pending migration, `20261111041000_revoke_business_profile_runtime_after_signed_cutover.sql`, committed in `c8e4575ec1a3c68a38673c9bcbc8037dcc2f1c54`. Exact-head CI run #6019 completed successfully. Since this new file is later than the live ledger cutoff, it increases pending inventory from 55 to 56; it does not alter the previously reconciled applied-history checksums.
+
+### First-five prefix and cutover sequencing
+
+The first five pending versions remain:
+1. `20261110010000_add_business_supplier_classification`
+2. `20261110100000_create_account_onboarding_progress`
+3. `20261110120000_create_business_relationship_outcome_read_models`
+4. `20261110140000_allow_pending_storage_object_cleanup`
+5. `20261110160000_add_admin_capability_catalogue_governance`
+
+Current-main source preserves the transitional `ghm_runtime` EXECUTE grants in the first-five supplier, storage deletion-pending, and capability-governance migrations. Their Actor Gateway replacements are introduced later in the ordered queue. The CI workflow explicitly creates an isolated clone of disposable PostgreSQL, applies only through `20261110160000`, and runs `scripts/qualify-first-five-migration-prefix.mjs`; the qualification asserts migrations 1–5 are present, migration 6 is absent, the supplier column and storage lifecycle constraint are correct, and capability-governance Runtime grants remain available at this intermediate prefix. The storage migration contract test also asserts the transitional Runtime grant. This is source/disposable qualification only, not production execution authorization.
+
+PR #322's proposed early removal of the supplier, storage, and capability Runtime grants was closed unmerged as unsafe/stale. Do not merge, cherry-pick, transplant, or execute it. Its sequencing defect is not present in the current-main first-five migration SQL.
+
+The new `20261111041000_revoke_business_profile_runtime_after_signed_cutover` migration is explicitly guarded: it refuses to revoke the legacy Business Profile Runtime function unless the signed `gateway_update_business_profile` replacement exists and `ghm_actor_gateway` has EXECUTE on it. This is the intended dependency-gated ordering; it remains pending in production.
+
+### Production blocker resolved to an unapplied migration chain, not a missing manual grant
+
+The live catalog diagnosis found `ghm_actor_gateway` lacks `USAGE` on schema `ghm` and the expected Gateway functions are absent. Current source confirms migration `20261110210000_add_actor_gateway_principal_guard` creates `ghm.assert_actor_gateway(bigint)`, grants `USAGE ON SCHEMA ghm` to `ghm_actor_gateway`, and grants EXECUTE on that assertion function. It is migration 6 in the pending queue and is not recorded in the production ledger. Subsequent pending migrations introduce Gateway read/write wrappers. This explains the observed schema/function absence; do not hand-grant the missing privileges or skip ahead.
+
+### Decision and next action
+
+- Treat 56 as the current exact pending migration inventory; the pending allowlist is complete and correctly ordered.
+- Keep the production batch manifest exactly `[]`; no migration execution is authorized.
+- Do not deploy the Actor Gateway against the current production schema, hand-grant schema/function privileges, or change service configuration.
+- The first-five prefix has current-main disposable CI qualification. The next useful work is to continue source-backed review of the next contiguous prefix and its intermediate caller/ACL state, while retaining the existing hard gates for a fresh verified backup/restore, service readiness, and explicit owner authorization before any production batch is selected.
+- Do not create another PR solely for this inventory correction; this is a handover reconciliation.
+
+No production database writes, migrations, grants/revokes, role changes, default-ACL changes, environment/service configuration changes, deployments, restarts, traffic changes, or additional paid infrastructure occurred.
