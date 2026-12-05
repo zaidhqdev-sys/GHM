@@ -314,32 +314,46 @@ const migrate = async (): Promise<void> => {
       await client.query(`INSERT INTO ${ledgerTable} (version, name, checksum) VALUES ($1, $2, $3)`, [migration.version, migration.name, migration.checksum]);
       appliedByVersion.set(migration.version, migration.checksum);
     }
-    const remainingDirectRelationPrivileges = await client.query<{ present: boolean }>(`
-      SELECT
-        EXISTS (
-          SELECT 1
-            FROM pg_class relation
-            JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-            CROSS JOIN LATERAL aclexplode(
-              COALESCE(relation.relacl, acldefault(
-                CASE WHEN relation.relkind = 'S' THEN 'S'::"char" ELSE 'r'::"char" END,
-                relation.relowner
-              ))
-            ) acl
-           WHERE namespace.nspname = 'ghm'
-             AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
-             AND (acl.grantee IN (SELECT oid FROM pg_roles WHERE rolname = 'ghm_migrator') OR acl.grantee = 0)
-             AND (
-               (relation.relkind = 'S' AND acl.privilege_type IN ('USAGE', 'SELECT', 'UPDATE'))
-               OR
-               (relation.relkind <> 'S' AND acl.privilege_type IN (
-                 'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
-               ))
-             )
-        ) AS present
+    const remainingDirectRelationPrivileges = await client.query<{
+      relation_name: string;
+      relation_kind: string;
+      grantee: string;
+      grantor: string;
+      privilege_type: string;
+      is_grantable: boolean;
+    }>(`
+      SELECT relation.relname AS relation_name,
+             relation.relkind::text AS relation_kind,
+             CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+             grantor.rolname AS grantor,
+             acl.privilege_type,
+             acl.is_grantable
+        FROM pg_class relation
+        JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+        CROSS JOIN LATERAL aclexplode(
+          COALESCE(relation.relacl, acldefault(
+            CASE WHEN relation.relkind = 'S' THEN 'S'::"char" ELSE 'r'::"char" END,
+            relation.relowner
+          ))
+        ) acl
+        LEFT JOIN pg_roles grantee ON grantee.oid = acl.grantee
+        JOIN pg_roles grantor ON grantor.oid = acl.grantor
+       WHERE namespace.nspname = 'ghm'
+         AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+         AND (acl.grantee IN (SELECT oid FROM pg_roles WHERE rolname = 'ghm_migrator') OR acl.grantee = 0)
+         AND (
+           (relation.relkind = 'S' AND acl.privilege_type IN ('USAGE', 'SELECT', 'UPDATE'))
+           OR
+           (relation.relkind <> 'S' AND acl.privilege_type IN (
+             'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
+           ))
+         )
+       ORDER BY relation.relname, grantee, acl.privilege_type
     `);
-    if (remainingDirectRelationPrivileges.rows[0]?.present !== false) {
-      throw new Error('Migration refused: direct ghm_migrator relation privileges remain after migration execution');
+    if (remainingDirectRelationPrivileges.rowCount > 0) {
+      throw new Error(
+        `Migration refused: direct ghm_migrator/PUBLIC relation privileges remain after migration execution: ${JSON.stringify(remainingDirectRelationPrivileges.rows)}`,
+      );
     }
     await client.query('COMMIT');
   } catch (error) {
