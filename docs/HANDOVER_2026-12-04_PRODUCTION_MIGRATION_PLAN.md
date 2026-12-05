@@ -2541,3 +2541,19 @@ User checked the supposed second terminal and again received `session_user=ghm_a
 Next safe action is to open a genuinely new psql connection specifying `user=ghm_audit_login` and the existing Frankfurt Render database host, database `ghm_db`, port 5432, and SSL required. Let psql prompt for the audit role's existing password; do not put credentials in command history or paste them into chat. First verify `session_user` and `current_user`; only if the session is actually `ghm_audit_login` proceed to the bounded ledger SELECT. If the audit credential is unavailable, stop and recover the approved credential source; no grants, role changes, migrations, or deployment.
 
 No production database changes or deployment actions. Production migration manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — audit ledger range confirmed
+
+User established a separate PostgreSQL session with `session_user = current_user = ghm_audit_login` on `ghm_db`. This role successfully read the migration ledger (105 rows) and its columns are `version`, `name`, `checksum`, `applied_at`.
+
+A bounded query for versions `20261110000000` through `20261201000000` returned zero rows. The subsequent read-only aggregate and newest-20 query established:
+- total ledger rows: 105
+- oldest version: `00000000000000`
+- newest version: `20261109210000`
+- newest recorded migration name: `deactivate_unrecognized_public_directory_records`
+- therefore the production ledger has no recorded migrations dated/versioned after 2026-11-09, including the known Gateway migrations from the later November chain.
+
+This is a ledger-history cutoff, not proof that every later migration is safe or independently applicable. Do not run migrations, populate the production migration manifest, or deploy the Gateway against this state. Preserve manifest `config/production-migration-batches.json` as `[]`. Next work should be repository-side reconciliation of all post-`20261109210000` migration files and their dependency/ordering/allowlist status against the live schema, using read-only evidence first; specifically resolve the already-recorded 52 pending source migrations / 50-item allowlist discrepancy and the two excluded versions before proposing a bounded batch. Do not create another PR merely for this investigation; update this handover as findings are established.
+
+No production database writes, grants/revokes, role changes, migration execution, environment/config changes, deploy/restart, or paid infrastructure changes occurred during these checks.
