@@ -271,6 +271,42 @@ jobs:
           GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
         run: node scripts/qualify-first-five-migration-prefix.mjs
 
+      - name: Apply supplier signed-v2 migration prefix through migration 15 on isolated clone
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION: "20261111020000"
+        run: npm run migrate
+
+      - name: Qualify supplier Runtime grant before signed-v2 wrapper exists
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_SUPPLIER_CUTOVER_CHECKPOINT: before-v2
+        run: node scripts/qualify-supplier-runtime-cutover-prefix.mjs
+
+      - name: Apply supplier signed-v2 migration through migration 20 on isolated clone
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION: "20261111060000"
+        run: npm run migrate
+
+      - name: Qualify supplier Runtime revocation after signed-v2 wrapper
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_SUPPLIER_CUTOVER_CHECKPOINT: after-v2
+        run: node scripts/qualify-supplier-runtime-cutover-prefix.mjs
+
       - name: Apply all migrations to primary disposable PostgreSQL
         run: npm run migrate
 
