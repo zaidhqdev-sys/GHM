@@ -1905,3 +1905,5 @@ Disposition unchanged: `config/production-migration-batches.json` remains exactl
 - Branch: `test/qualify-first-five-migration-prefix-20261205`, based on `419a716497a27db3787aae5bee14a369aa1beed1`. Exact-head CI is required before any merge.
 
 - PR #332 CI first run failed only at the new qualifier because the initial count-based cutoff applied the five oldest historical migrations in the empty CI database rather than the intended five November migrations. The cutoff has been corrected to the exact reviewed target version; do not merge until exact-head CI passes.
+
+- The corrected cutoff reached the intended November intermediate state successfully; the second CI attempt exposed only an over-strict text matcher for PostgreSQL's `pg_get_constraintdef` formatting (type casts and parentheses). The catalog output showed the intended `deletion_pending` branch has only `deleted_at IS NULL`, with no `available_at` requirement. Updated the qualifier to match PostgreSQL's actual normalized definition; rerun exact-head CI.
