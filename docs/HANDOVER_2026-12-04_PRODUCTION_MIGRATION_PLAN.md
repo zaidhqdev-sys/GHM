@@ -1893,3 +1893,21 @@ Additional source-level sequencing confirmation for migration 5:
 - The live audit identity's inability to read storage rows is not a reason to broaden its privileges. Continue source/disposable qualification and document the storage-data evidence gap.
 
 Disposition unchanged: `config/production-migration-batches.json` remains exactly `[]`; no production migration, grant, role, data, Render setting, secret, deployment, or traffic change is authorized or performed. No PR or branch was created for this review.
+
+
+## 2026-12-05 — Bounded first-five disposable migration-prefix qualification
+
+- Added a non-production-only migration cutoff to the existing migration runner. It is opt-in through `GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION`, accepts only the reviewed intermediate version `20261110160000`, refuses `NODE_ENV=production` and `ghm_db`, and requires the URL target to match both explicitly pinned non-production database name and host.
+- CI replays the existing migration history on its existing PostgreSQL 18 disposable service through `20261110160000_add_admin_capability_catalogue_governance`, checks the intermediate state before `20261110210000_add_actor_gateway_principal_guard`, then runs the normal migration command again to complete the full chain. This is necessary because a fresh disposable database has older historical migrations before the five November migrations.
+- The intermediate qualifier verifies all five November migration versions are recorded, migration six is absent, supplier classification column exists, storage deletion-pending constraint is relaxed, and the three transitional Capability governance Runtime EXECUTE grants remain.
+- No paid infrastructure, new service, database, queue, hosting, package dependency, or external integration was added. This uses only the existing CI PostgreSQL service and existing `pg` dependency.
+- Production migration selection remains unchanged; `config/production-migration-batches.json` remains `[]`. No production migration, role, grant, data, Render setting, secret, deployment, restart, or traffic change was performed.
+- Branch: `test/qualify-first-five-migration-prefix-20261205`, based on `419a716497a27db3787aae5bee14a369aa1beed1`. Exact-head CI is required before any merge.
+
+- PR #332 CI first run failed only at the new qualifier because the initial count-based cutoff applied the five oldest historical migrations in the empty CI database rather than the intended five November migrations. The cutoff has been corrected to the exact reviewed target version; do not merge until exact-head CI passes.
+
+- The corrected cutoff reached the intended November intermediate state successfully; the second CI attempt exposed only an over-strict text matcher for PostgreSQL's `pg_get_constraintdef` formatting (type casts and parentheses). The catalog output showed the intended `deletion_pending` branch has only `deleted_at IS NULL`, with no `available_at` requirement. Updated the qualifier to match PostgreSQL's actual normalized definition; rerun exact-head CI.
+
+- The third CI attempt reached and passed the intermediate-state assertions, including the storage constraint, but the subsequent full-chain run on that same partially migrated database correctly re-ran the migrator's least-privilege startup assertion and rejected effective relation privileges introduced later in the migration chain. Isolated the intermediate-prefix experiment from the normal full-chain CI database by cloning the empty disposable database within the same existing PostgreSQL service; prefix migration and assertions now run only on the clone, while the unchanged primary disposable database receives the normal single full-chain migration run. This avoids changing migration security checks or requiring additional infrastructure.
+
+- CI attempt 4 found the cloned database did not inherit the explicit database-level CREATE grant to `ghm_schema_owner` (database ACLs are not copied by `CREATE DATABASE ... TEMPLATE`). The migration runner correctly rejected the clone before applying any migration. Added the same narrow CREATE grant on the disposable clone that the existing disposable database setup already uses; no role attributes or production grants changed.

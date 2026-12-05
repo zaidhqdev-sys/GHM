@@ -247,7 +247,31 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
-      - name: Apply all migrations to disposable PostgreSQL
+      - name: Create isolated database clone for intermediate migration qualification
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE DATABASE ghm_migration_prefix_test WITH TEMPLATE ghm_disposable_test OWNER postgres;
+          GRANT CONNECT ON DATABASE ghm_migration_prefix_test TO ghm_migrator, ghm_schema_owner, ghm_runtime;
+          GRANT CREATE ON DATABASE ghm_migration_prefix_test TO ghm_schema_owner;
+          SQL
+
+      - name: Apply migration history through the fifth November migration to disposable PostgreSQL
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION: "20261110160000"
+        run: npm run migrate
+
+      - name: Assert fifth-November intermediate migration state before Actor Gateway foundation
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+        run: node scripts/qualify-first-five-migration-prefix.mjs
+
+      - name: Apply all migrations to primary disposable PostgreSQL
         run: npm run migrate
 
       - name: Qualify Business Analytics runtime grants, deduplication, trigger and dashboard on disposable PostgreSQL
