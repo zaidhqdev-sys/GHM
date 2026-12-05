@@ -328,7 +328,7 @@ const migrate = async (): Promise<void> => {
             ) acl
            WHERE namespace.nspname = 'ghm'
              AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
-             AND acl.grantee IN (SELECT oid FROM pg_roles WHERE rolname = 'ghm_migrator') OR acl.grantee = 0
+             AND (acl.grantee IN (SELECT oid FROM pg_roles WHERE rolname = 'ghm_migrator') OR acl.grantee = 0)
              AND (
                (relation.relkind = 'S' AND acl.privilege_type IN ('USAGE', 'SELECT', 'UPDATE'))
                OR
