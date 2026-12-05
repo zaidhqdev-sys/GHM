@@ -1893,3 +1893,13 @@ Additional source-level sequencing confirmation for migration 5:
 - The live audit identity's inability to read storage rows is not a reason to broaden its privileges. Continue source/disposable qualification and document the storage-data evidence gap.
 
 Disposition unchanged: `config/production-migration-batches.json` remains exactly `[]`; no production migration, grant, role, data, Render setting, secret, deployment, or traffic change is authorized or performed. No PR or branch was created for this review.
+
+
+## 2026-12-05 — Bounded first-five disposable migration-prefix qualification
+
+- Added a non-production-only migration prefix limit to the existing migration runner. It is opt-in through `GHM_NONPRODUCTION_MIGRATION_MAX_COUNT`, accepts only 1-5, refuses `NODE_ENV=production` and `ghm_db`, and requires the URL target to match both explicitly pinned non-production database name and host.
+- CI now applies the first five pending migrations to its existing PostgreSQL 18 disposable service, checks the intermediate state before migration six (`20261110210000_add_actor_gateway_principal_guard`), then runs the normal migration command again to complete the full chain.
+- The intermediate qualifier verifies the exact first-five ledger prefix, absence of migration six, supplier classification column, relaxed storage deletion-pending constraint, and the three transitional Capability governance Runtime EXECUTE grants.
+- No paid infrastructure, new service, database, queue, hosting, package dependency, or external integration was added. This uses only the existing CI PostgreSQL service and existing `pg` dependency.
+- Production migration selection remains unchanged; `config/production-migration-batches.json` remains `[]`. No production migration, role, grant, data, Render setting, secret, deployment, restart, or traffic change was performed.
+- Branch: `test/qualify-first-five-migration-prefix-20261205`, based on `419a716497a27db3787aae5bee14a369aa1beed1`. Exact-head CI is required before any merge.
