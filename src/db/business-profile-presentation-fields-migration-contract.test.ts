@@ -56,7 +56,10 @@ test('directory migration reuses pre-existing canonical Business constraints and
 });
 
 test('Business profile writes are restricted to the isolated actor gateway', () => {
-  assert.match(gatewayCutover, /REVOKE ALL ON FUNCTION ghm\.update_business_profile\(bigint, bigint, jsonb\) FROM ghm_runtime/);
+  assert.doesNotMatch(gatewayCutover, /REVOKE ALL ON FUNCTION ghm\.update_business_profile\(bigint, bigint, jsonb\) FROM ghm_runtime/);
+  assert.match(finalRuntimeCutover, /to_regprocedure\([\s\S]*gateway_update_business_profile\(bigint,bigint,uuid,text,bigint,jsonb\)/);
+  assert.match(finalRuntimeCutover, /has_function_privilege\([\s\S]*ghm_actor_gateway[\s\S]*EXECUTE/);
+  assert.match(finalRuntimeCutover, /REVOKE ALL ON FUNCTION ghm\.update_business_profile\(bigint,bigint,jsonb\)[\s\S]*FROM PUBLIC, ghm_runtime/);
   assert.match(gatewayCutover, /GRANT EXECUTE ON FUNCTION ghm\.gateway_update_business_profile\(bigint, bigint, jsonb\) TO ghm_actor_gateway/);
   assert.match(gatewayCutover, /REVOKE ALL ON FUNCTION ghm\.gateway_update_business_profile\(bigint, bigint, jsonb\) FROM ghm_runtime/);
   assert.doesNotMatch(repository, /ghm\.update_business_profile/);
