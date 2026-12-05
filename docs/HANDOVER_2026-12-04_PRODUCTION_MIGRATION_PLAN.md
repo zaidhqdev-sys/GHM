@@ -198,7 +198,6 @@ This follow-up used read-only GitHub source/PR/CI and Render service/deployment/
 
 ## 2026-12-04 follow-up — Actor Gateway function-to-migration dependency matrix (source review)
 ### Exact startup inventory
-
 Re-read current-main `src/actor-gateway/database-privileges.ts`. Its 40 expected executable signatures comprise:
 - 1 assertion verifier: `ghm.assert_actor_gateway_capability(bigint,text,bigint,uuid,text,text)`.
 - 3 commercial-document/payment authority functions.
@@ -398,7 +397,6 @@ The cutover files themselves encode the order-of-operations rule: **deploy and q
 
 ### Route-registration caution
 `src/actor-gateway/app.ts` exposes typed route registrations and `/healthz`; dependency readers can be optional in the app dependency interface. Source presence alone does not prove the production service was constructed with all readers, that every route is active in the deployed artifact, or that requests succeed against the production DB. The route qualification must test the actual production-mode app composition and all required operation paths before any ACL revocation.
-
 ### Decision / next action
 
 Do not select a production batch or run a manual cutover yet. Next implementation task is to create a reviewed operator runbook (not a new automatic migration runner) that:
@@ -597,7 +595,6 @@ Documentation-only update to this handover. PR #322 and #324 remain unmerged. No
 ## 2026-12-04 follow-up — PR #324 CI failure diagnosed and stage fixture corrected
 ### Exact CI failure
 Fetched full GitHub Actions job logs for failed PR #324 run #5984 (run ID `47375290653`), exact merge commit `5b8170efea802028f01f6d18e16ff0e6c543bbde`, head `43520f5c697c39c5c1bcf90deebe793cfea7fbfc`.
-
 The Actor Gateway principal qualification reached the live disposable database and reported:
 - Actual executable functions: 37.
 - Expected functions: 40.
@@ -798,7 +795,6 @@ Connect's reviewed GHM backend migration handover states that GHM storage metada
 - Supplier classification: current Connect Marketplace is read-only through GHM Directory; no Connect mutation caller identified in reviewed source. Other callers remain unverified.
 - Capability catalogue governance: active Connect admin UI still reaches Supabase capabilityService, while Business Capability assertions/evidence use GHM HTTP endpoints. A complete Connect admin taxonomy migration is still required before removing its legacy path.
 - Storage deletion-pending: no active Connect caller established; GHM HTTP storage route and deployed caller qualification remain outstanding.
-
 ### Next bounded task
 
 Trace the complete Connect capabilityService implementation and its GHM replacement route contract, then inspect all other mounted products for direct legacy function calls. Do not modify PR #322's migration revocations until the capability admin UI caller is migrated or a controlled cutover/rollback is qualified. Extend the source-level inventory to identify any GHM internal Runtime routes that directly invoke these five functions; current GitHub code search for the unindexed GHM repository returns no results and cannot be treated as a negative caller proof.
@@ -997,7 +993,6 @@ Read-only GitHub inspection: PR #325, PR #322, exact-head workflow run #5992 and
 ### PR #322 migration SQL compared directly with current main
 
 Fetched the three migration files from both `main` and `fix/pending-migration-runtime-rpc-grants`. Their function bodies and schema operations are otherwise unchanged; the relevant differences are EXECUTE ACL statements:
-
 - `20261110010000_add_business_supplier_classification.sql`: main grants `ghm.update_business_supplier_classification(bigint,bigint,boolean)` to `ghm_runtime`; PR #322 removes that Runtime grant and leaves PUBLIC, Runtime, and migrator revoked.
 - `20261110140000_allow_pending_storage_object_cleanup.sql`: main grants `ghm.storage_mark_deletion_pending(bigint)` to `ghm_runtime`; PR #322 removes that Runtime grant and leaves PUBLIC, Runtime, and migrator revoked.
 - `20261110160000_add_admin_capability_catalogue_governance.sql`: main grants Runtime EXECUTE on `create_capability_draft`, `update_capability_draft`, and `transition_capability_lifecycle`; PR #322 removes all three Runtime grants.
@@ -1196,7 +1191,6 @@ Read-only current-main SQL and PR #322 patch inspection. No code, PR, branch, ma
 ### Next action
 
 Reconcile PR #322's revocations back to the later, separately gated cutover migrations (or otherwise prove a no-outage staged transition) and update the disposable intermediate-state tests to exercise the first-five prefix before wrappers exist. Then rerun exact-head CI and only afterwards refresh the read-only production planner against the revised source. Keep the product integration priority in view: restore Connect/QuoteFlow workflows on GHM without an artificial platform-completion gate.
-
 
 ## 2026-12-04 follow-up — PR #322 correction request recorded
 
@@ -1397,7 +1391,6 @@ Design the additive v2 migration and compatibility/rollback plan with explicit f
 ## 2026-12-04 follow-up — corrected capability v2 migration diagnosis; PR #329 superseded
 
 ### Exact-head CI #6010 evidence
-
 - PR #329 head `eda2a7d1d49b6a67747b2e0cbd3753f06af19e18`, workflow run #6010.
 - `web-quality` passed; `quality` failed at step 54, `Qualify capability legacy RPC cutover and gateway-only access on disposable PostgreSQL`.
 - The decisive PostgreSQL diagnostic was:
@@ -1598,7 +1591,6 @@ Obtain the deployment ID for the fresh Actor Gateway deployment once it is initi
 - Build `bld-dc9tr4vlk1mc738et0k0` succeeded; `npm ci --include=dev && npm run build` completed and `tsc` passed.
 - Runtime started `node dist/actor-gateway/server.js`, then emitted `actor_gateway_startup_failed` with stage `database_privileges_assertion` and category `database_privileges_rejected`; Render recorded non-zero exit 1. The process retried once and failed at the same stage.
 - Render's safe startup log intentionally omits the individual privilege failure names, so this deployment alone does not prove the complete failing ACL set.
-
 ### Source-backed diagnosis
 - Current `main` source `src/actor-gateway/database-privileges.ts` requires database CONNECT, denies database CREATE, requires `ghm` schema USAGE, denies schema CREATE and direct relation/sequence privileges, requires an exact gateway function EXECUTE allowlist, denies PUBLIC and `ghm_runtime` gateway execution, and checks safe default function privileges, SECURITY DEFINER ownership/search_path, and function grantees.
 - The latest read-only production plan in this handover records that `ghm` schema USAGE is absent and that pending migration `20261110210000_add_actor_gateway_principal_guard` is the intended source of schema USAGE and `ghm.assert_actor_gateway(bigint)`. This missing schema USAGE alone is sufficient to fail the current startup assertion. Do not hand-grant it.
@@ -1611,3 +1603,51 @@ Obtain the deployment ID for the fresh Actor Gateway deployment once it is initi
 - Actor Gateway remains failed/unhealthy and must not yet be configured as Runtime's production gateway endpoint.
 - Keep `config/production-migration-batches.json` exactly `[]`. Continue from the existing migration/cutover review and obtain explicit approval for a concrete safe batch before any production mutation. After approved migration execution, perform read-only ACL verification and then redeploy the existing service; verify `/healthz` before connecting Runtime.
 - No new PR or branch was created. Existing PR #328 remains draft/open; PR disposition is unchanged.
+
+
+## 2026-12-05 Actor Gateway target-principal privilege inventory
+
+### Method and connection boundary
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` and this handover; checked current `main`, the production batch manifest, relevant Actor Gateway branches, and PRs #328, #327 and #330.
+- Used Render's read-only Postgres query action against Render `ghm-db` / `ghm_db`. The tool wrapped each query in a read-only transaction. Its connection identity was `session_user=ghm_app_user`, `current_user=ghm_db_user`, `transaction_read_only=on`; this was **not** the dedicated `ghm_audit_login` connection.
+- To evaluate the actual Actor Gateway target principal rather than the tool connection, fetched the committed `src/actor-gateway/database-privileges.ts` SQL (blob `76d1aa1e97e5da061830d5aee687d2c7b2758855`) and substituted the literal target role `'ghm_actor_gateway'` for each `session_user` reference. The database executed that unchanged predicate set read-only. This proves the catalog privilege state for the named role, but does not independently prove the running Render process's connection string/session identity.
+- Separately evaluated the exact identity predicate from `src/actor-gateway/database-principal.ts` against the role catalog.
+
+### Principal identity result
+- `ghm_actor_gateway`: LOGIN=true, INHERIT=false, SUPERUSER=false, CREATEDB=false, CREATEROLE=false, REPLICATION=false, BYPASSRLS=false.
+- `no_untrusted_role_memberships=true`. The only relevant membership is `ghm_db_user` as member of `ghm_actor_gateway`, ADMIN=true, INHERIT=false, SET=false; this matches the source's allowed exception.
+- The role catalog flags and membership contract therefore pass the current identity predicate. The live service's actual connection session was not observed by this query tool.
+
+### Exact committed startup privilege predicate results for `ghm_actor_gateway`
+| Predicate | Production result | Required |
+|---|---:|---:|
+| Database CONNECT | true | true |
+| Database CREATE | false | false |
+| `ghm` schema USAGE | false | true |
+| `ghm` schema CREATE | false | false |
+| Direct table/view/sequence privileges | false | false |
+| Executable gateway functions | 0 | exact allowlist of 40 |
+| PUBLIC-executable gateway functions | 0 | 0 |
+| `ghm_runtime`-executable gateway functions | 0 | 0 |
+| Unsafe future function defaults | true | false |
+| Unsafe SECURITY DEFINER functions | 58 | 0 |
+| PUBLIC-executable SECURITY DEFINER functions | 0 | 0 |
+| Unsafe gateway function grantees | 0 | 0 |
+
+Additional read-only catalog facts:
+- There are currently **zero** `gateway_*` or `assert_actor_gateway*` function definitions in schema `ghm` (0 total).
+- There are 63 SECURITY DEFINER functions in `ghm`; 0 have the wrong owner, while 58 fail the exact required `search_path=pg_catalog, ghm, pg_temp` check.
+- `ghm_schema_owner` has no global function default-privilege row, and no schema-scoped function default-privilege rows were found. This is why the current source predicate reports unsafe future function defaults.
+- The read-only query also reports `runtime_column_insert_privileges=true`; this field is returned by the SQL but is not currently included in `assertActorGatewayDatabasePrivileges`'s failure list. Do not silently treat it as an Actor Gateway startup failure.
+
+### Diagnosis
+- The deployment failure is explained by multiple independent current production mismatches, not only missing schema USAGE: the role has no gateway function definitions/EXECUTE allowlist, the required function-default ACL baseline is absent, and 58 existing SECURITY DEFINER functions fail the current exact search-path assertion.
+- The role's basic login flags, allowed membership exception, database CONNECT/CREATE, schema CREATE, direct relation privilege denial, PUBLIC gateway execution denial, Runtime gateway execution denial, PUBLIC SECURITY DEFINER execution denial and gateway-grantee checks pass.
+- Do not fix these findings with manual grants, broad ALTER FUNCTION statements, weakened startup assertions, or a startup-stage environment override. The required changes must come from a source-reviewed, dependency-ordered migration/security-hardening sequence with explicit owner authorization.
+- Existing PR #328 remains open/draft at head `9c081a0b5c1dd021c8a2320fe90749adc6bfff0f`; it adjusts startup-stage allowlists but does not create the missing production objects or repair the 58 SECURITY DEFINER settings/default privileges. PR #327 and #330 also remain open/draft at their previously inspected heads; no PR disposition changed.
+- `config/production-migration-batches.json` was fetched from `main` and remains exactly `[]`.
+
+### Safety and next step
+- All database statements in this task ran through Render's read-only query transaction. No SQL writes, migrations, grants, role changes, secrets, Render settings, service restarts, deployments, or traffic changes occurred.
+- Actor Gateway remains failed/unhealthy; do not configure Runtime's production `GHM_ACTOR_GATEWAY_URL` yet.
+- Next work is source qualification of the existing ordered migration/security-hardening path that establishes the gateway schema/functions, function ACL defaults and SECURITY DEFINER search paths. Use the existing migration/qualification workstreams; do not create a duplicate PR. Keep the production batch manifest `[]` until a concrete batch is reviewed and explicitly approved.
