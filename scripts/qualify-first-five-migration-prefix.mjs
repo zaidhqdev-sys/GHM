@@ -7,7 +7,7 @@ if (process.env.NODE_ENV?.trim().toLowerCase() === 'production') {
   throw new Error('First-five migration prefix qualification refuses NODE_ENV=production');
 }
 const url = new URL(connectionString);
-const databaseName = decodeURIComponent(url.pathname.replace(/^\\//, ''));
+const databaseName = decodeURIComponent(url.pathname.slice(1));
 const approvedDatabase = process.env.GHM_NONPRODUCTION_DATABASE_NAME?.trim();
 const approvedHost = process.env.GHM_NONPRODUCTION_DATABASE_HOST?.trim().toLowerCase();
 if (!approvedDatabase || !approvedHost) {
