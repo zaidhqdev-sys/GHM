@@ -2247,3 +2247,40 @@ The saved-business, business-hours and trust-score repositories still expose dir
 Continue the route-by-route source reconciliation for capability governance, registration identity, business capability evidence, business profile, supplier classification, saved business, business hours and trust score. For each, establish the exact caller path, whether production composition requires the Gateway, and whether the cutover has a tested paired rollback. Do not start production migration or manual cutover planning from source presence alone.
 
 No source code, app configuration, database state, production environment, deployment, traffic, or local QuoteFlow data was changed by this review. The production migration manifest remains `[]`. No new PR, branch, CI run or paid infrastructure was created.
+
+
+## 2026-12-05 follow-up — route-level Gateway caller reconciliation (correction to prior preliminary note)
+
+Reviewed current-main Resource API composition and route handlers against the Actor Gateway app/server registrations. This supersedes the earlier preliminary statement that saved-business, business-hours and trust-score remained direct Runtime paths for all production requests. Their repository fallback implementations still exist, but the production HTTP routes select Gateway clients and fail closed when the client is unavailable.
+
+### Confirmed production Gateway route selection
+
+In `src/http/app.ts`, production sets the following `gatewayRequired` flags, and the registered route handlers select the Gateway client before calling their legacy service/repository. If no client exists, the handler returns 503 rather than falling through to Runtime:
+- Saved Business: `savedBusinessGatewayRequired = config.isProduction || ...`; list/get/create/delete route handlers use `HttpSavedBusinessGatewayClient` and return 503 when unavailable.
+- Business hours: `businessHoursGatewayRequired = config.isProduction || ...`; authenticated list/replace routes use `HttpBusinessHoursGatewayClient` and fail closed.
+- Trust score: `trustScoreGatewayRequired = config.isProduction || ...`; authenticated list/get/calculate routes use `HttpTrustScoreGatewayClient` and fail closed. Public trust-score routes intentionally remain public Resource API repository reads; this is not the protected legacy Runtime RPC cutover.
+- Business capability and capability evidence: the same `HttpCapabilityMutationGatewayClient` is passed to both route registrars with `capabilityMutationGatewayRequired = config.isProduction || ...`; create/replace/verify and evidence submit/review route operations choose Gateway and fail closed.
+- Business registration identity: `registerBusinessRegistrationIdentityRoutes` receives the Gateway client and `config.isProduction || ...`; protected read/update routes select Gateway and fail closed.
+- Campaign create/update and directory-review presentation: Gateway client plus production-required flag are injected; campaign get/list remain direct Resource API table reads.
+- Storage metadata: production storage startup requires Actor Gateway URL and provider-workflow attestation secret; storage router is configured with Gateway metadata store factory and Gateway-required flag.
+- Business profile update and supplier-classification update: the Resource API route handlers call their respective Gateway clients; if the client is absent they return 503. These operations are not routed through the old direct repository mutation path. After a successful Gateway mutation, the Resource API reads the managed business presentation through its existing Resource API service.
+- The Actor Gateway server constructs PostgreSQL readers for saved business, business hours, trust score, business profile, supplier classification, registration identity, capability governance/mutations, storage metadata and campaign/directory-review. The Actor Gateway app registers the corresponding routes.
+
+The above is source-level wiring only. It does not prove that the deployed Resource API has the correct `GHM_ACTOR_GATEWAY_URL`, that Actor Gateway is healthy, or that production traffic currently succeeds. Existing production startup evidence still records the Resource API failing closed because `GHM_ACTOR_GATEWAY_URL` was absent, and Actor Gateway startup still fails its live database privilege assertion.
+
+### Important exception: capability catalogue governance
+
+`HttpCapabilityGovernanceGatewayClient` is constructed when `config.actorGatewayUrl` exists and passed to `registerCapabilityCatalogueRoutes`, but unlike the mutation, registration-identity, saved-business, hours and trust-score routes, the current composition does not pass an explicit production-required flag to that router. Its fallback behavior must be inspected and corrected/qualified before revoking any Runtime capability-governance access. Do not equate client construction with a mandatory production Gateway route.
+
+### Reconciled cutover disposition
+
+- **Source Gateway route present and production fail-closed:** storage metadata, campaign create/update, directory-review presentation, business capability mutation/evidence, registration identity, supplier classification, business profile update, saved business, business hours, authenticated trust-score operations.
+- **Mixed access remains by design or requires explicit caller confirmation:** campaign get/list direct Resource API reads; public trust-score routes direct public read path; managed business profile response reads via Resource API; Connect front door proxies to Resource API rather than calling database/Gateway directly.
+- **Not yet demonstrated as mandatory Gateway in production:** capability catalogue governance (production-required flag absent in current composition).
+- **Not evidence of production readiness:** route wiring alone; live service env/deploy health, exact Gateway DB privilege contract, migration/cutover completion, and successful authenticated request traces remain unverified.
+
+### Next action
+
+Review capability catalogue governance route fallback and the exact Runtime revoke migrations against all current route handlers, then map each manual cutover to a production-required caller plus its rollback and smoke-test evidence. Do not change source or revoke any privileges until that mapping is complete. Keep production manifest `[]`.
+
+No application code, database state, grants/revokes, environment variables, deployments, or traffic were changed in this review. No new PR, branch, CI run or paid infrastructure was created.
