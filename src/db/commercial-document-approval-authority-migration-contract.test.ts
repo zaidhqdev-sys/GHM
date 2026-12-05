@@ -44,6 +44,6 @@ test('authority identity and event history reject update, delete and truncate', 
 
 test('authority is not seeded or exposed to application roles', () => {
   assert.doesNotMatch(migration, /INSERT INTO ghm\.commercial_document_approval_authority/i);
-  assert.doesNotMatch(migration, /TO ghm_migrator|TO ghm_runtime|TO ghm_actor_gateway|TO PUBLIC/i);
+  assert.doesNotMatch(migration.replace(/^\s*--.*$/gm, ''), /\bTO\s+(?:ghm_migrator|ghm_runtime|ghm_actor_gateway|PUBLIC)\b/i);
   assert.match(migration, /GHM admin status alone does not confer this authority/);
 });
