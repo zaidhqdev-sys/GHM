@@ -145,20 +145,19 @@ GRANT EXECUTE ON FUNCTION ghm.gateway_update_business_supplier_classification(bi
 DO $supplier_runtime_cutover$
 DECLARE
   v_owner name;
-  v_search_path text[];
+  v_config text[];
 BEGIN
   SELECT r.rolname, p.proconfig
-    INTO v_owner, v_search_path
+    INTO v_owner, v_config
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     JOIN pg_roles r ON r.oid = p.proowner
    WHERE n.nspname = 'ghm'
      AND p.proname = 'gateway_update_business_supplier_classification'
-     AND pg_get_function_identity_arguments(p.oid) =
-       'p_actor bigint, p_issued bigint, p_nonce uuid, p_context text, p_signature text, p_business bigint, p_supplier boolean';
+     AND oidvectortypes(p.proargtypes) = 'bigint, bigint, uuid, text, text, bigint, boolean';
 
   IF v_owner IS DISTINCT FROM 'ghm_schema_owner'
-     OR NOT ('search_path=pg_catalog, ghm' = ANY(COALESCE(v_search_path, ARRAY[]::text[])))
+     OR NOT ('search_path=pg_catalog, ghm' = ANY(COALESCE(v_config, ARRAY[]::text[])))
      OR NOT has_function_privilege(
        'ghm_actor_gateway',
        'ghm.gateway_update_business_supplier_classification(bigint,bigint,uuid,text,text,bigint,boolean)',
@@ -174,11 +173,11 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Expected legacy Runtime supplier EXECUTE before guarded cutover';
   END IF;
-
-  REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint,bigint,boolean)
-    FROM PUBLIC, ghm_runtime;
 END;
 $supplier_runtime_cutover$;
+
+REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint,bigint,boolean)
+  FROM PUBLIC, ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.gateway_update_business_profile(bigint,bigint,uuid,text,text,bigint,jsonb) TO ghm_actor_gateway;
 GRANT EXECUTE ON FUNCTION ghm.gateway_get_actor_identity(bigint,bigint,uuid,text,text) TO ghm_actor_gateway;
 GRANT EXECUTE ON FUNCTION ghm.gateway_read_business_registration_identity(bigint,bigint,uuid,text,text,bigint) TO ghm_actor_gateway;
