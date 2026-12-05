@@ -1461,3 +1461,52 @@ Retain the existing PRs #328 and #327 as the single maintained representatives f
 
 ### Process rule going forward
 Do not open another PR for work already represented by an open PR. First inspect and update the existing maintained branch/PR. Do not create a PR just to record a handover; update the established handover in place where permitted. If there is no justified existing branch/PR, finish the work without creating PR churn and report the evidence and exact next action.
+
+
+## 2026-12-05 execution checkpoint — capability migration-prefix regression added
+
+### Product objective
+Restore a deployable GHM path for Connect and QuoteFlow. Prioritize working service dependencies and real product flows over PR activity or architecture expansion. No replacement PR was created; this checkpoint continues the existing PR #330 branch.
+
+### Exact source issue addressed
+The first five production-pending migrations include `20261110160000_add_admin_capability_catalogue_governance.sql`. That migration creates three legacy capability governance functions and grants their EXECUTE privilege to `ghm_runtime`. The later `20261110250000_add_gateway_capability_governance.sql` explicitly states that the legacy Runtime grants remain until the API Gateway cutover is separately approved. The signed assertion wrappers are introduced later, v2 request-context binding follows, and `20261117020000_revoke_runtime_capability_governance.sql` performs the guarded Runtime revoke only after the signed Gateway functions and principal checks exist.
+
+Added a focused regression test to the existing PR #330 branch:
+- Branch: `test/capability-assertion-migration-chain-20261204`
+- Previous PR #330 head: `1e4ea1f821c6d03af414fd2f6aecf8b90ae8272f`
+- New exact head: `84e6acc4838f10431c666d44321a062e0723ff65`
+- File changed: `src/db/capability-assertion-migration-chain.test.ts`
+- Commit: `84e6acc4838f10431c666d44321a062e0723ff65`
+
+The new test asserts:
+1. The initial legacy migration grants Runtime EXECUTE for all three functions and does not revoke those grants.
+2. The Gateway wrapper migration retains its explicit staged-cutover statement and grants the signed wrappers to `ghm_actor_gateway`.
+3. The final guarded cutover migration is where all three legacy Runtime functions are revoked.
+
+This is a source-contract regression test. It does not claim that the full intermediate production prefix or live service path is qualified yet.
+
+### Exact-head CI
+- Before the change, PR #330 exact head `1e4ea1f821c6d03af414fd2f6aecf8b90ae8272f` had CI run #6015 with both `quality` and `web-quality` successful.
+- After the change, exact head is `84e6acc4838f10431c666d44321a062e0723ff65`. The immediate workflow-run lookup returned no run yet. Do not reuse #6015 as qualification of this new commit. Recheck this exact head and inspect the full quality job, especially the new migration-chain test, before marking it qualified.
+- PR #330 remains the existing draft; no new PR was created.
+
+### Current live deployment evidence rechecked
+Render workspace: ZAID Technologies, Frankfurt.
+- `ghm-actor-gateway` (`srv-dc09scl9el5s73fdgj1g`): newest recorded deployment remains `dep-dc0b5lbm8hqs73dh2ds0`, commit `0dc1b27c2b7de71c77d071966a9f374e13075e2b`, status `update_failed` (20 Nov). No successful Gateway deployment is evidenced.
+- `ghm-auth-issuer` (`srv-dc3nfr59el5s73923deg`): latest recorded deployment `dep-dc8kp1c9v7es739geo3g`, commit `7c815926bbfdb5bd7dc6a18d935fb847978e4f8a`, status `update_failed` (3 Dec). Build succeeded, but startup passed identity, identity assertion and privilege inventory, then failed at `database_privilege_assertion`. Safe failure categories: `schema_usage_missing`, `issuer_function_allow_list_mismatch`, `unsafe_future_function_defaults`, `unsafe_security_definer_functions`, `resource_runtime_auth_function_allow_list_mismatch`.
+- `GHM-Internal-Runtime` (`srv-damupsek1f9s73eq8kkg`): newest recorded deployment `dep-dc8tdq2vcj2c7394pi3g`, commit `8133f8edd6c7d4b8942fa639631904b371580999`, status `update_failed` (3 Dec). The process exits during app construction because `GHM_ACTOR_GATEWAY_URL` is absent. Do not set it to the existing failed Gateway origin.
+- Public readiness URL retrieval was not available in this inspection; do not infer current health from the configured hostnames.
+
+### Production safety boundary
+- `config/production-migration-batches.json` on `main` remains exactly `[]`.
+- `config/pending-migrations.production.json` on `main` contains 54 pending entries; it is an allowlist, not an execution authorization.
+- The 3 Dec read-only audit planner result was `PLAN_ONLY_NOT_EXECUTABLE`, with no batch selected and zero SQL migrations executed. Its local checkout had uncommitted allowlist changes and an untracked backup file, so do not treat that local allowlist as committed-main evidence.
+- The dedicated audit connection must be recovered from its original secure source for a fresh read-only planner run. Do not substitute runtime, application, or migrator credentials.
+- No production migration, SQL, ACL, role, grant, credential, Render environment, deployment, restart, or traffic change was performed in this checkpoint.
+
+### Next execution sequence
+1. Poll exact-head CI for PR #330 commit `84e6acc4838f10431c666d44321a062e0723ff65`; resolve only failures on this existing branch.
+2. Continue the same contiguous-prefix qualification by exercising actual disposable PostgreSQL intermediate states, not only source-string assertions. Include the first-five prefix and each staged Gateway cutover/rollback state; keep the existing Runtime grant until the matching signed Gateway path is ready.
+3. Refresh the read-only production migration planner from the preserved, clean/known audit checkout after the dedicated audit credential is available; reconcile ledger/checksums and current pending prefix. Do not edit the manifest or execute SQL.
+4. Separately complete the issuer-specific privilege and Gateway startup prerequisites on disposable PostgreSQL, then qualify each existing Render service build/startup with exact commits before connecting Runtime to Gateway.
+5. Only after those gates, prepare a production change plan for explicit owner authorization. No production action is implied by this handover.
