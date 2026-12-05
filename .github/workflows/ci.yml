@@ -247,7 +247,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
-      - name: Apply all migrations to disposable PostgreSQL
+      - name: Apply first five migrations to disposable PostgreSQL
+        env:
+          GHM_NONPRODUCTION_MIGRATION_MAX_COUNT: "5"
+        run: npm run migrate
+
+      - name: Assert first-five intermediate migration state before Actor Gateway foundation
+        run: node scripts/qualify-first-five-migration-prefix.mjs
+
+      - name: Apply remaining migrations to disposable PostgreSQL
         run: npm run migrate
 
       - name: Qualify Business Analytics runtime grants, deduplication, trigger and dashboard on disposable PostgreSQL
