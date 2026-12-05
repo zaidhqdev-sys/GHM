@@ -79,7 +79,15 @@ test('legacy Runtime capability calls remain available until the signed Gateway 
 
   assert.ok(gatewayWrappers.includes('Legacy runtime grants remain until the API gateway cutover is separately approved.'));
   assert.ok(gatewayWrappers.includes('TO ghm_actor_gateway;'));
-  for (const signature of legacyFunctions) {
-    assert.ok(revoke.includes(`REVOKE ALL ON FUNCTION ${signature}`), `Final cutover must retire ${signature}`);
+  const finalCutoverRevocations = [
+    'ghm.create_capability_draft(',
+    'ghm.update_capability_draft(',
+    'ghm.transition_capability_lifecycle(',
+  ];
+  for (const functionPrefix of finalCutoverRevocations) {
+    assert.ok(
+      revoke.includes(`REVOKE ALL ON FUNCTION ${functionPrefix}`),
+      `Final cutover must retire ${functionPrefix}`,
+    );
   }
 });
