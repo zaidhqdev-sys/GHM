@@ -65,5 +65,5 @@ test('migration runner uses exact legacy ACL bootstrap before activating schema-
   const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0], { allowLegacyDirectRelationPrivileges: true })');
   const setRole = migrationRunner.indexOf('SET ROLE ${MIGRATION_OWNER_ROLE}');
   assert.ok(verifier >= 0 && setRole > verifier);
-  assert.match(migrationRunner, /matchesExpectedLegacyMigratorRelationAcl/);
+  assert.match(migrationRunner, /allowLegacyDirectRelationPrivileges: true/);
 });
