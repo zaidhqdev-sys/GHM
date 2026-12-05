@@ -2523,3 +2523,12 @@ This confirms the attempted ledger read was made through the Resource API applic
 Next action: use the already-open, separately authenticated read-only `ghm_audit_login` psql terminal (the existing audit connection), verify `session_user/current_user` there, then run the bounded SELECT against `ghm.ghm_schema_migrations`. If that terminal is no longer connected or its identity is not `ghm_audit_login`, stop and reconnect using its existing secure connection method; do not paste credentials and do not grant additional permissions. Keep the production manifest empty and do not deploy/run migrations until ledger state is reconciled.
 
 No production database changes, grants/revokes, role changes, migrations, environment changes, deployments, or paid infrastructure changes were made. Manifest remains `[]`.
+
+
+## 2026-12-05 follow-up — second identity check still ran on application session
+
+The latest user-provided output again shows `session_user=ghm_app_user`, `current_user=ghm_db_user`, database `ghm_db`, and `can_read_migration_ledger=false`. This is the same application principal as the preceding check, not the dedicated audit terminal. The audit-ledger query has therefore not yet been attempted from `ghm_audit_login`.
+
+Do not repeat the identity query in this same terminal. User needs to switch to the separate psql terminal/window that was previously connected with the existing `ghm_audit_login` credentials. Confirm only the first two identity fields in that terminal; do not request or expose passwords/connection strings. If they no longer have that separate connection available, stop and determine the approved existing audit connection procedure; no grants or role changes.
+
+No database changes or deployment actions. Production manifest remains `[]`.
