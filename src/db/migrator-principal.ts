@@ -1,3 +1,107 @@
+export interface LegacyMigratorRelationAclEntry {
+  schema_name: string;
+  relation_name: string;
+  relation_kind: string;
+  grantee: string;
+  grantor: string;
+  privilege_type: string;
+  is_grantable: boolean;
+}
+
+const legacyTableNames = [
+  'commercial_event',
+  'commercial_founding_allocation',
+  'commercial_payment_attempt',
+  'commercial_payment_transaction',
+  'commercial_plan',
+  'commercial_plan_entitlement',
+  'commercial_plan_price',
+  'commercial_plan_version',
+  'commercial_provider_event',
+  'commercial_subscription',
+  'commercial_trial',
+  'country',
+  'currency',
+  'opportunity',
+  'opportunity_participant',
+  'opportunity_type',
+] as const;
+
+const legacySequenceNames = [
+  'account_identity_id_seq',
+  'business_id_seq',
+  'business_membership_id_seq',
+  'commercial_event_id_seq',
+  'commercial_founding_allocation_id_seq',
+  'commercial_payment_attempt_id_seq',
+  'commercial_payment_transaction_id_seq',
+  'commercial_plan_entitlement_id_seq',
+  'commercial_plan_id_seq',
+  'commercial_plan_price_id_seq',
+  'commercial_plan_version_id_seq',
+  'commercial_provider_event_id_seq',
+  'commercial_subscription_id_seq',
+  'commercial_trial_id_seq',
+  'country_id_seq',
+  'currency_id_seq',
+  'enquiry_id_seq',
+  'opportunity_capability_requirement_id_seq',
+  'opportunity_id_seq',
+  'opportunity_participant_id_seq',
+  'opportunity_type_id_seq',
+  'project_id_seq',
+  'project_quote_id_seq',
+  'review_id_seq',
+] as const;
+
+const legacyTablePrivileges = ['DELETE', 'INSERT', 'SELECT', 'UPDATE'] as const;
+const legacySequencePrivileges = ['SELECT', 'USAGE'] as const;
+
+const expectedLegacyAclEntries: LegacyMigratorRelationAclEntry[] = [
+  ...legacyTableNames.flatMap((relation_name) =>
+    legacyTablePrivileges.map((privilege_type) => ({
+      schema_name: 'ghm',
+      relation_name,
+      relation_kind: 'r',
+      grantee: 'ghm_migrator',
+      grantor: 'ghm_schema_owner',
+      privilege_type,
+      is_grantable: false,
+    })),
+  ),
+  ...legacySequenceNames.flatMap((relation_name) =>
+    legacySequencePrivileges.map((privilege_type) => ({
+      schema_name: 'ghm',
+      relation_name,
+      relation_kind: 'S',
+      grantee: 'ghm_migrator',
+      grantor: 'ghm_schema_owner',
+      privilege_type,
+      is_grantable: false,
+    })),
+  ),
+];
+
+const aclEntryKey = (entry: LegacyMigratorRelationAclEntry): string =>
+  [
+    entry.schema_name,
+    entry.relation_name,
+    entry.relation_kind,
+    entry.grantee,
+    entry.grantor,
+    entry.privilege_type,
+    String(entry.is_grantable),
+  ].join('\u0000');
+
+export const matchesExpectedLegacyMigratorRelationAcl = (
+  entries: LegacyMigratorRelationAclEntry[] | undefined,
+): boolean => {
+  if (!Array.isArray(entries) || entries.length !== expectedLegacyAclEntries.length) return false;
+  const expected = new Set(expectedLegacyAclEntries.map(aclEntryKey));
+  const actual = new Set(entries.map(aclEntryKey));
+  return actual.size === expected.size && [...expected].every((entry) => actual.has(entry));
+};
+
 export interface MigratorDatabaseIdentity {
   current_database: string;
   current_user: string;
@@ -7,6 +111,7 @@ export interface MigratorDatabaseIdentity {
   schema_usage: boolean;
   schema_create: boolean;
   direct_relation_privileges: boolean;
+  direct_relation_privilege_acl: LegacyMigratorRelationAclEntry[];
   migrator_rolcanlogin: boolean;
   migrator_rolinherit: boolean;
   migrator_rolsuper: boolean;
@@ -29,7 +134,10 @@ export interface MigratorDatabaseIdentity {
   schema_owner_rolbypassrls: boolean;
 }
 
-export const assertMigratorDatabaseIdentity = (identity: MigratorDatabaseIdentity | undefined): void => {
+export const assertMigratorDatabaseIdentity = (
+  identity: MigratorDatabaseIdentity | undefined,
+  options: { allowLegacyDirectRelationPrivileges?: boolean } = {},
+): void => {
   if (!identity) throw new Error('Migration database principal could not be resolved');
 
   const expectedFlags: Partial<Record<keyof MigratorDatabaseIdentity, boolean | number>> = {
@@ -37,7 +145,6 @@ export const assertMigratorDatabaseIdentity = (identity: MigratorDatabaseIdentit
     database_create_privilege: false,
     schema_usage: false,
     schema_create: false,
-    direct_relation_privileges: false,
     migrator_rolcanlogin: true,
     migrator_rolinherit: false,
     migrator_rolsuper: false,
@@ -62,6 +169,14 @@ export const assertMigratorDatabaseIdentity = (identity: MigratorDatabaseIdentit
   const invalidFlags = Object.entries(expectedFlags)
     .filter(([key, expected]) => identity[key as keyof MigratorDatabaseIdentity] !== expected)
     .map(([key]) => key);
+
+  const legacyAclMatches = matchesExpectedLegacyMigratorRelationAcl(identity.direct_relation_privilege_acl);
+  if (
+    identity.direct_relation_privileges &&
+    !(options.allowLegacyDirectRelationPrivileges === true && legacyAclMatches)
+  ) {
+    invalidFlags.push('direct_relation_privileges');
+  }
 
   if (
     identity.current_user !== 'ghm_migrator' ||
