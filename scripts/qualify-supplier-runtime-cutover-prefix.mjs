@@ -67,10 +67,16 @@ try {
       assert.equal(functions.rowCount, 1, 'Signed v2 supplier wrapper must exist');
       assert.equal(functions.rows[0].owner, 'ghm_schema_owner');
       assert.ok((functions.rows[0].proconfig ?? []).includes('search_path=pg_catalog, ghm'));
-      const publicPrivilege = await client.query(
-        'SELECT has_function_privilege(\'public\',$1,\'EXECUTE\') AS public_execute',
-        [signedSignature],
-      );
+      const publicPrivilege = await client.query(`
+        SELECT EXISTS (
+          SELECT 1
+            FROM pg_proc p,
+                 LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
+           WHERE p.oid = to_regprocedure($1)
+             AND acl.grantee = 0
+             AND acl.privilege_type = 'EXECUTE'
+        ) AS public_execute
+      `, [signedSignature]);
       assert.equal(publicPrivilege.rows[0].public_execute, false,
         'PUBLIC must not execute the signed supplier wrapper');
       console.log('SUPPLIER CUTOVER PREFIX AFTER V2: PASS — Runtime denied; signed v2 wrapper is owner/search-path/ACL qualified');
