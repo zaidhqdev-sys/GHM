@@ -2199,3 +2199,51 @@ The complete Actor Gateway source dependency map and disposable qualification pa
 Next work is to reconcile actual Connect and Runtime caller readiness against each separate manual cutover (especially storage metadata and campaign/review), then verify the required backup/restore and contiguous batch review before proposing any production batch. Keep `config/production-migration-batches.json` exactly `[]`.
 
 No production SQL, migration, grant/revoke, ownership/default-ACL change, role, secret, environment variable, Render configuration, deployment, restart, route, or user data was changed. No additional paid infrastructure was created.
+
+
+## 2026-12-05 follow-up — Resource API / Connect caller path review
+
+### Verified source call path
+
+Reviewed current-main GHM Resource API composition and repositories, Actor Gateway HTTP route registrations, storage router/client, campaign and directory-review repositories, the Connect API proxy and GHM auth client, plus QuoteFlow's current handover.
+
+**Connect web** does not connect to the database or Actor Gateway directly. `api/ghm/[...path].js` forwards authenticated `/api/ghm/api/v1/*` requests to `GHM_INTERNAL_RUNTIME_URL`, preserving the bearer token. The browser client `src/lib/ghmAuth.js` defaults its Resource API base to `https://ghm-internal-runtime.onrender.com`. Therefore Connect cutover depends on a healthy Resource API deployment and its production composition; a frontend deployment or Vercel proxy response alone does not prove Gateway-backed database access.
+
+**Resource API storage metadata** is wired in `src/http/app.ts`:
+- Production storage fails startup if `GHM_ACTOR_GATEWAY_URL` is absent.
+- Production storage also fails startup if `GHM_STORAGE_PROVIDER_WORKFLOW_ATTESTATION_SECRET` is absent.
+- When both are present, `HttpStorageMetadataGatewayClient` is injected into `registerStorageRoutes`; `storageMetadataGatewayRequired` is true in production, so the direct `TransactionalPostgresStorageMetadataStore` fallback cannot be used.
+- The client calls the five signed Gateway HTTP operations and signs the separate provider-workflow attestations for provider-confirmed availability/deletion.
+- The direct legacy implementation in `src/storage/repository.ts` still calls the five old `ghm.storage_*` functions, but production composition fails closed rather than silently selecting it when the Gateway client is unavailable.
+
+**Campaign and directory-review** are only partially Gateway-backed:
+- Resource API composition injects `HttpCampaignDirectoryReviewGatewayClient` into campaign and directory-review repositories when `GHM_ACTOR_GATEWAY_URL` is configured; both are marked required in production.
+- Campaign create/update and directory-review presentation read use the Gateway client and require the authenticated actor bearer token.
+- Campaign get/list still read the campaign table through the Resource API's direct Runtime transaction. The manual campaign cutover revokes only legacy create/update and directory-review presentation RPCs; it does not revoke those read queries.
+- Gateway app source registers the storage metadata endpoints and campaign create/update plus directory-review presentation endpoints. This is source evidence only, not proof the Render process is healthy or its live database has the needed wrappers.
+
+**Connect front-door consequence:** the Connect proxy already routes these API calls through Resource API. There is no Connect-side direct legacy database RPC to edit for these specific cutovers. The decisive caller change is in GHM Resource API production composition and its deployed version.
+
+### Remaining legacy Runtime call paths found
+
+The following current-main repositories still use direct Resource API Runtime database access and are not replaced by the reviewed Gateway path in the inspected composition:
+- Saved Business create/read/list/delete: `src/resources/saved-business/repository.ts` calls legacy `ghm.create_saved_business` / `ghm.delete_saved_business` and directly reads the table. The app constructs `PostgresSavedBusinessRepository()`; the separate Gateway client is injected into the saved-business service/router path only if the matching route integration explicitly uses it. This requires route-level confirmation before any saved-business cutover.
+- Business hours: `src/resources/business-hours/repository.ts` directly reads and writes the business-hours table and `ghm.replace_business_hours`. A Gateway client is constructed in app composition, but the shown default repository constructor does not accept it. Do not infer the old Runtime caller has been removed merely because a Gateway client exists.
+- Trust score: `src/resources/trust-score/repository.ts` directly reads and invokes `ghm.calculate_business_trust_score`; a Gateway client is constructed, but the shown default repository is not Gateway-injected.
+- Capability governance, registration identity, business capability evidence, business logo, supplier classification, profile update and other operations have separate Gateway clients/route wiring and must be reviewed per route and per cutover; do not group them under a generic “Gateway integrated” status.
+
+### Product-specific distinction
+
+QuoteFlow's checked-in `HANDOVER.md` still records its GHM auth feature flag default-off and explicitly says production authentication has not been cut over. Its GHM-native branch handover is not proof of current production callers or storage migration readiness. QuoteFlow's business data remains local; do not make its local customer/catalogue/invoice/quote data dependent on these GHM database cutovers.
+
+### Readiness conclusion
+
+Source review confirms the storage and campaign/review Resource API integration paths exist and fail closed in production when their Gateway requirements are missing. It does **not** prove the current Render Resource API deployment has the required environment, the current Gateway deployment is healthy, or any production request has traversed the Gateway. Existing handover evidence says the Resource API production startup was blocked by missing `GHM_ACTOR_GATEWAY_URL`, while the Actor Gateway itself is not yet healthy. These are hard deployment/qualification gates, not a reason to modify Connect or manually grant database privileges.
+
+The saved-business, business-hours and trust-score repositories still expose direct Runtime paths in the inspected source and are not eligible for their corresponding legacy grant revocations until their real route/service wiring is replaced and qualified. The business-hours/trust-score Gateway clients being instantiated is not sufficient evidence of repository integration.
+
+### Next single action
+
+Continue the route-by-route source reconciliation for capability governance, registration identity, business capability evidence, business profile, supplier classification, saved business, business hours and trust score. For each, establish the exact caller path, whether production composition requires the Gateway, and whether the cutover has a tested paired rollback. Do not start production migration or manual cutover planning from source presence alone.
+
+No source code, app configuration, database state, production environment, deployment, traffic, or local QuoteFlow data was changed by this review. The production migration manifest remains `[]`. No new PR, branch, CI run or paid infrastructure was created.
