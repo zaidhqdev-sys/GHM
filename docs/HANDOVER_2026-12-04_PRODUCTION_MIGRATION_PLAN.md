@@ -2794,3 +2794,18 @@ These edits are incomplete and are not a valid supplier fix: no seven-argument v
 No SQL execution / PostgreSQL qualification / npm tests / CI run occurred for this prototype. No PR created, no merge. Production migration manifest remains `[]`; no production DB, grants, secrets, environment, deployment, or infrastructure changed.
 
 Next safe action: refresh the branch's base non-destructively and redesign the exact migration-15 and migration-20 contracts with a tested SQL file-edit method; first obtain a syntactically valid seven-argument wrapper and add the exact-prefix disposable PostgreSQL harness before making more migration changes. Do not call this implementation complete.
+
+
+## 2026-12-05 follow-up — branch reconciliation recheck
+
+Current comparison after the latest main handover:
+- main: `628f0dfbb3c5e6167576752bd7fb642c7ab91daa`
+- supplier prototype branch: `fix/supplier-signed-gateway-prefix-20261205`
+- comparison: 6 commits ahead, 3 commits behind; diverged.
+- The branch diff remains limited to the same three files: early supplier cutover migration, later shared-v2 migration, and supplier migration contract test.
+
+The three-commit-behind count corrects the previous handover's two-commit estimate. No safe non-destructive merge/rebase operation is available through the current GitHub actions without constructing and validating a merge tree. Do not force-update the branch or overwrite its commits. It remains preserved and unmerged.
+
+Current source review confirms the later shared-v2 migration itself defines the seven-argument supplier wrapper and context-bound verifier. The branch's added DROP IF EXISTS for that exact seven-argument signature may be redundant and potentially obscures dependencies; the early Runtime revocation deferral also remains incomplete without a later guarded revocation. Therefore do not treat these three branch edits as a completed fix or merge them.
+
+Next step is a controlled local checkout/reconciliation on the user's preserved worktree, or a properly constructed merge commit with full tree inspection, then implement the missing later guarded Runtime revocation and exact migration-15 prefix test. No PR, no CI run, no production SQL/ACL/secret/env/deployment/infrastructure change. Production manifest remains `[]`.
