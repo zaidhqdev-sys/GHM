@@ -6,7 +6,7 @@ import test from 'node:test';
 const migrationRunner = fs.readFileSync(path.resolve(process.cwd(), 'src/db/migrate.ts'), 'utf8');
 
 test('migration runner verifies the dedicated migrator role before SET ROLE', () => {
-  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0])');
+  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0], { allowLegacyDirectRelationPrivileges: true })');
   const setRole = migrationRunner.indexOf('SET ROLE ${MIGRATION_OWNER_ROLE}');
   assert.ok(verifier >= 0 && setRole > verifier, 'migrator ACL verification must precede schema-owner role activation');
   assert.match(migrationRunner, /FROM pg_auth_members/);
@@ -51,4 +51,19 @@ test('migration runner rejects missing migrations that precede applied repositor
   const guard = migrationRunner.indexOf('findOutOfOrderPendingMigration(');
   const execution = migrationRunner.indexOf('normalizeMigrationSqlForExecution(migration.sql)');
   assert.ok(guard >= 0 && execution > guard, 'migration ordering guard must run before any migration SQL');
+});
+
+test('migration runner verifies no migrator or PUBLIC relation ACL remains before commit', () => {
+  const postCheck = migrationRunner.indexOf('remainingDirectRelationPrivileges');
+  const commit = migrationRunner.indexOf("await client.query('COMMIT')");
+  assert.ok(postCheck >= 0 && commit > postCheck, 'strict ACL post-check must precede commit');
+  assert.match(migrationRunner, /acl\.grantee IN \(SELECT oid FROM pg_roles WHERE rolname = 'ghm_migrator'\) OR acl\.grantee = 0/);
+  assert.match(migrationRunner, /direct ghm_migrator relation privileges remain/);
+});
+
+test('migration runner uses exact legacy ACL bootstrap before activating schema-owner role', () => {
+  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0], { allowLegacyDirectRelationPrivileges: true })');
+  const setRole = migrationRunner.indexOf('SET ROLE ${MIGRATION_OWNER_ROLE}');
+  assert.ok(verifier >= 0 && setRole > verifier);
+  assert.match(migrationRunner, /allowLegacyDirectRelationPrivileges: true/);
 });
