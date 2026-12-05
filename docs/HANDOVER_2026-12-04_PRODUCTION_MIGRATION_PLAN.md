@@ -1875,3 +1875,21 @@ A read-only catalog-only query against Render `ghm-db` using the Render query co
 - User-supplied read-only audit output: 16 businesses, all 16 with `is_supplier IS NULL`; supplier classification RPC absent; audit identity could not read `ghm.storage_object` rows; live storage lifecycle constraint still requires `available_at IS NOT NULL` for `deletion_pending`. The psql conditional emitted a warning for an attempted `\\echo` inside a false `\\if` branch; the business count query itself completed. No ACL changes were permitted or made.
 - Follow-up: reconcile the production origin/default/nullability/ACL of the already-existing `business.is_supplier` column and inspect storage row distribution only through the approved read-only audit identity/path. Then qualify the five-migration intermediate prefix on disposable PostgreSQL. Keep `config/production-migration-batches.json` exactly `[]` until the full operational review and explicit approval.
 - No production migration or database write was performed in this task.
+
+
+## 2026-12-05 — Audit identity storage ACL boundary and first-five sequencing confirmation
+
+User supplied the focused read-only catalog result from the dedicated `ghm_audit_login` session:
+- `has_table_privilege(current_user, 'ghm.storage_object', 'SELECT') = false`.
+- `has_table_privilege(current_user, 'ghm.storage_object', 'UPDATE') = false`.
+- The audit identity therefore cannot inspect storage-object row distribution through direct table reads. This is an intentional privilege boundary for this audit; do not grant access, change ACLs, use another identity, or infer row counts/status distribution from the unavailable query.
+- The previously observed live lifecycle constraint remains the only current production storage-data evidence: `deletion_pending` requires `available_at IS NOT NULL` and `deleted_at IS NULL`. The proposed migration changes that constraint to permit pending uploads to enter deletion_pending without fabricating `available_at`. Actual row compatibility remains unverified.
+- No storage rows, table grants, role memberships, or production objects were changed.
+
+Additional source-level sequencing confirmation for migration 5:
+- `20261110160000_add_admin_capability_catalogue_governance.sql` creates three SECURITY DEFINER functions that authorize by the caller-supplied `p_actor_account_id` and grants EXECUTE to `ghm_runtime`.
+- The later `20261117020000_revoke_runtime_capability_governance.sql` explicitly identifies these as legacy caller-supplied account-ID RPCs and requires signed Actor Gateway verifier/list/create/update/transition functions to exist, be owned by `ghm_schema_owner`, use the pinned search_path, and be executable by `ghm_actor_gateway` but not `ghm_runtime` before revoking the legacy grants.
+- Therefore migration 5's temporary Runtime grant is a known transitional security state, not a standalone final state. Do not execute or approve it as an isolated batch item without preserving the later signed-gateway cutover gate. The first-five queue is not automatically a safe production batch merely because the planner selects a contiguous prefix.
+- The live audit identity's inability to read storage rows is not a reason to broaden its privileges. Continue source/disposable qualification and document the storage-data evidence gap.
+
+Disposition unchanged: `config/production-migration-batches.json` remains exactly `[]`; no production migration, grant, role, data, Render setting, secret, deployment, or traffic change is authorized or performed. No PR or branch was created for this review.
