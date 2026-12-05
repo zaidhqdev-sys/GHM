@@ -24,13 +24,14 @@ test('the runner verifies applied ledger version/name identity before selecting 
 });
 
 
-test('non-production migration prefix is explicitly pinned and bounded before connecting', () => {
-  assert.match(runner, /GHM_NONPRODUCTION_MIGRATION_MAX_COUNT/);
+test('non-production migration prefix is pinned to the reviewed intermediate version before connecting', () => {
+  assert.match(runner, /GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION/);
+  assert.match(runner, /nonProductionMigrationThroughVersion !== '20261110160000'/);
   assert.match(runner, /assertNonProductionQualificationTarget\(approvedTarget/);
   assert.match(runner, /GHM_NONPRODUCTION_DATABASE_NAME/);
   assert.match(runner, /GHM_NONPRODUCTION_DATABASE_HOST/);
   assert.match(runner, /assertMatchingPostgresTargets\(/);
-  assert.match(runner, /!\/\^\[1-5\]\$/);
-  assert.match(runner, /pendingMigrations\.slice\(0, Number\(nonProductionPrefixCount\)\)/);
+  assert.match(runner, /pendingMigrations\.filter\(\(migration\) => migration\.version <= nonProductionMigrationThroughVersion\)/);
+  assert.match(runner, /selected\.at\(-1\)\?\.version !== nonProductionMigrationThroughVersion/);
   assert.match(runner, /approvedTarget\.databaseName === 'ghm_db'/);
 });
