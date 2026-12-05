@@ -2831,3 +2831,30 @@ A fresh implementation branch was created from current main: `fix/supplier-runti
 - No PR created, no merge, no production SQL/ACL/secret/environment/deployment/infrastructure change.
 
 Next: add a disposable PostgreSQL test harness that applies the chain to exactly the migration-15 and migration-20 checkpoints, checks signed v2 supplier call success and Runtime legacy permission state at each checkpoint, then run targeted Node tests and full disposable migration qualification. Only then consider one integration PR.
+
+
+## 2026-12-05 follow-up — supplier cutover checkpoint qualification added (not executed)
+
+Working branch: `fix/supplier-runtime-revoke-after-v2-20261205`.
+
+### Added qualification coverage
+
+- Expanded the non-production migration runner's explicitly approved checkpoint list to include `20261111020000` (migration 15) and `20261111060000` (migration 20), retaining the prior reviewed checkpoint.
+- Added `scripts/qualify-supplier-runtime-cutover-prefix.mjs`. It is explicitly non-production-only and checks the migration ledger, exact Runtime legacy RPC EXECUTE state, seven-argument signed-v2 wrapper presence, wrapper owner, pinned search_path, Gateway EXECUTE and PUBLIC ACL.
+- Added CI steps to apply migration 15 to the isolated PostgreSQL clone, assert Runtime EXECUTE is retained and v2 wrapper absent, apply migration 20, then assert Runtime EXECUTE is revoked and signed-v2 wrapper is correctly owned and permissioned.
+- The production migration batch file and production pending allowlist were not edited.
+
+### Current branch comparison
+
+Latest observed compare: branch is 8 commits ahead and 1 behind current main. The one-behind commit is the newer mainline handover update. Branch diff currently contains six files: CI workflow, two migration SQL files, the new qualification script, the supplier migration contract test, and non-production migration runner. Do not force-update or overwrite the branch. Reconcile the docs-only main commit before merge.
+
+### Not yet qualified
+
+- No local Node/PostgreSQL test execution was available in this GitHub-only session.
+- No GitHub Actions run has executed for this branch. CI has not been triggered; no PR has been created.
+- The checkpoint script validates catalog/ACL state; it does not itself execute a signed supplier write at migration 15. This is intentional because the seven-argument v2 wrapper is introduced at migration 20. The live application must not be deployed against an intermediate prefix where its v2 call contract is absent.
+- Verify PostgreSQL 18 `oidvectortypes` / `proconfig` representations, the transactional revocation guard, full migration chain, existing supplier PostgreSQL fixture qualification, and batch planner output in CI.
+- Review that migration 15's ledger boundary corresponds exactly to the intended batch sequencing; current source migration ordering confirms 11020000 is item 15 and 11060000 is item 20 in the relevant ordered sequence.
+- Keep manifest `config/production-migration-batches.json` as `[]`; no production migration, role/ACL, secret, environment, deployment, or infrastructure change.
+
+Next safe step: reconcile the single newer mainline handover commit non-destructively, then run the qualification on disposable PostgreSQL and inspect CI results before deciding whether this should be integrated with the existing supplier-classification PR rather than opening a duplicate.
