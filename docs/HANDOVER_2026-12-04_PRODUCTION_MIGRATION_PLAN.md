@@ -2009,3 +2009,18 @@ Existing PR #328 is the relevant existing source fix; do not create a duplicate 
 PR #328 changes the startup-stage model to support an explicit `pre_campaign_review` allow-list stage, uses that stage in the isolated principal qualification and Worker smoke-test fixture, and tightens exact stage-specific function allow-list assertions. Current main still defaults the startup-stage resolver to `pre_business_capability_create`. A safe reconciliation must transplant only the five reviewed PR changes onto current main while preserving the 25 later CI workflow additions and all intervening migration/handover work; then rerun exact-head CI. Do not overwrite the current CI file with the stale PR branch copy.
 
 No Render environment key was added or changed. No manual database grants, role changes, production SQL/migrations, secret changes, Render config changes, deployment, restart, or traffic change was performed. Because service auto-deploy is disabled, any later deployment must be a deliberate separately confirmed action after the current-main patch is qualified. Production migration manifest remains exactly `[]`. No paid infrastructure or external dependency was introduced.
+
+
+## 2026-12-05 follow-up — Actor Gateway staged startup ACL fix merged
+
+Supersedes the earlier pending-PR status above.
+
+- Refreshed existing PR #328 against current main without adding a duplicate PR. The final exact head was `e2c224a842fcf912141f49859dcd815e1bbfcb6f`.
+- Exact-head GitHub Actions run #6035 completed successfully: `quality` and `web-quality` both passed. The quality job included isolated PostgreSQL migration qualification, bounded fifth-November intermediate-state assertion, primary full migration chain, Actor Gateway principal qualification, local Worker smoke test, supplier classification qualification, and the full test suite.
+- PR #328 was marked ready and squash-merged. Merge commit: `ceb717cdcea27a3d90feda6b94c3c849e1d67ca1`.
+- Verified current `main` points to that merge commit.
+- Verified `config/production-migration-batches.json` remains exactly `[]`.
+- The startup stage contract now supports `pre_campaign_review`, `pre_business_capability_create`, and `full`, with exact stage-specific function allow-lists. CI's isolated principal qualification and local Worker smoke fixture use `pre_campaign_review`; production service configuration was not changed.
+- Existing Render Actor Gateway service has auto-deploy disabled. This source merge did not deploy, restart, or alter live service traffic. The last observed production startup failure remains `database_privileges_assertion`; this merge does not establish that live ACLs now satisfy the startup assertion.
+- No database grants, role attributes, production SQL/migrations, secrets, Render environment/configuration, or service deployment were changed. No new paid infrastructure or external dependency was introduced.
+- Next operational decision remains separate: inspect/qualify the live Actor Gateway ACL mismatch using permitted read-only evidence, then consider a deliberate deployment only after the live prerequisite state is verified. Do not weaken the assertion or issue manual grants. Keep production migration manifest empty until the full migration and cutover prerequisites are independently approved.
