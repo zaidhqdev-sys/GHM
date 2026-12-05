@@ -1539,3 +1539,31 @@ Continued work on the existing PR #330 branch only; no new PR or branch:
 - Runtime's 3 Dec missing `GHM_ACTOR_GATEWAY_URL` remains an observed startup failure, but do not point it at the Gateway until the latest Gateway deployment and health check succeed.
 - Production migration batch manifest remains exactly `[]`. No production SQL, migration, database ACL/role/grant, environment variable, deployment, restart, or traffic change was made in this follow-up.
 - Continue with the latest deployment evidence and exact-head test qualification; prioritize real Connect/QuoteFlow integration after the required services are healthy.
+
+
+## 2026-12-05 execution check — Render state and exact-head CI
+
+### Product objective
+Continue toward a working GHM path for Connect and QuoteFlow. Reuse the existing PRs and Render services; no replacement PRs or services.
+
+### Exact-head GitHub qualification
+- PR #328 head `9c081a0b5c1dd021c8a2320fe90749adc6bfff0f`: CI run #5996 completed successfully.
+- PR #327 head `e5d04cc72c44c167782dddb07fd294da6ed3049d`: CI run #5995 completed successfully.
+- PR #330 head `bfa0d8826bd51e678c5139cea81d868b2a9f2272`: pull_request workflow lookup returned no run. Do not reuse the older #6015 result for this changed head.
+- All three PRs remain open and unmerged. No merge or branch changes performed.
+
+### Render evidence (workspace ZAID Technologies, Frankfurt)
+- Actor Gateway service record `srv-dc09scl9el5s73fdgj1g` still reports branch main, auto-deploy off, health path `/healthz`, URL `https://ghm-actor-gateway.onrender.com`, and service metadata last updated 20 Nov. Its deployment list still ends with 20 Nov deployment `dep-dc0b5lbm8hqs73dh2ds0` (commit `0dc1b27...`, update_failed). Current event query returned no events and current app-log query returned no logs. Owner clarified that the just-submitted initial service deployment failure was expected during setup. Therefore, do not classify that expected failure as a code defect; the connector has not yet surfaced the new submission, so its outcome remains unverified. Do not trigger a duplicate deployment.
+- Auth Issuer service `srv-dc3nfr59el5s73923deg`: latest visible deploy remains `dep-dc8kp1c9v7es739geo3g` on 3 Dec. Build succeeded, then startup passed database identity, identity assertion and privilege inventory, and failed at `database_privilege_assertion` with categories `schema_usage_missing`, `issuer_function_allow_list_mismatch`, `unsafe_future_function_defaults`, `unsafe_security_definer_functions`, and `resource_runtime_auth_function_allow_list_mismatch`. No newer deploy/event is visible.
+- Internal Runtime `srv-damupsek1f9s73eq8kkg`: latest deploy record remains failed deployment `dep-dc8tdq2vcj2c7394pi3g` from 3 Dec, with prior startup error `GHM_ACTOR_GATEWAY_URL is required when production storage is enabled`. However, app logs show later process starts on 5 Dec at 05:53:05Z and 06:22:25Z reporting `GHM Core Engine listening on port 10000`. These log lines alone do not prove Render health-check success or authenticated readiness. No newer deploy event was returned.
+- Direct public health URL checks were unavailable from the current inspection path; no service is marked healthy based solely on build/start log output.
+
+### Next execution
+1. Obtain the new Actor Gateway deployment record (or exact deploy ID) from the just-submitted Render operation; inspect that deployment's build and startup logs and `/healthz`. Do not repeat deployment.
+2. Once Gateway health is confirmed, inspect Runtime's current health and only then set/verify the Gateway URL through the authorized configuration process.
+3. Diagnose Auth Issuer's exact ACL assertion against a fresh, read-only database privilege inventory; do not weaken startup checks or make production ACL changes as a workaround.
+4. Trigger/obtain exact-head qualification for PR #330 without creating another PR.
+5. Resume product integration verification for Connect and QuoteFlow after the required services are demonstrably healthy.
+
+### Safety
+No production database, SQL, migration, role, grant, credential, environment variable, Render setting, deployment, restart, or traffic change was made. Production migration batch manifest remains exactly `[]`. No PR was created, merged, closed, or rebased in this task.
