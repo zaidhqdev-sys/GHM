@@ -67,9 +67,13 @@ test('legacy Runtime capability calls remain available until the signed Gateway 
       legacyGovernance.slice(grantStart, grantStart + 300).includes('TO ghm_runtime;'),
       `Initial capability migration must preserve the Runtime grant for ${signature}`,
     );
+    const initialRevoke = legacyGovernance
+      .split('\\n')
+      .find((line) => line.includes(`REVOKE ALL ON FUNCTION ${signature}`));
+    assert.ok(initialRevoke, `Initial migration must explicitly revoke PUBLIC/migrator access for ${signature}`);
     assert.ok(
-      !legacyGovernance.includes(`REVOKE ALL ON FUNCTION ${signature}`),
-      `Initial capability migration must not revoke the live Runtime path for ${signature}`,
+      !initialRevoke.includes('ghm_runtime'),
+      `Initial capability migration must preserve the live Runtime grant for ${signature}`,
     );
   }
 
