@@ -271,7 +271,7 @@ jobs:
           GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
         run: node scripts/qualify-first-five-migration-prefix.mjs
 
-      - name: Diagnose migrator effective relation privileges on isolated prefix clone
+      - name: Diagnose explicit migrator and PUBLIC relation ACLs on isolated prefix clone
         env:
           PGPASSWORD: postgres
         run: |
@@ -279,28 +279,25 @@ jobs:
           SELECT namespace.nspname AS schema_name,
                  relation.relname AS relation_name,
                  relation.relkind,
-                 privilege.name AS privilege,
-                 has_table_privilege('ghm_migrator', relation.oid, privilege.name) AS effective
+                 CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+                 grantor.rolname AS grantor,
+                 acl.privilege_type,
+                 acl.is_grantable
             FROM pg_class relation
             JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-            CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
-                               ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS privilege(name)
+            JOIN pg_roles migrator ON migrator.rolname = 'ghm_migrator'
+            CROSS JOIN LATERAL aclexplode(
+              COALESCE(relation.relacl, acldefault(
+                CASE WHEN relation.relkind = 'S' THEN 'S' ELSE 'r' END,
+                relation.relowner
+              ))
+            ) acl
+            LEFT JOIN pg_roles grantee ON grantee.oid = acl.grantee
+            JOIN pg_roles grantor ON grantor.oid = acl.grantor
            WHERE namespace.nspname = 'ghm'
-             AND relation.relkind IN ('r', 'p', 'v', 'm', 'f')
-             AND has_table_privilege('ghm_migrator', relation.oid, privilege.name)
-          UNION ALL
-          SELECT namespace.nspname,
-                 relation.relname,
-                 relation.relkind,
-                 privilege.name,
-                 has_sequence_privilege('ghm_migrator', relation.oid, privilege.name)
-            FROM pg_class relation
-            JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-            CROSS JOIN (VALUES ('USAGE'), ('SELECT'), ('UPDATE')) AS privilege(name)
-           WHERE namespace.nspname = 'ghm'
-             AND relation.relkind = 'S'
-             AND has_sequence_privilege('ghm_migrator', relation.oid, privilege.name)
-          ORDER BY 1, 2, 4;
+             AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+             AND acl.grantee IN (migrator.oid, 0)
+           ORDER BY 1, 2, 4, 6;
           SQL
 
       - name: Apply supplier signed-v2 migration prefix through migration 15 on isolated clone
