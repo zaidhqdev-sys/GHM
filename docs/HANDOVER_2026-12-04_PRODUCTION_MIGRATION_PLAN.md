@@ -2455,3 +2455,42 @@ Current open PR snapshot:
 No product cutover is currently production-ready. The next concrete blocker is the existing Actor Gateway live privilege assertion, followed by the existing Resource API missing Gateway URL/configuration and service qualification. Do not spend time designing rollback SQL or batching product revocations before those service prerequisites can be proven, but retain rollback requirements as hard gates.
 
 Current main commit for this register: 01b3848f47663abded91b654fb33352ddee47678. Production migration manifest remains exactly []. No production SQL, migrations, grants/revokes, role/ownership/default-ACL changes, secrets, environment variables, Render configuration, deployments, restarts, traffic switches, or user data were changed. No new paid infrastructure was created.
+
+
+## 2026-12-05 follow-up — fresh read-only production catalog diagnosis after PR #328
+
+Rechecked the existing Render service, latest deployment/logs, current-main Actor Gateway assertion source, and the live `ghm_db` PostgreSQL catalogs using Render's read-only query interface. No production state was changed.
+
+### Live service / deploy facts
+
+- Existing service `ghm-actor-gateway` remains Free, Frankfurt, branch `main`, auto-deploy disabled; no new infrastructure.
+- Latest observed deployment remains failed `dep-dc9tr4vlk1mc738et0jg`, commit `426db1c7d844df14af4ac8224d15c3949e084dbc`, which predates PR #328's merged startup-stage allow-list change.
+- Logs at 2026-12-05 09:47:34Z show `actor_gateway_startup_failed`, stage `database_privileges_assertion`, category `database_privileges_rejected`; build succeeded and the process exited non-zero. This is not a build failure or an eviction.
+- Current service environment key names are `DATABASE_SSL_MODE`, `GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET`, `GHM_ACTOR_GATEWAY_DATABASE_URL`, `GHM_JWT_ES256_KID`, `GHM_JWT_ES256_PUBLIC_KEY_PEM`, `NODE_ENV`. No `GHM_ACTOR_GATEWAY_STARTUP_STAGE` key is present; current source defaults to `pre_campaign_review`. No values were read or changed.
+
+### Fresh live catalog results (target role = ghm_actor_gateway)
+
+The read-only catalog checks used `has_*_privilege('ghm_actor_gateway', ...)` and inspected `pg_roles`, `pg_auth_members`, `pg_namespace`, `pg_proc`, and `pg_default_acl`. They did not execute application functions or write data.
+
+- The role exists and has `rolcanlogin=true`, `rolinherit=false`, `rolsuper=false`, `rolcreatedb=false`, `rolcreaterole=false`, `rolreplication=false`, `rolbypassrls=false`.
+- Its role-membership shape passes the source membership predicate: it has no memberships in other roles; `ghm_db_user` is its only member, with `admin_option=true`, `inherit_option=false`, `set_option=false`.
+- Database CONNECT is true and database CREATE is false.
+- **Schema USAGE on `ghm` is false**; schema CREATE is false. The live schema ACL lists `ghm_schema_owner` (USAGE/CREATE), `ghm_runtime` (USAGE), `ghm_payment_provider` (USAGE), and `ghm_auditor` (USAGE), but not `ghm_actor_gateway`.
+- **No functions named `gateway_*` or `assert_actor_gateway*` currently exist in the live `ghm` schema.** The targeted catalog query returned zero rows. Consequently the live role's executable function allow-list is empty, versus the current source expected list (38 functions at default `pre_campaign_review` stage after excluding the three campaign/review functions and capability-create function).
+- `ghm_actor_gateway` has no direct table, view, materialized-view, foreign-table, or sequence privileges in `ghm`; this particular least-privilege predicate passes.
+- The current `ghm_runtime` role still has column INSERT privilege on at least one `ghm` table; `runtime_column_insert_privileges=true`. This is a separate global startup predicate and must be reconciled against the exact source expectation and migration state.
+- No function default-ACL row exists for `ghm_schema_owner` at the global scope. A schema-scoped default ACL row exists for sequences only. The current startup predicate therefore reports `unsafe_function_defaults=true`.
+- The broad SECURITY DEFINER inventory reports multiple existing functions whose owner/search_path do not match the exact required `ghm_schema_owner` + `search_path=pg_catalog, ghm, pg_temp` predicate. Examples include legacy auth functions pinned to `search_path=pg_catalog, ghm` or `search_path=ghm, pg_temp`. The current assertion checks all SECURITY DEFINER functions in `ghm`, not only Gateway wrappers, so this is an additional startup blocker requiring deliberate scope/hardening review.
+- No PUBLIC-executable SECURITY DEFINER functions were reported; no unsafe grantees were reported among the currently executable Gateway function set (which is empty).
+
+### Root cause narrowed
+
+This is not just a bad Render start command or missing optional stage variable. The production database currently lacks the Gateway schema USAGE grant and the Gateway wrapper functions/EXECUTE grants required by the service's current code. The role exists, but the corresponding Gateway SQL objects are absent from the live schema. The production migration ledger must now be reconciled to determine exactly which prerequisite migrations are unapplied versus whether any migration/cutover was intentionally deferred.
+
+The live read-only query interface connects with the app principal and cannot SELECT `ghm.ghm_schema_migrations` (permission denied). It did confirm the ledger table columns through PostgreSQL catalogs: `version`, `name`, `checksum`, `applied_at`. The dedicated `ghm_audit_login` psql session is the appropriate read-only path to check those rows.
+
+### Next single action
+
+In the existing `ghm_audit_login` psql session, run a SELECT-only query for versions from `20261110000000` through `20261201000000` against `ghm.ghm_schema_migrations`, ordered by version, and paste the result. This will show which Gateway/issuer functions and grants are actually recorded as applied without changing the production manifest or database. Do not deploy, grant, revoke, alter default privileges, run migrations, or change environment while this ledger reconciliation is outstanding.
+
+Production migration manifest remains exactly `[]`. No production writes, migration execution, grants/revokes, role changes, default-ACL changes, service environment/configuration, deployment, restart, traffic, or paid infrastructure changes were made by this diagnosis.
