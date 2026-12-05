@@ -1432,3 +1432,32 @@ The earlier handover claim that current main lacked a context-bound v2 migration
 ### Safety boundary
 
 No production migration, SQL, grants, roles, database data, Render setting, deployment, environment variable, or traffic was changed. Production migration manifest remains exactly `[]`. PR #329 was closed unmerged only; its branch and commits remain preserved.
+
+
+## 2026-12-05 PR hygiene — duplicate/stale proposals closed; no new PRs
+
+### User direction
+The user explicitly directed that we stop creating PRs that are subsequently closed. Avoid opening new PRs for duplicate attempts, parallel variants, or routine handover updates. Before doing work, reuse and update the existing maintained branch/PR where appropriate; if a change does not warrant a PR, do not manufacture one. Consolidate work and keep the open queue small.
+
+### Closures completed (all unmerged)
+The following five PRs were closed with explanatory comments:
+- #324 — duplicate Actor Gateway startup-stage allowlist work; superseded by #328.
+- #325 — duplicate Actor Gateway startup-stage allowlist work; superseded by #328.
+- #326 — duplicate Actor Gateway startup-stage allowlist work; superseded by #328.
+- #323 — duplicate Runtime startup-stage diagnostics; superseded by #327.
+- #322 — stale/unsafe early Runtime grant-removal proposal; authoritative earlier analysis identifies unsafe migration-prefix/caller sequencing. Do not merge, cherry-pick, transplant, or execute it.
+
+All five closures were unmerged. Their branches and commits were preserved; no branch deletion, merge, cherry-pick, production migration, database/role/grant change, Render change, or deployment was performed.
+
+### Maintained queue
+Retain the existing PRs #328 and #327 as the single maintained representatives for their respective active workstreams; do not create replacement PRs. PR #330 remains draft and must stay unmerged pending review. Older distinct proposals #286, #285, #243, #233, and #201 remain open for separate disposition; their continued existence is not approval to merge. In particular, #285's production migration manifest change must not be merged or executed; production manifest remains `[]`.
+
+### Verification and safety
+- Each of #322, #323, #324, #325, and #326 was re-fetched immediately before closure and was open/unmerged.
+- Each received a top-level explanatory comment before being closed.
+- The GitHub close responses confirmed state `closed` and `merged=false` for all five.
+- No new PR was created as part of this cleanup.
+- Production migration manifest remains `[]`; no production database, Render configuration, environment variable, deployment, or traffic was changed.
+
+### Process rule going forward
+Do not open another PR for work already represented by an open PR. First inspect and update the existing maintained branch/PR. Do not create a PR just to record a handover; update the established handover in place where permitted. If there is no justified existing branch/PR, finish the work without creating PR churn and report the evidence and exact next action.
