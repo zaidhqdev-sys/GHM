@@ -447,8 +447,7 @@ The 40 signatures group as follows (argument types are the PostgreSQL function s
 | 1 | `assert_actor_gateway_capability(bigint,text,bigint,uuid,text,text)` | `20261111060000` final request-context assertion; foundation `20261111020000` | Shared signed assertion used by capability, supplier, profile, registration, saved-business, hours, trust, logo, storage and Business Capability readers |
 | 2 | `assert_actor_gateway_commercial_document_authority(bigint,bigint,uuid,text,text)` | `20261116170000` | `POST /v1/owner/commercial-document-approval-authority` |
 | 3 | `assert_actor_gateway_commercial_document_approval(bigint,bigint,uuid,text,text)` | `20261116180000` | `POST /v1/owner/commercial-document-approval` |
-| 4 | `assert_actor_gateway_commercial_payment_prepare(bigint,bigint,uuid,text,text)` | `20261116190000` | `POST /v1/commercial/payment-prepare` (separately feature/launch gated) |
-| 5 | `gateway_create_business_capability(bigint,bigint,uuid,text,text,jsonb)` | `20261120010000` | `POST /v1/business-capabilities` (route registered only when `businessCapabilityCreateEnabled`) |
+| 4 | `assert_actor_gateway_commercial_payment_prepare(bigint,bigint,uuid,text,text)` | `20261116190000` | `POST /v1/commercial/payment-prepare` (separately feature/launch gated) || 5 | `gateway_create_business_capability(bigint,bigint,uuid,text,text,jsonb)` | `20261120010000` | `POST /v1/business-capabilities` (route registered only when `businessCapabilityCreateEnabled`) |
 | 6 | `gateway_create_campaign(bigint,bigint,uuid,text,text,bigint,text)` | Manual cutover `20261112160000_campaign_directory_review_actor_gateway.sql` | `POST /v1/campaigns` |
 | 7 | `gateway_get_business_directory_review_presentation(bigint,bigint,uuid,text,text,bigint)` | Same Campaign cutover | `GET /v1/businesses/:businessId/directory-review-presentation` |
 | 8 | `gateway_update_campaign(bigint,bigint,uuid,text,text,bigint,text,text)` | Same Campaign cutover | `PATCH /v1/campaigns/:campaignId` |
@@ -898,7 +897,6 @@ Read-only Render inspection on 2026-12-04 confirmed:
 ### Runtime failure is now directly confirmed from Render logs
 
 Fresh logs for the 2026-12-03 Runtime attempt show TypeScript build success, followed by createApp throwing: GHM_ACTOR_GATEWAY_URL is required when production storage is enabled. A later instance printed GHM Core Engine listening on port 10000, but Render then reported port scan timeout with no open ports detected. The deployment remained update_failed. This confirms the URL variable is missing/empty in the deployed Runtime configuration at that attempted boot; it does not reveal any secret value.
-
 ### Operational conclusion
 
 Do not set GHM_ACTOR_GATEWAY_URL to https://ghm-actor-gateway.onrender.com yet. That URL resolves to an existing public Free Render service, but the service has no successful deployment, its latest recorded startup failed, it has not passed /healthz or typed operation qualification, and its public 0.0.0.0/0 ingress plus Free plan do not satisfy the documented production isolation/availability requirement. Setting the Runtime URL now would merely replace the confirmed missing-variable startup failure with a dependency on an unqualified Gateway.
@@ -1347,7 +1345,6 @@ The guard used `has_function_privilege('ghm_migrator', ...)` to assert that the 
 No production database was accessed or changed. No production SQL, grants, roles, data, migration execution, Render configuration, or deployment occurred. Production migration batch manifest remains exactly `[]`. PR #322 remains open and untouched. PR #329 remains a draft; no merge or cutover execution authorized.
 
 ### Next action
-
 Inspect the current Actor Gateway capability assertion SQL and its signer/client tests, reconcile the v1/v2 mismatch without reducing cryptographic binding, then inspect exact direct ACL diagnostic from a fresh CI run. Re-run exact-head CI only after these contracts are consistent.
 
 
@@ -1651,3 +1648,36 @@ Additional read-only catalog facts:
 - All database statements in this task ran through Render's read-only query transaction. No SQL writes, migrations, grants, role changes, secrets, Render settings, service restarts, deployments, or traffic changes occurred.
 - Actor Gateway remains failed/unhealthy; do not configure Runtime's production `GHM_ACTOR_GATEWAY_URL` yet.
 - Next work is source qualification of the existing ordered migration/security-hardening path that establishes the gateway schema/functions, function ACL defaults and SECURITY DEFINER search paths. Use the existing migration/qualification workstreams; do not create a duplicate PR. Keep the production batch manifest `[]` until a concrete batch is reviewed and explicitly approved.
+
+## 2026-12-05 Actor Gateway security-migration remediation path qualified
+
+### Exact source mapping for the observed live failures
+Re-read the current production migration allowlist, the migration SQL and the latest source-backed dependency matrix. The current committed source contains the direct remediation steps for the three observed database-contract failures:
+
+1. **Missing schema USAGE and principal guard**
+   - Pending migration `20261110210000_add_actor_gateway_principal_guard` validates the existing dedicated role attributes/membership, creates `ghm.assert_actor_gateway(bigint)`, grants `USAGE ON SCHEMA ghm` to `ghm_actor_gateway`, and grants that helper only to the gateway role.
+   - This migration is item 6 in the committed pending-migration sequence. It is not a standalone safe production action: the selector requires the earlier contiguous prefix, and the first-five/caller-compatibility gates remain applicable.
+2. **Unsafe future function defaults**
+   - Pending migration `20261112050000_revoke_public_default_function_execution` runs `ALTER DEFAULT PRIVILEGES FOR ROLE ghm_schema_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`.
+   - Production's read-only catalog query found no global function default-ACL row for `ghm_schema_owner`, which is consistent with the startup predicate reporting `unsafe_function_defaults=true`. The migration is the committed correction; do not hand-edit default ACLs.
+3. **58 existing SECURITY DEFINER functions with non-compliant search paths**
+   - Pending migration `20261112090000_pin_security_definer_search_path` first aborts if any SECURITY DEFINER function in `ghm` is not owned by `ghm_schema_owner`, then iterates all such functions and sets `search_path=pg_catalog, ghm, pg_temp`.
+   - The read-only production inventory found 63 SECURITY DEFINER functions, zero with the wrong owner, and 58 without the exact required search path. Therefore the migration's ownership preflight is consistent with the observed owner state, and its loop directly addresses the 58 path mismatches. This is a source-to-live-state match, not proof that the migration has been applied or that its execution is authorized.
+
+### Function allowlist dependency and sequence
+- The committed `config/pending-migrations.production.json` lists the contiguous pending source sequence. The gateway foundation begins at item 6 (`20261110210000`); subsequent migrations introduce initial wrappers, signed assertion versions, request-context-bound replacements, and the remaining feature families.
+- The global PUBLIC function-default correction is item 36 (`20261112050000`); the SECURITY DEFINER path pin is item 39 (`20261112090000`). They are later in the same contiguous sequence, not independent out-of-order fixes.
+- The 40-signature startup allowlist also depends on later feature migrations, including commercial authority/payment-preparation functions, signed Business Capability create (`20261120010000` and `20261120011000`), and the three Campaign/review wrappers supplied by the separate manual cutover `database/cutovers/20261112160000_campaign_directory_review_actor_gateway.sql`.
+- The Campaign cutover has a paired rollback, but it requires `session_user=ghm_migrator` and `current_user=ghm_schema_owner`, and its rollback requires Gateway routes out of traffic and Runtime rolled back to legacy callers. It is not an automatic migration.
+- The current mainline startup validator is still the two-stage version (`pre_business_capability_create` / `full`) and its pre-Campaign compatibility exception is not conditioned on stage. PR #328 is still open/draft and its three-stage contract is a separate source proposal; it cannot create missing database functions or fix live ACLs. Do not change Render startup-stage configuration to conceal the database state.
+
+### Operational conclusion
+- The read-only production results now map to specific existing pending migrations. No new SQL fix or duplicate migration is warranted on the evidence reviewed.
+- Do not apply only migrations 6, 36 or 39 out of order; do not skip the earlier queue; do not manually grant schema USAGE, modify default privileges, or issue broad ALTER FUNCTION commands.
+- A deploy-ready Actor Gateway state requires the approved contiguous migration path, required manual Campaign cutover, the exact 40-function/appropriate staged ACL state, a provisioned independent assertion secret, a healthy Gateway deployment, and verified Runtime/Connect caller paths. The current failed service and absent production gateway functions do not meet those conditions.
+- The source path is already present; remaining work is release qualification and authorization, not another PR that duplicates these migrations. Keep `config/production-migration-batches.json` exactly `[]`.
+
+### Evidence and change boundary
+- Current source blobs inspected: principal guard `cc33de29c6f155760783be9061cab33fd06006c4`; PUBLIC default privilege migration `787908157add595911f6db5cbbc4e8700dfee127`; search-path migration `d0d3ce9eb9d76ac23ba6ec9d8f27df7ec30f73df`; Campaign cutover `14052c3b07f3ceb90b4170d8c56555588fe60ad7`; Campaign rollback `447ca9648b4a9bb2dd03453f62c59e2ad24aa118`.
+- The pending-migration list was read from `config/pending-migrations.production.json` (blob `44a0c16c527ff497ba8a90583f7b77074b386aa9`).
+- This task performed source and handover reads only after the preceding read-only catalog inventory. No production SQL, migration, manual cutover, role, grant, secret, environment variable, Render setting, deployment, branch or PR disposition was changed. The migration manifest remains `[]`.
