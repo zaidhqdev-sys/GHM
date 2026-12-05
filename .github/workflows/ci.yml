@@ -288,7 +288,7 @@ jobs:
             JOIN pg_roles migrator ON migrator.rolname = 'ghm_migrator'
             CROSS JOIN LATERAL aclexplode(
               COALESCE(relation.relacl, acldefault(
-                CASE WHEN relation.relkind = 'S' THEN 'S' ELSE 'r' END,
+                CASE WHEN relation.relkind = 'S' THEN 'S'::"char" ELSE 'r'::"char" END,
                 relation.relowner
               ))
             ) acl
