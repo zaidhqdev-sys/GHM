@@ -2494,3 +2494,15 @@ The live read-only query interface connects with the app principal and cannot SE
 In the existing `ghm_audit_login` psql session, run a SELECT-only query for versions from `20261110000000` through `20261201000000` against `ghm.ghm_schema_migrations`, ordered by version, and paste the result. This will show which Gateway/issuer functions and grants are actually recorded as applied without changing the production manifest or database. Do not deploy, grant, revoke, alter default privileges, run migrations, or change environment while this ledger reconciliation is outstanding.
 
 Production migration manifest remains exactly `[]`. No production writes, migration execution, grants/revokes, role changes, default-ACL changes, service environment/configuration, deployment, restart, traffic, or paid infrastructure changes were made by this diagnosis.
+
+
+## 2026-12-05 follow-up — migration ledger query denied in supplied psql session
+
+User ran the requested SELECT against `ghm.ghm_schema_migrations`. First attempt caused the PostgreSQL connection to close unexpectedly and psql reconnected successfully. The repeated SELECT then returned `ERROR: permission denied for table ghm_schema_migrations`. This does not establish whether the connected identity is `ghm_audit_login`; the prompt `ghm_db=>` does not identify the login. Do not infer that the audit role has ledger SELECT or suggest granting it.
+
+Next safe step: identify the current session identity and effective read privilege, using SELECT-only checks in the same psql session:
+`SELECT session_user, current_user, current_database(), pg_backend_pid();`
+`SELECT has_table_privilege(current_user, 'ghm.ghm_schema_migrations', 'SELECT') AS current_user_can_read_ledger;`
+Then `\conninfo` to verify the connection target (do not paste connection strings or secrets). If identity is not `ghm_audit_login`, switch to the already-established read-only audit connection using its existing secure credentials; do not disclose credentials. If identity is `ghm_audit_login` and privilege remains false, stop: ledger SELECT is not authorized for that role, and no grants or role changes are approved. Use an already-authorized source of ledger evidence or request an explicit access decision; do not try to bypass permissions with another role.
+
+No production database changes, grants/revokes, role changes, migrations, environment changes, deployments, or paid infrastructure changes were made. Manifest remains `[]`.
