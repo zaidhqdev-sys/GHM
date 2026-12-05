@@ -2651,3 +2651,49 @@ Source review found no premature Runtime feature privilege revocation in migrati
 The next contiguous source-review block begins at `20261110250000_add_gateway_capability_governance`. Continue to inspect its Gateway wrappers, supplier/profile cutover ordering, and caller compatibility before considering any production batch. Production manifest remains exactly `[]`.
 
 No production database writes, migrations, grants/revokes, role changes, environment/service configuration changes, deployments, restarts, traffic changes, or additional paid infrastructure occurred.
+
+
+## 2026-12-05 follow-up — pending migrations 11–15 review; supplier cutover sequencing blocker found
+
+Reviewed the next five pending source migrations on current `main`:
+11. `20261110250000_add_gateway_capability_governance`
+12. `20261110260000_gateway_supplier_classification_cutover`
+13. `20261110265000_reconcile_business_profile_legacy_contract`
+14. `20261110270000_gateway_business_profile_update`
+15. `20261111020000_bind_capability_gateway_actor_to_signed_assertion`
+
+### Source findings
+
+- Migration 11 installs four capability-governance Gateway SECURITY DEFINER wrappers with pinned `pg_catalog, ghm` search paths, `ghm_schema_owner` ownership, and Gateway-only EXECUTE. It explicitly retains legacy Runtime capability-governance grants pending a later cutover.
+- Migration 12 installs `gateway_update_business_supplier_classification(bigint,bigint,boolean)`, then revokes PUBLIC and `ghm_runtime` EXECUTE on both the Gateway wrapper and legacy `update_business_supplier_classification(bigint,bigint,boolean)`. This is an actual Runtime ACL cutover.
+- Migration 13 reconciles the legacy Business Profile update function, retaining `ghm_runtime` EXECUTE.
+- Migration 14 installs an unsigned principal-only Business Profile Gateway wrapper and explicitly retains the legacy Runtime caller until a signed replacement is installed and the later guarded cutover runs.
+- Migration 15 installs the one-use HMAC assertion verifier/nonce tables and signed capability-governance wrappers. The verifier secret table is revoked from PUBLIC, Runtime, Actor Gateway and Migrator; only schema-owner provisioning can populate it. The Actor Gateway receives EXECUTE on the assertion function, not SELECT on the secret.
+
+### Critical compatibility defect at the five-migration boundary
+
+The production migration batch mechanism proposed by open draft PR #285 caps each batch at five migrations and executes the selected batch under one transaction/advisory-lock boundary. If migrations 11–15 were selected as the next five-item batch, the committed post-batch database would have:
+- legacy supplier Runtime EXECUTE revoked by migration 12;
+- only the unsigned three-argument supplier Gateway wrapper from migration 12;
+- no signed seven-argument supplier wrapper until migration 16 (`20261111030000_bind_supplier_gateway_actor_to_signed_assertion`).
+
+Current-main Actor Gateway source is already on the signed contract:
+- `src/actor-gateway/supplier-classification-reader.ts` generates a v2 HMAC assertion and calls `ghm.gateway_update_business_supplier_classification` with seven arguments.
+- The Resource API routes supplier classification changes through `supplierClassificationGatewayClient.update` and fails closed (503) if the gateway client is unavailable.
+- The seven-argument SQL function is only created by migration 16. Therefore a database stopped after migration 15 cannot serve the current Actor Gateway supplier update call, while the legacy Runtime RPC has already been revoked.
+
+The final-chain disposable PostgreSQL supplier qualification uses the signed seven-argument wrapper and proves forgery, replay, wrong-operation, owner/member and Runtime direct-RPC denial. That does not qualify the intermediate migration-15 prefix. Existing full-chain CI run #6019 therefore does not close this batch-boundary defect.
+
+### Decision
+
+**Do not select migrations 11–15 as a production batch.** The current source sequence has a real compatibility gap at that boundary. Do not deploy or rely on an unsigned fallback, do not hand-grant Runtime EXECUTE, and do not alter production state.
+
+Before any production migration batch is considered, revise the source migration sequence so the supplier Runtime revocation occurs only after the signed supplier wrapper is installed, while preserving the already-applied history and checksum discipline. Add a disposable PostgreSQL checkpoint for the exact five-migration boundary proving that the Resource API/Actor Gateway contract remains compatible and that the intended Runtime access state is correct. Then rerun exact-head CI and reconcile the production allowlist/checksums. Do not create a separate speculative PR; make this a focused correction in the existing migration workstream once its safe migration strategy is established.
+
+### Operational prerequisites still outstanding
+
+- The HMAC verifier secret must be provisioned into `ghm.actor_gateway_capability_assertion_secret` by the schema-owner authority before signed wrappers can work. Qualification scripts perform this provisioning on disposable PostgreSQL; this is not performed by the migration files. Do not paste or expose the secret in chat, and do not provision it in production without an explicitly approved procedure.
+- Actor Gateway production startup currently fails its database privilege assertion because the Gateway migrations are not applied. No deployment/configuration change was made here.
+- Open supplier-classification PR remains draft/open and contains older/superseded work; do not merge it wholesale. PR #285 remains draft/open and its five-migration cap makes this intermediate-prefix defect operationally material.
+
+Production manifest remains exactly `[]`. No production database writes, migrations, grants/revokes, role changes, secret provisioning, environment/service configuration changes, deployments, restarts, traffic changes, new PRs, or paid infrastructure changes occurred.
