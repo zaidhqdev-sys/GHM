@@ -2697,3 +2697,32 @@ Before any production migration batch is considered, revise the source migration
 - Open supplier-classification PR remains draft/open and contains older/superseded work; do not merge it wholesale. PR #285 remains draft/open and its five-migration cap makes this intermediate-prefix defect operationally material.
 
 Production manifest remains exactly `[]`. No production database writes, migrations, grants/revokes, role changes, secret provisioning, environment/service configuration changes, deployments, restarts, traffic changes, new PRs, or paid infrastructure changes occurred.
+
+
+## 2026-12-05 follow-up — precise supplier cutover correction strategy
+
+Re-opened the current-main migration source after the migration 11–15 review to resolve the exact safe correction rather than merely flagging the defect.
+
+### Confirmed source sequence
+
+- `20261110260000_gateway_supplier_classification_cutover.sql` creates the unsigned three-argument Gateway wrapper and revokes EXECUTE on the legacy `ghm.update_business_supplier_classification(bigint,bigint,boolean)` from `ghm_runtime`.
+- `20261111030000_bind_supplier_gateway_actor_to_signed_assertion.sql` later drops that unsigned wrapper and creates the signed six-argument SQL wrapper (the Actor Gateway client supplies the seven-argument PostgreSQL call including the actor, issued-at, nonce, signature, business ID and supplier flag; confirm exact regprocedure signature against the migration and client before implementation).
+- Current Resource API supplier writes route through the signed Actor Gateway client and fail closed; there is no safe assumption of a direct Runtime fallback.
+- The five-item batch after migrations 6–10 is migrations 11–15, so it ends before the signed supplier wrapper migration 16. Preserving the legacy Runtime grant alone would not make the current Gateway caller compatible at that boundary because the signed SQL function is absent.
+
+### Corrected implementation direction — not yet applied
+
+The safe target is to make the supplier signed Gateway path available by the end of the 11–15 transaction, while ensuring the legacy Runtime grant is not removed before that path exists:
+1. Keep the migration queue contiguous and preserve already-applied production history (all affected files are pending relative to the live ledger cutoff).
+2. Change pending migration `20261110260000_gateway_supplier_classification_cutover.sql` so it does not revoke the legacy Runtime function; it may retain the temporary unsigned wrapper only inside the same five-migration transaction, because the signed replacement must be installed before that transaction commits.
+3. Move the signed supplier wrapper installation into the last migration of the 11–15 prefix, after the assertion verifier function is created and configured. Prefer integrating it into `20261111020000_bind_capability_gateway_actor_to_signed_assertion.sql` only if its transaction ordering and verifier function contract can be proven correct; otherwise use a narrowly scoped sequence adjustment that preserves the five-item prefix and all downstream migration dependencies.
+4. Add a later guarded forward migration, after the signed supplier wrapper is installed, to revoke legacy Runtime EXECUTE. The guard must verify the exact signed function exists and `ghm_actor_gateway` has EXECUTE. Do not rewrite any migration already applied in production; none of these supplier cutover migrations are in the observed ledger, but still rerun the planner/checksum reconciliation.
+5. Add an intermediate-prefix disposable PostgreSQL qualification that applies exactly through migration 15 and proves the signed wrapper is callable by the Actor Gateway principal, the legacy Runtime grant is still present, and direct Runtime use is not silently assumed to be the production application path. Add a separate post-cutover assertion for the later revocation.
+6. Requalify the exact-head full migration chain, first-five/next-five prefix checks, startup ACL contract, application caller contract and production allowlist. Keep the production execution manifest `[]`.
+
+Important correction to the previous handover's broad wording: simply moving the legacy Runtime revocation later is insufficient if the signed Gateway wrapper itself still appears only at migration 16. The 11–15 committed boundary must contain the signed wrapper because current product source is already signed-Gateway-only.
+
+### Change boundary
+
+This entry records source inspection and the proposed correction strategy only. No migration SQL, tests, migration names/order, allowlist, branch, PR, production database, grant, secret, service configuration, deployment, or infrastructure was changed. Do not treat the correction as implemented or qualified. Next action is to implement the smallest source change on a preserved working branch, run the targeted disposable PostgreSQL qualification, and only then decide whether it is ready for a single integration PR/merge. No speculative PR.
+
