@@ -83,6 +83,10 @@ const EXPECTED_PRODUCTION_PENDING_MIGRATIONS = Object.freeze([
     "name": "bind_business_profile_gateway_actor_to_signed_assertion"
   },
   {
+    "version": "20261111041000",
+    "name": "revoke_business_profile_runtime_after_signed_cutover"
+  },
+  {
     "version": "20261111050000",
     "name": "bind_registration_and_self_identity_to_signed_gateway_actor"
   },
