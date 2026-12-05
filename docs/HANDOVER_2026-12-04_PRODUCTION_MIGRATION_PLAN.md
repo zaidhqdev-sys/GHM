@@ -1966,3 +1966,28 @@ The query completed and returned one row. This confirms the live column's curren
 The separately completed role/function inventory showed `ghm_runtime` and `ghm_actor_gateway` both exist with `rolinherit=false`; neither `ghm.update_business_supplier_classification` nor `ghm.gateway_update_business_supplier_classification` exists in the live schema. This is consistent with the pending migration chain. Do not hand-create either function, grant privileges, or apply migration 1 in isolation.
 
 Decision unchanged: preserve existing NULL values as unresolved; do not normalize them to contractor. Keep the signed Actor Gateway supplier wrapper and signed-assertion binding as required cutover dependencies. Production manifest remains exactly `[]`. No production SQL, migration, grant, role, data, secret, Render setting, deployment, restart, or traffic was changed.
+
+
+## 2026-12-05 follow-up — supplier signed-assertion chain and disposable qualification
+
+Reviewed the complete supplier write-path source chain on current main:
+
+1. `20261110010000_add_business_supplier_classification.sql` adds the nullable/no-default classification shape and the legacy SECURITY DEFINER owner/administrator RPC, initially granted to Runtime as a transitional state.
+2. `20261110260000_gateway_supplier_classification_cutover.sql` adds the gateway-only wrapper and revokes Runtime execution from both the wrapper and legacy RPC. This wrapper is an intermediate v1 assertion form.
+3. `20261111030000_bind_supplier_gateway_actor_to_signed_assertion.sql` adds the operation-bound supplier assertion, rejects non-gateway `session_user`, and makes the wrapper gateway-only.
+4. `20261111060000_bind_gateway_assertions_to_request_context.sql` replaces the v1 verifier/wrappers with v2 context-bound signatures. The supplier wrapper checks that the signed context exactly matches `businessId` and `isSupplier`, then verifies operation `supplier.classification.update`. It drops the previous wrapper signature and grants only the final context-bound wrapper to `ghm_actor_gateway`.
+
+Confirmed the existing disposable PostgreSQL supplier qualification is already integrated into `.github/workflows/ci.yml` after the full migration chain is applied. The CI step runs `npm run qualify:business-supplier-classification`, which uses distinct Runtime, migrator and Actor Gateway connections and a test-only 32-byte assertion secret. It verifies:
+- New business classification remains NULL until explicit owner/admin action.
+- Runtime cannot directly execute the legacy supplier RPC or gateway-only wrapper and cannot assume the Actor Gateway role.
+- Forged, expired, replayed, wrong-operation, payload-substituted and business-target-substituted assertions are rejected.
+- A valid owner assertion can set supplier and contractor values; an ordinary active member is denied; NULL classifications are rejected.
+- Test fixtures are removed in a cleanup transaction.
+
+The existing static migration contract is also included in the normal `npm test` command. No duplicate test, migration, qualification script, branch or PR is needed for this chain based on the reviewed source and CI wiring.
+
+Disposition:
+- This establishes a source-level ordered cutover and a disposable PostgreSQL qualification path; it does not establish production readiness or authorize applying any part of the chain.
+- Do not select migration 1, migration 2, or migration 3 as a standalone production batch. Preserve the ordered chain through the v2 context-bound wrapper and all independent prerequisites.
+- Live production has neither supplier RPC installed, as confirmed by the user's read-only function inventory. Existing `is_supplier` values remain NULL/unresolved unless explicitly classified by an authorized owner/admin; do not backfill.
+- Production manifest remains exactly `[]`. No production SQL, migration, grant, role, data, secret, Render setting, deployment, restart, or traffic was changed. No new paid infrastructure or external dependency was added.
