@@ -127,7 +127,7 @@ try {
        WHERE k.conrelid='ghm.storage_object'::regclass AND k.conname='storage_object_lifecycle_check'
     \`);
     assert.equal(storage.rowCount, 1);
-    assert.match(storage.rows[0].definition, /deletion_pending[\\s\\S]*deleted_at IS NULL/i);
+    assert.match(storage.rows[0].definition, /deletion_pending[\s\S]*deleted_at IS NULL/i);
     assert.equal(storage.rows[0].owner, 'ghm_schema_owner');
     assert.equal(storage.rows[0].runtime_execute, true);
 
