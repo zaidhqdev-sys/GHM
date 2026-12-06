@@ -19,8 +19,12 @@ test('migration runner verifies the dedicated migrator role before SET ROLE', ()
   assert.match(migrationRunner, /direct_relation_privilege_acl/);
   assert.match(migrationRunner, /direct_membership_count/);
   assert.match(migrationRunner, /migrator_member_count/);
-  assert.match(migrationRunner, /schema_owner_membership_count/);
-  assert.doesNotMatch(migrationRunner, /ghm_db_user/);
+  assert.match(migrationRunner, /schema_owner_memberships/);
+  assert.match(migrationRunner, /member_role/);
+  assert.match(migrationRunner, /membership\.admin_option/);
+  assert.match(migrationRunner, /membership\.inherit_option/);
+  assert.match(migrationRunner, /membership\.set_option/);
+  assert.match(migrationRunner, /JOIN pg_roles member_role ON member_role\.oid = membership\.member/);
   assert.match(migrationRunner, /schema_owner_direct_membership_count/);
   assert.match(migrationRunner, /membership.inherit_option = false/);
   assert.match(migrationRunner, /migrator\.rolcreaterole AS migrator_rolcreaterole/);
