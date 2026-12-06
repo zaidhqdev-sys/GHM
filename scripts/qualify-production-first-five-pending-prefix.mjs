@@ -120,10 +120,10 @@ try {
 
     const storage = await client.query(`
       SELECT pg_get_constraintdef(k.oid) AS definition,
-             pg_get_userbyid(supplier_function.proowner) AS owner,
-             has_function_privilege('ghm_runtime',supplier_function.oid,'EXECUTE') AS runtime_execute
+             pg_get_userbyid(storage_function.proowner) AS owner,
+             has_function_privilege('ghm_runtime',storage_function.oid,'EXECUTE') AS runtime_execute
         FROM pg_constraint k
-        JOIN pg_proc p ON supplier_function.oid=to_regprocedure('ghm.storage_mark_deletion_pending(bigint)')
+        JOIN pg_proc AS storage_function ON storage_function.oid=to_regprocedure('ghm.storage_mark_deletion_pending(bigint)')
        WHERE k.conrelid='ghm.storage_object'::regclass AND k.conname='storage_object_lifecycle_check'
     `);
     assert.equal(storage.rowCount, 1);
