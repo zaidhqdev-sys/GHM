@@ -207,11 +207,17 @@ const migrate = async (): Promise<void> => {
             FROM pg_auth_members membership
            WHERE membership.member = schema_owner.oid
         ) AS schema_owner_direct_membership_count,
-        (
-          SELECT count(*)::int
-            FROM pg_auth_members membership
-           WHERE membership.roleid = schema_owner.oid
-        ) AS schema_owner_membership_count,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'member_role', member_role.rolname,
+            'admin_option', membership.admin_option,
+            'inherit_option', membership.inherit_option,
+            'set_option', membership.set_option
+          ) ORDER BY member_role.rolname)
+          FROM pg_auth_members membership
+          JOIN pg_roles member_role ON member_role.oid = membership.member
+          WHERE membership.roleid = schema_owner.oid
+        ), '[]'::json) AS schema_owner_memberships,
         has_database_privilege('ghm_schema_owner', current_database(), 'CREATE') AS schema_owner_database_create_privilege,
         EXISTS (
           SELECT 1
