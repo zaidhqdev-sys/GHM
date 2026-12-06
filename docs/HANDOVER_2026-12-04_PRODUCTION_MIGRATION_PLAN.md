@@ -3251,3 +3251,24 @@ No production SQL migration, database write, ACL or role change, credential or s
 - No source/test/CI/PR edits were made in this step. The only mainline changes since PR base are handover documentation, so a source-level refresh/rebase is not required to resolve source conflicts; GitHub's mergeable=false state still needs to be resolved by a safe non-force update/merge procedure after inspecting current refs and preserving the mainline handover. No PR branch ref was moved.
 - Production manifest remains `[]`; PR remains draft/open/unmerged. No production roles, memberships, ACLs, default ACLs, data, migrations, deployments, secrets, environment variables, or infrastructure were changed.
 - Handover correction: prior note saying the test harness was not positively located is superseded by this entry. The tests exist on the PR branch and are identified above.
+
+## 2026-12-06 follow-up — PR #333 exact schema-owner membership predicate implemented
+
+- Re-read the latest authoritative handover, GHM objectives, PR #333 metadata, branch files and existing unit/contract tests before editing. PR #333 was open/draft/unmerged at the start; preserved branch `fix/supplier-runtime-revoke-after-v2-20261205`.
+- Implemented the runner correction on the existing PR branch (no new PR, no force-push/reset/rebase):
+  - `src/db/migrator-principal.ts`: added `SchemaOwnerMembershipEntry`, `matchesExpectedSchemaOwnerMemberships`, and replaced the broad scalar `schema_owner_membership_count=1` assertion with exact set validation.
+  - Exact allowed set: `ghm_db_user` ADMIN=true/INHERIT=false/SET=false and `ghm_migrator` ADMIN=false/INHERIT=false/SET=true. Array length and set equality reject missing, additional, duplicate and option-mutated entries.
+  - `src/db/migrate.ts`: replaced the count-only SQL with a JSON aggregate of every direct member role and its ADMIN/INHERIT/SET tuple, ordered by role name. Empty membership set returns JSON [] and fails closed.
+  - `src/db/migrator-principal.test.ts`: fixture updated and tests added for accepted exact set and rejected missing/additional/duplicate/wrong-option/undefined sets.
+  - `src/db/migrator-principal-contract.test.ts`: verifies runner SQL captures member role and all three option fields.
+- Sequential GitHub commits on the preserved PR branch:
+  - `50c58eee2632f1885e5155c19c6de661c3bdb6bf` — add exact membership-set validator.
+  - `8a4ac829eab0eb5e5ba8926aab2bd63110a4b763` — keep membership set out of scalar flag comparison.
+  - `14fc76bf4620ae4ca9ebbc2c414398058e132e86` — query exact membership rows in migration runner.
+  - `f48226b2a2d7c9036b1fab807792695fe691511f` — unit coverage.
+  - `9a74b0c23ae3f115cf33ed294efbb99637c01d02` — contract coverage; current PR head at time of this entry.
+- Re-fetched all four changed files from the branch. Static consistency checks found no stale `schema_owner_membership_count` references in principal contract/source, confirmed the new membership JSON query and fixture, and confirmed the package test script includes both compiled test files. These are source inspections only, not a local TypeScript build or test execution.
+- Exact-head CI run `47638621020` was created for `9a74b0c23ae3f115cf33ed294efbb99637c01d02`; at handover time both `quality` and `web-quality` jobs were in progress. Do not describe CI as passed until final job conclusions are fetched.
+- PR metadata after edits: open, draft, unmerged; head `9a74b0c23ae3f115cf33ed294efbb99637c01d02`; GitHub reported mergeable=true. The PR's 18-file existing scope and all prior work were preserved. No independent review or approval was added.
+- Important caveat: exact allowed membership set is intentionally tied to the currently observed production Render administrator membership. Before any production migration execution, revalidate that the membership tuples remain unchanged; any legitimate future Render membership change requires reviewed source/test contract adjustment, not a runtime bypass.
+- No production roles, memberships, grants, default ACLs, schema ACLs, functions, migrations, deployments, secrets, environment variables, data, or infrastructure were changed. Production migration manifest remains exactly `[]`. PR remains draft and unmerged; separate independent review, full qualification, recovery/rollback gates and explicit production execution authorization remain outstanding.
