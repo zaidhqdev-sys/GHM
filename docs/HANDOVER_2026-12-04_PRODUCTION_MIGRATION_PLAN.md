@@ -3073,3 +3073,21 @@ Scope limitation: this run establishes live read-only ledger, checksum, retained
 PR #333 must remain draft and unmerged until that five-migration batch planning and review evidence is complete. Do not mark the PR ready, populate the production manifest, or execute migrations without the required explicit approval and verified procedure.
 
 No production SQL migration, database write, ACL or role change, credential or secret change, environment change, deployment, or infrastructure change was performed. No additional paid infrastructure was created.
+
+
+## 2026-12-06 — Live read-only selection of the first five pending production migrations
+
+- Re-ran a review-only first-five selection from the clean isolated PR #333 worktree at exact head `0eabbaaf6025f8c126b257aa3f2fb541e71ae5e3`, using the existing audit environment file through `DOTENV_CONFIG_PATH`. The live connection verified TLS, `session_user=current_user=ghm_audit_login`, database `ghm_db`, and `transaction_read_only=on`.
+- Reconciled 152 source migrations against 105 live ledger rows. The live pending queue and production pending allowlist both contained 57 entries and matched exactly. The selection used the current live applied-version set and the current source checksums.
+- The exact first five pending migrations selected in memory, in contiguous order, were:
+  1. `20261109220000_revoke_legacy_migrator_relation_acl` — `0ce5a2c521649e3b82f491dbc1ba694eb9af6b41ac87a1290c7fee0aebd04c3b`
+  2. `20261110010000_add_business_supplier_classification` — `f93653f3d4a1781f35857e51bb3e03e2ba4854572f3c80dd919183f08839518f`
+  3. `20261110100000_create_account_onboarding_progress` — `02d83b812370a03a0783c0207ce82bd5d059b42e613ebb877e4e8753a772b2e0`
+  4. `20261110120000_create_business_relationship_outcome_read_models` — `55de138511485a741197a728285c086645c9650c23e947bf4f97674e6ac24f6c`
+  5. `20261110140000_allow_pending_storage_object_cleanup` — `3f53a312a073782f154f13d722f97f216ceba789115637748a747dd93bc1425c`
+- The next pending migration is `20261110160000_add_admin_capability_catalogue_governance`, confirming the five-migration boundary. The selection used a temporary in-memory batch object only; `config/production-migration-batches.json` was not changed and remains `[]`.
+- Source review of the five SQL files and related contracts confirmed: the first migration removes the known legacy direct migrator relation/sequence ACLs; supplier classification remains nullable/unresolved until explicit owner or administrator classification and is not Trust/capability evidence; onboarding progress is account-scoped with lifecycle constraints; relationship/outcome read models are Runtime SELECT-only; and storage deletion-pending supports pending uploads while service authorization remains in the application path before the database transition.
+- Exact-head CI #6066 passed the full disposable PostgreSQL migration chain and the existing intermediate/supplier checkpoints. Important scope distinction: the existing intermediate checkpoint through `20261110160000` is not a checkpoint ending exactly after the five migrations listed above. The existing `qualify-first-five-migration-prefix.mjs` tests a different five-migration set and must not be cited as qualification of this live-selected production prefix.
+- This run confirms live queue selection, contiguous-prefix identity, and checksums only. It did not apply or simulate the exact five-migration batch against a disposable clone. A dedicated disposable-prefix checkpoint and review of its post-migration state remain outstanding, as do current backup/restore and rollback evidence.
+- The live transaction was read-only and rolled back. Zero SQL migrations were executed; `production_execution_authorized=false`; the committed production batch manifest remains exactly `[]`. No production database write, ACL/role/credential/secret/environment change, deployment, or infrastructure change occurred. No additional paid infrastructure was created.
+- PR #333 remains draft and unmerged pending the remaining exact-prefix disposable qualification and other required review evidence. Do not populate the production manifest, mark the PR ready, merge, or execute production migrations based on this selection alone.
