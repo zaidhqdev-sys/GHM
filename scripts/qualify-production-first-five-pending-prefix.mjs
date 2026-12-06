@@ -38,18 +38,18 @@ try {
     const ledger = ledgers.rows[0]?.ghm ? 'ghm.ghm_schema_migrations' : ledgers.rows[0]?.public ? 'public.ghm_schema_migrations' : null;
     assert.ok(ledger, 'Migration ledger is required');
     const versions = [...expected.map(([version]) => version), nextVersion];
-    const result = await client.query(\`SELECT version, name, checksum FROM \${ledger} WHERE version = ANY($1::text[])\`, [versions]);
+    const result = await client.query(`SELECT version, name, checksum FROM ${ledger} WHERE version = ANY($1::text[])`, [versions]);
     const byVersion = new Map(result.rows.map(row => [row.version, row]));
     for (const [version, name] of expected) {
       const row = byVersion.get(version);
-      assert.ok(row, \`Missing applied migration \${version}\`);
+      assert.ok(row, `Missing applied migration ${version}`);
       assert.equal(row.name, name);
-      const sql = await fs.readFile(path.resolve('database/migrations', \`\${version}_\${name}.sql\`), 'utf8');
-      assert.equal(row.checksum, migrationChecksum(sql), \`Checksum mismatch for \${version}\`);
+      const sql = await fs.readFile(path.resolve('database/migrations', `${version}_${name}.sql`), 'utf8');
+      assert.equal(row.checksum, migrationChecksum(sql), `Checksum mismatch for ${version}`);
     }
     assert.equal(byVersion.has(nextVersion), false, 'Migration six must remain unapplied');
 
-    const acl = await client.query(\`
+    const acl = await client.query(`
       SELECT count(*)::int AS remaining
         FROM pg_class r
         JOIN pg_namespace n ON n.oid = r.relnamespace
@@ -61,17 +61,17 @@ try {
          AND a.grantee IN (m.oid, 0)
          AND ((r.relkind = 'S' AND a.privilege_type IN ('USAGE','SELECT','UPDATE'))
            OR (r.relkind <> 'S' AND a.privilege_type IN ('SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER')))
-    \`);
+    `);
     assert.equal(acl.rows[0]?.remaining, 0, 'Direct migrator/PUBLIC relation ACLs remain');
 
-    const supplier = await client.query(\`
+    const supplier = await client.query(`
       SELECT supplier_column.is_nullable, supplier_column.column_default, pg_get_userbyid(supplier_function.proowner) AS owner,
              has_function_privilege('ghm_runtime', supplier_function.oid, 'EXECUTE') AS runtime_execute,
              EXISTS (SELECT 1 FROM aclexplode(COALESCE(supplier_function.proacl, acldefault('f',supplier_function.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute
         FROM information_schema.columns AS supplier_column
         JOIN pg_proc AS supplier_function ON supplier_function.oid=to_regprocedure('ghm.update_business_supplier_classification(bigint,bigint,boolean)')
        WHERE supplier_column.table_schema='ghm' AND supplier_column.table_name='business' AND supplier_column.column_name='is_supplier'
-    \`);
+    `);
     assert.equal(supplier.rowCount, 1);
     assert.equal(supplier.rows[0].is_nullable, 'YES');
     assert.equal(supplier.rows[0].column_default, null);
@@ -79,7 +79,7 @@ try {
     assert.equal(supplier.rows[0].runtime_execute, true);
     assert.equal(supplier.rows[0].public_execute, false);
 
-    const onboarding = await client.query(\`
+    const onboarding = await client.query(`
       SELECT pg_get_userbyid(r.relowner) AS owner,
              has_table_privilege('ghm_runtime',r.oid,'SELECT') AS sel,
              has_table_privilege('ghm_runtime',r.oid,'INSERT') AS ins,
@@ -90,7 +90,7 @@ try {
         LEFT JOIN pg_constraint k ON k.conrelid=r.oid
        WHERE n.nspname='ghm' AND r.relname='account_onboarding_progress' AND r.relkind='r'
        GROUP BY r.oid
-    \`);
+    `);
     assert.equal(onboarding.rowCount, 1);
     assert.equal(onboarding.rows[0].owner, 'ghm_schema_owner');
     assert.equal(onboarding.rows[0].sel, true);
@@ -99,7 +99,7 @@ try {
     assert.equal(onboarding.rows[0].del, false);
     assert.ok(onboarding.rows[0].constraints >= 6);
 
-    const readModels = await client.query(\`
+    const readModels = await client.query(`
       SELECT r.relname, pg_get_userbyid(r.relowner) AS owner,
              has_table_privilege('ghm_runtime',r.oid,'SELECT') AS sel,
              has_table_privilege('ghm_runtime',r.oid,'INSERT') AS ins,
@@ -108,7 +108,7 @@ try {
         FROM pg_class r JOIN pg_namespace n ON n.oid=r.relnamespace
        WHERE n.nspname='ghm' AND r.relname=ANY($1::text[]) AND r.relkind='r'
        ORDER BY r.relname
-    \`, [['relationship_type','business_relationship','outcome_type','outcome']]);
+    `, [['relationship_type','business_relationship','outcome_type','outcome']]);
     assert.equal(readModels.rowCount, 4);
     for (const row of readModels.rows) {
       assert.equal(row.owner, 'ghm_schema_owner', row.relname);
@@ -118,14 +118,14 @@ try {
       assert.equal(row.del, false, row.relname);
     }
 
-    const storage = await client.query(\`
+    const storage = await client.query(`
       SELECT pg_get_constraintdef(k.oid) AS definition,
              pg_get_userbyid(supplier_function.proowner) AS owner,
              has_function_privilege('ghm_runtime',supplier_function.oid,'EXECUTE') AS runtime_execute
         FROM pg_constraint k
         JOIN pg_proc p ON supplier_function.oid=to_regprocedure('ghm.storage_mark_deletion_pending(bigint)')
        WHERE k.conrelid='ghm.storage_object'::regclass AND k.conname='storage_object_lifecycle_check'
-    \`);
+    `);
     assert.equal(storage.rowCount, 1);
     assert.match(storage.rows[0].definition, /deletion_pending[\s\S]*deleted_at IS NULL/i);
     assert.equal(storage.rows[0].owner, 'ghm_schema_owner');
