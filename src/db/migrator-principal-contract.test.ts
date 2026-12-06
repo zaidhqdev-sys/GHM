@@ -6,7 +6,7 @@ import test from 'node:test';
 const migrationRunner = fs.readFileSync(path.resolve(process.cwd(), 'src/db/migrate.ts'), 'utf8');
 
 test('migration runner verifies the dedicated migrator role before SET ROLE', () => {
-  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0])');
+  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0], { allowLegacyDirectRelationPrivileges: true })');
   const setRole = migrationRunner.indexOf('SET ROLE ${MIGRATION_OWNER_ROLE}');
   assert.ok(verifier >= 0 && setRole > verifier, 'migrator ACL verification must precede schema-owner role activation');
   assert.match(migrationRunner, /FROM pg_auth_members/);
@@ -14,12 +14,17 @@ test('migration runner verifies the dedicated migrator role before SET ROLE', ()
   assert.match(migrationRunner, /membership\.set_option = true/);
   assert.match(migrationRunner, /has_database_privilege\('ghm_migrator'/);
   assert.match(migrationRunner, /has_schema_privilege\('ghm_migrator'/);
-  assert.match(migrationRunner, /has_table_privilege\('ghm_migrator'/);
-  assert.match(migrationRunner, /has_sequence_privilege\('ghm_migrator'/);
+  assert.match(migrationRunner, /direct_relation_privileges/);
+  assert.match(migrationRunner, /aclexplode\(/);
+  assert.match(migrationRunner, /direct_relation_privilege_acl/);
   assert.match(migrationRunner, /direct_membership_count/);
   assert.match(migrationRunner, /migrator_member_count/);
-  assert.match(migrationRunner, /schema_owner_membership_count/);
-  assert.doesNotMatch(migrationRunner, /ghm_db_user/);
+  assert.match(migrationRunner, /schema_owner_memberships/);
+  assert.match(migrationRunner, /member_role/);
+  assert.match(migrationRunner, /membership\.admin_option/);
+  assert.match(migrationRunner, /membership\.inherit_option/);
+  assert.match(migrationRunner, /membership\.set_option/);
+  assert.match(migrationRunner, /JOIN pg_roles member_role ON member_role\.oid = membership\.member/);
   assert.match(migrationRunner, /schema_owner_direct_membership_count/);
   assert.match(migrationRunner, /membership.inherit_option = false/);
   assert.match(migrationRunner, /migrator\.rolcreaterole AS migrator_rolcreaterole/);
@@ -51,4 +56,19 @@ test('migration runner rejects missing migrations that precede applied repositor
   const guard = migrationRunner.indexOf('findOutOfOrderPendingMigration(');
   const execution = migrationRunner.indexOf('normalizeMigrationSqlForExecution(migration.sql)');
   assert.ok(guard >= 0 && execution > guard, 'migration ordering guard must run before any migration SQL');
+});
+
+test('migration runner verifies no migrator or PUBLIC relation ACL remains before commit', () => {
+  const postCheck = migrationRunner.indexOf('remainingDirectRelationPrivileges');
+  const commit = migrationRunner.indexOf("await client.query('COMMIT')");
+  assert.ok(postCheck >= 0 && commit > postCheck, 'strict ACL post-check must precede commit');
+  assert.match(migrationRunner, /acl\.grantee IN \(SELECT oid FROM pg_roles WHERE rolname = 'ghm_migrator'\) OR acl\.grantee = 0/);
+  assert.match(migrationRunner, /direct ghm_migrator relation privileges remain/);
+});
+
+test('migration runner uses exact legacy ACL bootstrap before activating schema-owner role', () => {
+  const verifier = migrationRunner.indexOf('assertMigratorDatabaseIdentity(migratorPrincipal.rows[0], { allowLegacyDirectRelationPrivileges: true })');
+  const setRole = migrationRunner.indexOf('SET ROLE ${MIGRATION_OWNER_ROLE}');
+  assert.ok(verifier >= 0 && setRole > verifier);
+  assert.match(migrationRunner, /allowLegacyDirectRelationPrivileges: true/);
 });

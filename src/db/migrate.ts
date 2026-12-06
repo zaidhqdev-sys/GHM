@@ -22,8 +22,15 @@ const approvedTarget = assertPostgresTargetConfiguration(databaseUrl, {
 
 const nonProductionMigrationThroughVersion = process.env.GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION?.trim();
 if (nonProductionMigrationThroughVersion !== undefined) {
-  if (nonProductionMigrationThroughVersion !== '20261110160000') {
-    throw new Error('Non-production migration qualification is pinned to the reviewed intermediate version 20261110160000');
+  const approvedNonProductionMigrationPrefixes = new Set([
+    '20261109220000',
+    '20261110140000',
+    '20261110160000',
+    '20261111020000',
+    '20261111060000',
+  ]);
+  if (!approvedNonProductionMigrationPrefixes.has(nonProductionMigrationThroughVersion)) {
+    throw new Error('Non-production migration qualification must use an explicitly reviewed migration prefix');
   }
   assertNonProductionQualificationTarget(approvedTarget, 'Non-production migration prefix');
   const explicitlyPinnedNonProductionTarget = assertPostgresTargetConfiguration(databaseUrl, {
@@ -114,22 +121,61 @@ const migrate = async (): Promise<void> => {
             SELECT 1
               FROM pg_class relation
               JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-              CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
-                                 ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS privilege(name)
+              CROSS JOIN LATERAL aclexplode(
+                COALESCE(relation.relacl, acldefault('r', relation.relowner))
+              ) acl
              WHERE namespace.nspname = 'ghm'
                AND relation.relkind IN ('r', 'p', 'v', 'm', 'f')
-               AND has_table_privilege('ghm_migrator', relation.oid, privilege.name)
+               AND acl.grantee IN (migrator.oid, 0)
+               AND acl.privilege_type IN (
+                 'SELECT', 'INSERT', 'UPDATE', 'DELETE',
+                 'TRUNCATE', 'REFERENCES', 'TRIGGER'
+               )
           )
           OR EXISTS (
             SELECT 1
               FROM pg_class relation
               JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
-              CROSS JOIN (VALUES ('USAGE'), ('SELECT'), ('UPDATE')) AS privilege(name)
+              CROSS JOIN LATERAL aclexplode(
+                COALESCE(relation.relacl, acldefault('S', relation.relowner))
+              ) acl
              WHERE namespace.nspname = 'ghm'
                AND relation.relkind = 'S'
-               AND has_sequence_privilege('ghm_migrator', relation.oid, privilege.name)
+               AND acl.grantee IN (migrator.oid, 0)
+               AND acl.privilege_type IN ('USAGE', 'SELECT', 'UPDATE')
           )
         ) AS direct_relation_privileges,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'schema_name', namespace.nspname,
+            'relation_name', relation.relname,
+            'relation_kind', relation.relkind::text,
+            'grantee', COALESCE(grantee_role.rolname, CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE 'UNKNOWN' END),
+            'grantor', grantor_role.rolname,
+            'privilege_type', acl.privilege_type,
+            'is_grantable', acl.is_grantable
+          ))
+          FROM pg_class relation
+          JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+          CROSS JOIN LATERAL aclexplode(
+            COALESCE(relation.relacl, acldefault(
+              CASE WHEN relation.relkind = 'S' THEN 'S'::"char" ELSE 'r'::"char" END,
+              relation.relowner
+            ))
+          ) acl
+          LEFT JOIN pg_roles grantee_role ON grantee_role.oid = acl.grantee
+          JOIN pg_roles grantor_role ON grantor_role.oid = acl.grantor
+          WHERE namespace.nspname = 'ghm'
+            AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+            AND acl.grantee IN (migrator.oid, 0)
+            AND (
+              (relation.relkind = 'S' AND acl.privilege_type IN ('USAGE', 'SELECT', 'UPDATE'))
+              OR
+              (relation.relkind <> 'S' AND acl.privilege_type IN (
+                'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
+              ))
+            )
+        ), '[]'::json) AS direct_relation_privilege_acl,
         migrator.rolcanlogin AS migrator_rolcanlogin,
         migrator.rolinherit AS migrator_rolinherit,
         migrator.rolsuper AS migrator_rolsuper,
@@ -161,11 +207,17 @@ const migrate = async (): Promise<void> => {
             FROM pg_auth_members membership
            WHERE membership.member = schema_owner.oid
         ) AS schema_owner_direct_membership_count,
-        (
-          SELECT count(*)::int
-            FROM pg_auth_members membership
-           WHERE membership.roleid = schema_owner.oid
-        ) AS schema_owner_membership_count,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'member_role', member_role.rolname,
+            'admin_option', membership.admin_option,
+            'inherit_option', membership.inherit_option,
+            'set_option', membership.set_option
+          ) ORDER BY member_role.rolname)
+          FROM pg_auth_members membership
+          JOIN pg_roles member_role ON member_role.oid = membership.member
+          WHERE membership.roleid = schema_owner.oid
+        ), '[]'::json) AS schema_owner_memberships,
         has_database_privilege('ghm_schema_owner', current_database(), 'CREATE') AS schema_owner_database_create_privilege,
         EXISTS (
           SELECT 1
@@ -184,7 +236,7 @@ const migrate = async (): Promise<void> => {
       WHERE migrator.rolname = 'ghm_migrator'
         AND schema_owner.rolname = 'ghm_schema_owner'
     `);
-    assertMigratorDatabaseIdentity(migratorPrincipal.rows[0]);
+    assertMigratorDatabaseIdentity(migratorPrincipal.rows[0], { allowLegacyDirectRelationPrivileges: true });
     if (migratorPrincipal.rows[0].current_database !== approvedTarget.databaseName) {
       throw new Error('Migration refused: connected database does not match the explicitly approved database name');
     }
@@ -268,6 +320,47 @@ const migrate = async (): Promise<void> => {
       if (!ledgerTable) throw new Error(`Migration ${migration.filename} completed but the migration ledger cannot be resolved`);
       await client.query(`INSERT INTO ${ledgerTable} (version, name, checksum) VALUES ($1, $2, $3)`, [migration.version, migration.name, migration.checksum]);
       appliedByVersion.set(migration.version, migration.checksum);
+    }
+    const remainingDirectRelationPrivileges = await client.query<{
+      relation_name: string;
+      relation_kind: string;
+      grantee: string;
+      grantor: string;
+      privilege_type: string;
+      is_grantable: boolean;
+    }>(`
+      SELECT relation.relname AS relation_name,
+             relation.relkind::text AS relation_kind,
+             CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+             grantor.rolname AS grantor,
+             acl.privilege_type,
+             acl.is_grantable
+        FROM pg_class relation
+        JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+        CROSS JOIN LATERAL aclexplode(
+          COALESCE(relation.relacl, acldefault(
+            CASE WHEN relation.relkind = 'S' THEN 'S'::"char" ELSE 'r'::"char" END,
+            relation.relowner
+          ))
+        ) acl
+        LEFT JOIN pg_roles grantee ON grantee.oid = acl.grantee
+        JOIN pg_roles grantor ON grantor.oid = acl.grantor
+       WHERE namespace.nspname = 'ghm'
+         AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+         AND (acl.grantee IN (SELECT oid FROM pg_roles WHERE rolname = 'ghm_migrator') OR acl.grantee = 0)
+         AND (
+           (relation.relkind = 'S' AND acl.privilege_type IN ('USAGE', 'SELECT', 'UPDATE'))
+           OR
+           (relation.relkind <> 'S' AND acl.privilege_type IN (
+             'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
+           ))
+         )
+       ORDER BY relation.relname, grantee, acl.privilege_type
+    `);
+    if (remainingDirectRelationPrivileges.rows.length > 0) {
+      throw new Error(
+        `Migration refused: direct ghm_migrator relation privileges remain after migration execution (ghm_migrator/PUBLIC): ${JSON.stringify(remainingDirectRelationPrivileges.rows)}`,
+      );
     }
     await client.query('COMMIT');
   } catch (error) {

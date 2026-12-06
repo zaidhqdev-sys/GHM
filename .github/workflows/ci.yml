@@ -93,12 +93,13 @@ jobs:
           CREATE ROLE ghm_schema_owner NOLOGIN;
           CREATE ROLE ghm_migrator LOGIN NOINHERIT PASSWORD 'migrator-test-password';
           GRANT ghm_schema_owner TO ghm_migrator WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
+          GRANT ghm_schema_owner TO ghm_db_user WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
           CREATE ROLE ghm_runtime LOGIN NOINHERIT PASSWORD 'runtime-test-password';
           CREATE ROLE ghm_actor_gateway LOGIN NOINHERIT PASSWORD 'actor-gateway-test-password';
           CREATE ROLE ghm_auth_issuer LOGIN NOINHERIT PASSWORD 'auth-issuer-test-password';
           CREATE ROLE ghm_payment_provider LOGIN NOINHERIT PASSWORD 'provider-test-password';
-          -- Match the Render administrator boundary: only the Actor Gateway
-          -- role is delegated, with no inherited privileges or SET ROLE path.
+          -- Match the Render administrator boundary: schema-owner administration
+          -- is non-inheriting and non-settable; Actor Gateway is likewise bounded.
           GRANT ghm_actor_gateway TO ghm_db_user WITH ADMIN OPTION;
           GRANT ghm_actor_gateway TO ghm_db_user WITH INHERIT FALSE;
           GRANT ghm_actor_gateway TO ghm_db_user WITH SET FALSE;
@@ -221,6 +222,9 @@ jobs:
       - name: Check storage metadata runtime grant qualification script syntax
         run: node --check scripts/qualify-storage-metadata-runtime-grant-revocation-postgres.mjs
 
+      - name: Check exact first-five pending production prefix qualification script syntax
+        run: node --check scripts/qualify-production-first-five-pending-prefix.mjs
+
       - name: Check Business Analytics qualification script syntax
         run: node --check scripts/qualify-business-analytics-postgres.mjs
 
@@ -247,6 +251,33 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
+      - name: Create isolated database for the exact first-five pending production prefix
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE DATABASE ghm_first_five_pending_prefix_test WITH TEMPLATE ghm_disposable_test OWNER postgres;
+          GRANT CONNECT ON DATABASE ghm_first_five_pending_prefix_test TO ghm_migrator, ghm_schema_owner, ghm_runtime;
+          GRANT CREATE ON DATABASE ghm_first_five_pending_prefix_test TO ghm_schema_owner;
+          SQL
+
+      - name: Apply exactly the first five live-selected pending production migrations to disposable PostgreSQL
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_first_five_pending_prefix_test
+          GHM_MIGRATION_DATABASE_NAME: ghm_first_five_pending_prefix_test
+          GHM_MIGRATION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_first_five_pending_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION: "20261110140000"
+        run: npm run migrate
+
+      - name: Assert exact five-migration ledger, checksum, schema and privilege state
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_first_five_pending_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_first_five_pending_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+        run: node scripts/qualify-production-first-five-pending-prefix.mjs
+
       - name: Create isolated database clone for intermediate migration qualification
         env:
           PGPASSWORD: postgres
@@ -270,6 +301,71 @@ jobs:
           GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
           GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
         run: node scripts/qualify-first-five-migration-prefix.mjs
+
+      - name: Diagnose explicit migrator and PUBLIC relation ACLs on isolated prefix clone
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d ghm_migration_prefix_test -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT namespace.nspname AS schema_name,
+                 relation.relname AS relation_name,
+                 relation.relkind,
+                 CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+                 grantor.rolname AS grantor,
+                 acl.privilege_type,
+                 acl.is_grantable
+            FROM pg_class relation
+            JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+            JOIN pg_roles migrator ON migrator.rolname = 'ghm_migrator'
+            CROSS JOIN LATERAL aclexplode(
+              COALESCE(relation.relacl, acldefault(
+                CASE WHEN relation.relkind = 'S' THEN 'S'::"char" ELSE 'r'::"char" END,
+                relation.relowner
+              ))
+            ) acl
+            LEFT JOIN pg_roles grantee ON grantee.oid = acl.grantee
+            JOIN pg_roles grantor ON grantor.oid = acl.grantor
+           WHERE namespace.nspname = 'ghm'
+             AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+             AND acl.grantee IN (migrator.oid, 0)
+           ORDER BY 1, 2, 4, 6;
+          SQL
+
+      - name: Apply supplier signed-v2 migration prefix through migration 15 on isolated clone
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION: "20261111020000"
+        run: npm run migrate
+
+      - name: Qualify supplier Runtime grant before signed-v2 wrapper exists
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_SUPPLIER_CUTOVER_CHECKPOINT: before-v2
+        run: node scripts/qualify-supplier-runtime-cutover-prefix.mjs
+
+      - name: Apply supplier signed-v2 migration through migration 20 on isolated clone
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_MIGRATION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION: "20261111060000"
+        run: npm run migrate
+
+      - name: Qualify supplier Runtime revocation after signed-v2 wrapper
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_migration_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_SUPPLIER_CUTOVER_CHECKPOINT: after-v2
+        run: node scripts/qualify-supplier-runtime-cutover-prefix.mjs
 
       - name: Apply all migrations to primary disposable PostgreSQL
         run: npm run migrate

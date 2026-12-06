@@ -15,6 +15,10 @@ import {
 
 const EXPECTED_PRODUCTION_PENDING_MIGRATIONS = Object.freeze([
   {
+    "version": "20261109220000",
+    "name": "revoke_legacy_migrator_relation_acl"
+  },
+  {
     "version": "20261110010000",
     "name": "add_business_supplier_classification"
   },

@@ -85,15 +85,9 @@ CREATE TRIGGER commercial_document_approval_authority_event_no_truncate
 BEFORE TRUNCATE ON ghm.commercial_document_approval_authority_event
 FOR EACH STATEMENT EXECUTE FUNCTION ghm.reject_commercial_evidence_mutation();
 
--- Deliberately no runtime, gateway, PUBLIC, or application access. The
--- authenticated authority-management and approval operation is a later slice.
-GRANT SELECT, INSERT, UPDATE, DELETE ON
-  ghm.commercial_document_approval_authority,
-  ghm.commercial_document_approval_authority_event
-TO ghm_migrator;
-GRANT USAGE, SELECT ON SEQUENCE
-  ghm.commercial_document_approval_authority_event_id_seq
-TO ghm_migrator;
+-- Migration execution runs after SET ROLE ghm_schema_owner. Do not grant
+-- direct table or sequence privileges to ghm_migrator; schema ownership is
+-- the migration authority and application access is separately governed.
 
 COMMENT ON TABLE ghm.commercial_document_approval_authority IS
   'Immutable principal and scope for a commercial legal-document approval authority. GHM admin status alone does not confer this authority.';

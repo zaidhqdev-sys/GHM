@@ -5,6 +5,7 @@ import test from 'node:test';
 
 const migration = fs.readFileSync(path.resolve(process.cwd(), 'database/migrations/20261110010000_add_business_supplier_classification.sql'), 'utf8');
 const gatewayMigration = fs.readFileSync(path.resolve(process.cwd(), 'database/migrations/20261110260000_gateway_supplier_classification_cutover.sql'), 'utf8');
+const signedGatewayMigration = fs.readFileSync(path.resolve(process.cwd(), 'database/migrations/20261111060000_bind_gateway_assertions_to_request_context.sql'), 'utf8');
 const repository = fs.readFileSync(path.resolve(process.cwd(), 'src/resources/business-identity/repository.ts'), 'utf8');
 const identityContracts = fs.readFileSync(path.resolve(process.cwd(), 'src/resources/business-identity/contracts.ts'), 'utf8');
 const publicContracts = fs.readFileSync(path.resolve(process.cwd(), 'src/resources/business-identity/public-contracts.ts'), 'utf8');
@@ -30,7 +31,9 @@ test('supplier classification writes remain explicit owner or administrator deci
   assert.ok(migration.includes("membership_status = 'active'"));
   assert.ok(migration.includes("membership_role IN ('owner', 'administrator')"));
   assert.ok(migration.includes('SET search_path = pg_catalog, ghm'));
-  assert.ok(gatewayMigration.includes('REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM ghm_runtime'));
+  assert.ok(!gatewayMigration.includes('REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM ghm_runtime'));
+  assert.ok(signedGatewayMigration.includes('REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint,bigint,boolean)'));
+  assert.ok(signedGatewayMigration.includes('Signed supplier Gateway wrapper ownership, search_path or ACL prerequisite failed'));
   assert.ok(gatewayMigration.includes('GRANT EXECUTE ON FUNCTION ghm.gateway_update_business_supplier_classification(bigint, bigint, boolean) TO ghm_actor_gateway'));
   assert.ok(gatewayMigration.includes('REVOKE ALL ON FUNCTION ghm.gateway_update_business_supplier_classification(bigint, bigint, boolean) FROM ghm_runtime'));
   assert.ok(repository.includes('must be updated through the authenticated actor gateway'));

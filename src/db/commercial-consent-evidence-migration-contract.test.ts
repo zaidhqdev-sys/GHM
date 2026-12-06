@@ -40,7 +40,5 @@ test('all commercial consent evidence rejects update, delete and truncate', () =
 });
 
 test('no runtime principal can read or mutate commercial legal evidence before a governed route exists', () => {
-  assert.match(migration, /No application\/runtime role receives direct read or write access yet/);
-  assert.match(migration, /TO ghm_migrator/);
-  assert.doesNotMatch(migration, /TO ghm_runtime|TO ghm_actor_gateway|TO PUBLIC/i);
+  assert.doesNotMatch(migration.replace(/^\s*--.*$/gm, ''), /\bTO\s+(?:ghm_migrator|ghm_runtime|ghm_actor_gateway|PUBLIC)\b/i);
 });
