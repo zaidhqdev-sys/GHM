@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertMigratorDatabaseIdentity, matchesExpectedLegacyMigratorRelationAcl, type LegacyMigratorRelationAclEntry, type MigratorDatabaseIdentity } from './migrator-principal';
+import { assertMigratorDatabaseIdentity, matchesExpectedLegacyMigratorRelationAcl, matchesExpectedSchemaOwnerMemberships, type LegacyMigratorRelationAclEntry, type MigratorDatabaseIdentity, type SchemaOwnerMembershipEntry } from './migrator-principal';
 
 const leastPrivilegeMigrator: MigratorDatabaseIdentity = {
   current_database: 'ghm_disposable_test',
@@ -23,7 +23,10 @@ const leastPrivilegeMigrator: MigratorDatabaseIdentity = {
   migrator_member_count: 0,
   exact_schema_owner_membership: true,
   schema_owner_direct_membership_count: 0,
-  schema_owner_membership_count: 1,
+  schema_owner_memberships: [
+    { member_role: 'ghm_db_user', admin_option: true, inherit_option: false, set_option: false },
+    { member_role: 'ghm_migrator', admin_option: false, inherit_option: false, set_option: true },
+  ],
   schema_owner_database_create_privilege: true,
   schema_owner_owns_ghm_schema: true,
   schema_owner_rolcanlogin: false,
@@ -33,6 +36,41 @@ const leastPrivilegeMigrator: MigratorDatabaseIdentity = {
   schema_owner_rolreplication: false,
   schema_owner_rolbypassrls: false,
 };
+
+
+const expectedSchemaOwnerMemberships: SchemaOwnerMembershipEntry[] = [
+  { member_role: 'ghm_db_user', admin_option: true, inherit_option: false, set_option: false },
+  { member_role: 'ghm_migrator', admin_option: false, inherit_option: false, set_option: true },
+];
+
+test('accepts exactly the bounded Render administrator and dedicated migrator memberships', () => {
+  assert.equal(matchesExpectedSchemaOwnerMemberships(expectedSchemaOwnerMemberships), true);
+});
+
+test('rejects missing, additional, duplicate, or incorrectly configured schema-owner memberships', () => {
+  const invalidSets: SchemaOwnerMembershipEntry[][] = [
+    [expectedSchemaOwnerMemberships[1]],
+    [...expectedSchemaOwnerMemberships, { member_role: 'ghm_runtime', admin_option: false, inherit_option: true, set_option: true }],
+    [...expectedSchemaOwnerMemberships, expectedSchemaOwnerMemberships[0]],
+    [
+      { ...expectedSchemaOwnerMemberships[0], admin_option: false },
+      expectedSchemaOwnerMemberships[1],
+    ],
+    [
+      expectedSchemaOwnerMemberships[0],
+      { ...expectedSchemaOwnerMemberships[1], inherit_option: true },
+    ],
+    [
+      expectedSchemaOwnerMemberships[0],
+      { ...expectedSchemaOwnerMemberships[1], set_option: false },
+    ],
+  ];
+
+  for (const memberships of invalidSets) {
+    assert.equal(matchesExpectedSchemaOwnerMemberships(memberships), false);
+  }
+  assert.equal(matchesExpectedSchemaOwnerMemberships(undefined), false);
+});
 
 test('accepts only the dedicated migrator with one non-inheritable SET path to the NOLOGIN schema owner', () => {
   assert.doesNotThrow(() => assertMigratorDatabaseIdentity(leastPrivilegeMigrator));
@@ -44,8 +82,8 @@ test('rejects missing, additional or incorrectly configured role memberships', (
     { direct_membership_count: 2 },
     { migrator_member_count: 1 },
     { schema_owner_direct_membership_count: 1 },
-    { schema_owner_membership_count: 0 },
-    { schema_owner_membership_count: 2 },
+    { schema_owner_memberships: [] },
+    { schema_owner_memberships: [{ member_role: 'ghm_migrator', admin_option: false, inherit_option: false, set_option: true }] },
     { schema_owner_database_create_privilege: false },
     { schema_owner_owns_ghm_schema: false },
     { exact_schema_owner_membership: false },
