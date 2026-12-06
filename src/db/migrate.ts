@@ -24,6 +24,7 @@ const nonProductionMigrationThroughVersion = process.env.GHM_NONPRODUCTION_MIGRA
 if (nonProductionMigrationThroughVersion !== undefined) {
   const approvedNonProductionMigrationPrefixes = new Set([
     '20261109220000',
+    '20261110140000',
     '20261110160000',
     '20261111020000',
     '20261111060000',
