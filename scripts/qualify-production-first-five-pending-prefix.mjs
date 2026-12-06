@@ -65,12 +65,12 @@ try {
     assert.equal(acl.rows[0]?.remaining, 0, 'Direct migrator/PUBLIC relation ACLs remain');
 
     const supplier = await client.query(\`
-      SELECT c.is_nullable, c.column_default, pg_get_userbyid(p.proowner) AS owner,
-             has_function_privilege('ghm_runtime', p.oid, 'EXECUTE') AS runtime_execute,
-             EXISTS (SELECT 1 FROM aclexplode(COALESCE(p.proacl, acldefault('f',p.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute
-        FROM information_schema.columns c
-        JOIN pg_proc p ON p.oid=to_regprocedure('ghm.update_business_supplier_classification(bigint,bigint,boolean)')
-       WHERE c.table_schema='ghm' AND c.table_name='business' AND c.column_name='is_supplier'
+      SELECT supplier_column.is_nullable, supplier_column.column_default, pg_get_userbyid(supplier_function.proowner) AS owner,
+             has_function_privilege('ghm_runtime', supplier_function.oid, 'EXECUTE') AS runtime_execute,
+             EXISTS (SELECT 1 FROM aclexplode(COALESCE(supplier_function.proacl, acldefault('f',supplier_function.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute
+        FROM information_schema.columns AS supplier_column
+        JOIN pg_proc AS supplier_function ON supplier_function.oid=to_regprocedure('ghm.update_business_supplier_classification(bigint,bigint,boolean)')
+       WHERE supplier_column.table_schema='ghm' AND supplier_column.table_name='business' AND supplier_column.column_name='is_supplier'
     \`);
     assert.equal(supplier.rowCount, 1);
     assert.equal(supplier.rows[0].is_nullable, 'YES');
@@ -120,10 +120,10 @@ try {
 
     const storage = await client.query(\`
       SELECT pg_get_constraintdef(k.oid) AS definition,
-             pg_get_userbyid(p.proowner) AS owner,
-             has_function_privilege('ghm_runtime',p.oid,'EXECUTE') AS runtime_execute
+             pg_get_userbyid(supplier_function.proowner) AS owner,
+             has_function_privilege('ghm_runtime',supplier_function.oid,'EXECUTE') AS runtime_execute
         FROM pg_constraint k
-        JOIN pg_proc p ON p.oid=to_regprocedure('ghm.storage_mark_deletion_pending(bigint)')
+        JOIN pg_proc p ON supplier_function.oid=to_regprocedure('ghm.storage_mark_deletion_pending(bigint)')
        WHERE k.conrelid='ghm.storage_object'::regclass AND k.conname='storage_object_lifecycle_check'
     \`);
     assert.equal(storage.rowCount, 1);
