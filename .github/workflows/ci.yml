@@ -221,6 +221,9 @@ jobs:
       - name: Check storage metadata runtime grant qualification script syntax
         run: node --check scripts/qualify-storage-metadata-runtime-grant-revocation-postgres.mjs
 
+      - name: Check exact first-five pending production prefix qualification script syntax
+        run: node --check scripts/qualify-production-first-five-pending-prefix.mjs
+
       - name: Check Business Analytics qualification script syntax
         run: node --check scripts/qualify-business-analytics-postgres.mjs
 
@@ -246,6 +249,33 @@ jobs:
           path: tmp/actor-gateway-worker-build/wrangler-bundle.log
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Create isolated database for the exact first-five pending production prefix
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE DATABASE ghm_first_five_pending_prefix_test WITH TEMPLATE ghm_disposable_test OWNER postgres;
+          GRANT CONNECT ON DATABASE ghm_first_five_pending_prefix_test TO ghm_migrator, ghm_schema_owner, ghm_runtime;
+          GRANT CREATE ON DATABASE ghm_first_five_pending_prefix_test TO ghm_schema_owner;
+          SQL
+
+      - name: Apply exactly the first five live-selected pending production migrations to disposable PostgreSQL
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_first_five_pending_prefix_test
+          GHM_MIGRATION_DATABASE_NAME: ghm_first_five_pending_prefix_test
+          GHM_MIGRATION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_first_five_pending_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+          GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION: "20261110140000"
+        run: npm run migrate
+
+      - name: Assert exact five-migration ledger, checksum, schema and privilege state
+        env:
+          GHM_MIGRATOR_DATABASE_URL: postgres://ghm_migrator:migrator-test-password@localhost:5432/ghm_first_five_pending_prefix_test
+          GHM_NONPRODUCTION_DATABASE_NAME: ghm_first_five_pending_prefix_test
+          GHM_NONPRODUCTION_DATABASE_HOST: localhost
+        run: node scripts/qualify-production-first-five-pending-prefix.mjs
 
       - name: Create isolated database clone for intermediate migration qualification
         env:
