@@ -102,6 +102,40 @@ export const matchesExpectedLegacyMigratorRelationAcl = (
   return actual.size === expected.size && [...expected].every((entry) => actual.has(entry));
 };
 
+export interface SchemaOwnerMembershipEntry {
+  member_role: string;
+  admin_option: boolean;
+  inherit_option: boolean;
+  set_option: boolean;
+}
+
+const expectedSchemaOwnerMemberships: SchemaOwnerMembershipEntry[] = [
+  {
+    member_role: 'ghm_db_user',
+    admin_option: true,
+    inherit_option: false,
+    set_option: false,
+  },
+  {
+    member_role: 'ghm_migrator',
+    admin_option: false,
+    inherit_option: false,
+    set_option: true,
+  },
+];
+
+const schemaOwnerMembershipKey = (membership: SchemaOwnerMembershipEntry): string =>
+  [membership.member_role, membership.admin_option, membership.inherit_option, membership.set_option].join('\\u0000');
+
+export const matchesExpectedSchemaOwnerMemberships = (
+  memberships: SchemaOwnerMembershipEntry[] | undefined,
+): boolean => {
+  if (!Array.isArray(memberships) || memberships.length !== expectedSchemaOwnerMemberships.length) return false;
+  const expected = new Set(expectedSchemaOwnerMemberships.map(schemaOwnerMembershipKey));
+  const actual = new Set(memberships.map(schemaOwnerMembershipKey));
+  return actual.size === expected.size && [...expected].every((entry) => actual.has(entry));
+};
+
 export interface MigratorDatabaseIdentity {
   current_database: string;
   current_user: string;
@@ -123,7 +157,7 @@ export interface MigratorDatabaseIdentity {
   migrator_member_count: number;
   exact_schema_owner_membership: boolean;
   schema_owner_direct_membership_count: number;
-  schema_owner_membership_count: number;
+  schema_owner_memberships: SchemaOwnerMembershipEntry[];
   schema_owner_database_create_privilege: boolean;
   schema_owner_owns_ghm_schema: boolean;
   schema_owner_rolcanlogin: boolean;
@@ -156,7 +190,7 @@ export const assertMigratorDatabaseIdentity = (
     migrator_member_count: 0,
     exact_schema_owner_membership: true,
     schema_owner_direct_membership_count: 0,
-    schema_owner_membership_count: 1,
+    schema_owner_memberships: identity.schema_owner_memberships,
     schema_owner_database_create_privilege: true,
     schema_owner_owns_ghm_schema: true,
     schema_owner_rolcanlogin: false,
@@ -169,6 +203,10 @@ export const assertMigratorDatabaseIdentity = (
   const invalidFlags = Object.entries(expectedFlags)
     .filter(([key, expected]) => identity[key as keyof MigratorDatabaseIdentity] !== expected)
     .map(([key]) => key);
+
+  if (!matchesExpectedSchemaOwnerMemberships(identity.schema_owner_memberships)) {
+    invalidFlags.push('schema_owner_memberships');
+  }
 
   const legacyAclMatches = matchesExpectedLegacyMigratorRelationAcl(identity.direct_relation_privilege_acl);
   if (
