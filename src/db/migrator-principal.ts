@@ -190,7 +190,6 @@ export const assertMigratorDatabaseIdentity = (
     migrator_member_count: 0,
     exact_schema_owner_membership: true,
     schema_owner_direct_membership_count: 0,
-    schema_owner_memberships: identity.schema_owner_memberships,
     schema_owner_database_create_privilege: true,
     schema_owner_owns_ghm_schema: true,
     schema_owner_rolcanlogin: false,
