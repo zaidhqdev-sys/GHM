@@ -248,7 +248,6 @@ The principal foundation is the sixth pending migration, `20261110210000`. The n
 - The 40-function inventory is a startup allowlist, not proof that every operation is already wired to a production HTTP route or that every downstream feature has passed end-to-end qualification.
 
 ### Decision
-
 No production batch has been selected. `config/production-migration-batches.json` remains `[]`. The remaining work is to complete the exact mapping for the other expected function families and source callers, then review PR #322's revocation timing against the first contiguous point where both gateway and legacy Runtime callers have an operational replacement. Continue to preserve the 5-migration maximum and release gates; do not manually grant, execute, deploy, merge, or set the Runtime gateway URL as a workaround.
 
 ### Change record
@@ -498,7 +497,6 @@ In `assertActorGatewayDatabasePrivileges`, the validator computes `preCampaignRe
 This is a source-level test/contract gap, not evidence that production currently has this state. The next code task should make the stage model explicit (pre-Campaign, post-Campaign/pre-Business-Capability-create, and full), or otherwise require Campaign wrappers in the appropriate later stage, with tests for every accepted/rejected exact function set. Do not change production env `GHM_ACTOR_GATEWAY_STARTUP_STAGE` or deploy until a reviewed fix and migration/cutover state are agreed.
 
 ### PR #322 refreshed status
-
 PR #322 remains open, draft and unmerged at head `06e914dca8c6a6debbb1122ad7c4230e335975cf`; GitHub currently reports it non-mergeable and its base SHA is still `a3872ccd0db8dd75b756d716e70fa2139994b4db`, behind the current mainline. Its body now describes five legacy SECURITY DEFINER write RPCs, while the earlier patch review identified three pending migration files with direct runtime grant changes; reconcile the exact current patch/file list before any review/merge. No merge attempted.
 
 ### Updated decision
@@ -748,7 +746,6 @@ The exact PR #322 patch confirms all five legacy Runtime EXECUTE grants are revo
 - Capability governance: 20261110160000 removes ghm_runtime EXECUTE on three functions.
 
 The patch also changes the storage cutover/restore ACL guards so deletion-pending is treated as already revoked before the storage metadata cutover. That is not an atomic application cutover: the signed storage Gateway wrapper is introduced later in 20261112140000. Its disposable fixture qualification demonstrates denial under the proposed ACL, but does not establish that the live Runtime caller has been switched before the first-five prefix is applied.
-
 ### Recommended prefix-compatible design (not yet implemented)
 
 Retain the legacy ghm_runtime EXECUTE grants in the three early migrations until the matching Gateway route and signed assertion path are installed and application callers are deployed/qualified. Continue to revoke PUBLIC and ghm_migrator as appropriate; do not broaden privileges.
@@ -998,7 +995,6 @@ These are five specific Runtime EXECUTE revocations encoded into three pending m
 ### Critical storage caller evidence — do not proceed with the first-five prefix
 
 The PR #322 handover's source-at-deployed-commit comparison records that the last known successful GHM Internal Runtime source directly invokes all five legacy storage metadata RPCs, including `ghm.storage_mark_deletion_pending(bigint)`. The newer Actor Gateway metadata HTTP client and wrapper path exists on a newer source branch but is not proven deployed. The Actor Gateway Render service history recorded in that same handover has no successful deployment; the Resource API / Runtime service also has failed deployment state, and its currently active traffic/build is not established.
-
 Therefore the storage Runtime grant removal cannot be treated as safe on source-only Gateway implementation evidence. In particular, revoking `storage_mark_deletion_pending` from Runtime would break the direct legacy call if that code is running. The manual five-function storage cutover already contains preconditions requiring deployed/qualified Resource API and Actor Gateway, all wrapper migrations, isolated Gateway DB identity, Runtime startup ACL model, and a fresh verified recovery point. Those preconditions remain unmet.
 
 ### Reconciliation decision
@@ -1248,7 +1244,6 @@ The PR #322 patch is stale and its runtime privilege-stage changes remove the ca
 Read-only GitHub source/PR inspection only. No new branch, source edit, PR, merge, CI run, production planner run, database access, Render operation, grant/role change, or migration execution. The handover is the only repository file updated in this pass. `config/production-migration-batches.json` remains exactly `[]`.
 
 ### Next action
-
 Inspect the current-main capability governance caller paths and manual cutover conventions, then draft a capability-specific cutover/restore proposal and disposable PostgreSQL contract tests on a fresh branch. Do not revoke grants in the early migration and do not assume the signed binding migration is the cutover.
 
 
@@ -1498,7 +1493,6 @@ Render workspace: ZAID Technologies, Frankfurt.
 The owner clarified that the Actor Gateway Render web-service form had just been completed and its initial deployment was expected to fail during setup. Do not classify that expected first deployment failure as evidence of a regression in the Actor Gateway implementation. The previous checkpoint's language implying a pre-existing failed production Gateway was too strong.
 
 The Render connector currently returns the existing service record `srv-dc09scl9el5s73fdgj1g`, branch `main`, URL `https://ghm-actor-gateway.onrender.com`, autoDeploy off, and only historical deployment records through 20 Nov. It does not yet expose a newer deployment record corresponding to the owner's latest form submission. Therefore, the latest submission's actual build/startup outcome is not independently verified in the connector snapshot. Do not manually trigger another deployment: the owner has just deployed, and duplicate deployment would add noise. Obtain/refresh the latest deployment record and inspect its own build/startup logs before drawing conclusions. The Actor Gateway's initial expected failure is not a reason to change migration SQL, grants, or production state.
-
 ### PR #330 contract-test refinements
 Continued work on the existing PR #330 branch only; no new PR or branch:
 - Branch: `test/capability-assertion-migration-chain-20261204`
@@ -1747,8 +1741,7 @@ The supplier cutover and signed replacement can now fit in a five-migration cont
 - Existing live caller/deployment, fresh backup plus isolated restore, campaign manual-cutover, signed assertion secret provisioning, and full Actor Gateway/Runtime readiness gates remain independent and unresolved.
 - Production batch manifest remains exactly `[]`; no production migration, grant, database, Render configuration, deployment, secret, or traffic was changed.
 
-### Branch record
-- Branch: `fix/business-profile-runtime-cutover-batch-order-20261205`
+### Branch record- Branch: `fix/business-profile-runtime-cutover-batch-order-20261205`
 - Base: `36944e45aafce6f79bcd23cf7c610e4e092515f0`
 - Source correction is prepared for exact-head CI/review. No replacement or duplicate PR was created during the source edit.
 
@@ -1997,8 +1990,7 @@ Disposition:
 
 Read-only Render evidence for existing service `ghm-actor-gateway`:
 
-- Service ID: `srv-dc09scl9el5s73fdgj1g`; existing Free web service in Frankfurt. No new service or infrastructure.
-- Service tracks repository branch `main`, with `autoDeploy=no` / trigger `off`; deploys must be deliberately initiated.
+- Service ID: `srv-dc09scl9el5s73fdgj1g`; existing Free web service in Frankfurt. No new service or infrastructure.- Service tracks repository branch `main`, with `autoDeploy=no` / trigger `off`; deploys must be deliberately initiated.
 - Configured build command: `npm ci --include=dev && npm run build`; start command: `npm run start:actor-gateway`; health path `/healthz`.
 - Environment key inventory includes `DATABASE_SSL_MODE`, `GHM_ACTOR_GATEWAY_CAPABILITY_ASSERTION_SECRET`, `GHM_ACTOR_GATEWAY_DATABASE_URL`, `GHM_JWT_ES256_KID`, `GHM_JWT_ES256_PUBLIC_KEY_PEM`, and `NODE_ENV`. There is no `GHM_ACTOR_GATEWAY_STARTUP_STAGE` key. Values were not read or changed.
 - Latest observed deploy `dep-dc9tr4vlk1mc738et0jg`, commit `426db1c7d844df14af4ac8224d15c3949e084dbc`, built successfully, then the process exited at `database_privileges_assertion` with safe category `database_privileges_rejected`. This does not expose which exact ACL predicate failed. Render events classify it as a non-zero process exit, not an eviction/OOM.
@@ -2248,7 +2240,6 @@ Continue the route-by-route source reconciliation for capability governance, reg
 
 No source code, app configuration, database state, production environment, deployment, traffic, or local QuoteFlow data was changed by this review. The production migration manifest remains `[]`. No new PR, branch, CI run or paid infrastructure was created.
 
-
 ## 2026-12-05 follow-up — route-level Gateway caller reconciliation (correction to prior preliminary note)
 
 Reviewed current-main Resource API composition and route handlers against the Actor Gateway app/server registrations. This supersedes the earlier preliminary statement that saved-business, business-hours and trust-score remained direct Runtime paths for all production requests. Their repository fallback implementations still exist, but the production HTTP routes select Gateway clients and fail closed when the client is unavailable.
@@ -2497,7 +2488,6 @@ Production migration manifest remains exactly `[]`. No production writes, migrat
 
 
 ## 2026-12-05 follow-up — migration ledger query denied in supplied psql session
-
 User ran the requested SELECT against `ghm.ghm_schema_migrations`. First attempt caused the PostgreSQL connection to close unexpectedly and psql reconnected successfully. The repeated SELECT then returned `ERROR: permission denied for table ghm_schema_migrations`. This does not establish whether the connected identity is `ghm_audit_login`; the prompt `ghm_db=>` does not identify the login. Do not infer that the audit role has ledger SELECT or suggest granting it.
 
 Next safe step: identify the current session identity and effective read privilege, using SELECT-only checks in the same psql session:
@@ -2747,7 +2737,6 @@ Further inspection of the current production caller, signed supplier migration a
 The five-migration 11–15 prefix must end with a supplier wrapper that exactly matches the current seven-argument v2 application contract, including canonical context validation and HMAC verification. Do not weaken the caller to v1 or add an unsigned/legacy fallback.
 
 A safe correction needs a deliberately designed migration-15-compatible v2 supplier assertion path using the secret and nonce tables introduced by migration 15, while preserving the v1 capability assertion paths until migration 20. Then migration 16–20 must transition atomically within the next five-item batch to the shared v2 assertion verifier and canonical wrappers without signature collisions or a committed intermediate gap. Add an exact-prefix PostgreSQL test that applies through 15 and calls the same seven-argument SQL contract used by the application, plus a second qualification after 20. Check function ownership, pinned search paths, ACLs, replay, forged signature, operation mismatch and context substitution. Only after this passes should the supplier Runtime EXECUTE revocation be introduced by a later guarded migration.
-
 ### Status
 
 This is a source-inspection finding and design constraint, not an implemented fix. The newly created branch remains preserved but has no code changes. No PR was created. Mainline migrations, allowlist, checksums and production manifest remain unchanged; production manifest remains `[]`. No production SQL, role/ACL, secret, environment, deployment, or infrastructure changes.
@@ -2997,8 +2986,7 @@ Next safe step: reconcile the single newer mainline handover commit non-destruct
 
 - Exact-head PR #333 run #6056 tested `d800548c2e8686c3113b772a5f90fe1d75b9f023`. `web-quality` passed.
 - In `quality`, all migration/security stages through full migration chain passed: historical ACL bootstrap; supplier prefix through migration 15; pre-v2 Runtime grant checkpoint; prefix through migration 20; post-v2 Runtime revocation checkpoint; full disposable migration chain; Business Analytics qualification; Auth Issuer principal; Actor Gateway principal; and storage provider/lifecycle qualification. This confirms the previously observed remaining Commercial direct ACLs were removed by correcting the two pending migration sources.
-- The job then failed at the general `Test suite` step. Downstream Campaign/directory-review, Business Capability, other signed Gateway, supplier classification, Business profile, commercial settlement, migration audit, runtime boundary, and issuer cutover qualification steps were skipped. Therefore the full workflow remains red and PR #333 is not merge-ready.
-- Test-suite output captured in the workflow log is truncated to the last 300 lines by the workflow command; visible tail shows TAP cases through `1..1153` but not the failing assertion summary. The PostgreSQL error log contains expected negative-test permission denials and expected invalid-input errors; these are not evidence of the test failure. Do not attribute the failure to those database log entries. Next step: change the CI test command to preserve/upload the complete `tmp/test-suite.log` as an artifact on failure or print the explicit TAP failure summary and relevant failing test names, then rerun exact head. Do not weaken tests or skip suites.
+- The job then failed at the general `Test suite` step. Downstream Campaign/directory-review, Business Capability, other signed Gateway, supplier classification, Business profile, commercial settlement, migration audit, runtime boundary, and issuer cutover qualification steps were skipped. Therefore the full workflow remains red and PR #333 is not merge-ready.- Test-suite output captured in the workflow log is truncated to the last 300 lines by the workflow command; visible tail shows TAP cases through `1..1153` but not the failing assertion summary. The PostgreSQL error log contains expected negative-test permission denials and expected invalid-input errors; these are not evidence of the test failure. Do not attribute the failure to those database log entries. Next step: change the CI test command to preserve/upload the complete `tmp/test-suite.log` as an artifact on failure or print the explicit TAP failure summary and relevant failing test names, then rerun exact head. Do not weaken tests or skip suites.
 - PR #333 remains draft/unmerged. No production DB/ACL/role changes or production migrations. Production migration manifest remains `[]`.
 
 ## 2026-12-05 follow-up — downloaded CI #6056 test artifact and corrected five stale contract tests
@@ -3247,8 +3235,7 @@ No production SQL migration, database write, ACL or role change, credential or s
 - Re-read the authoritative handover, objectives, current PR metadata, exact PR patch, changed-file list, PR branch source and tests before acting.
 - Corrected prior assumption: the exact existing unit-test files WERE present on the PR branch and are now positively located: `src/db/migrator-principal.test.ts` (blob `34226abfc3338891f9ff14a5e5ba233a771f8623`) and `src/db/migrator-principal-contract.test.ts` (blob `e608e6878463413fa4936feca829ad18db5fd2e6`). The previous statement that their harness had not been located was inaccurate.
 - PR #333 branch `fix/supplier-runtime-revoke-after-v2-20261205` is at `20b285f1d529c7742ec0d6df31845002c6db3496`, 47 commits ahead and 37 commits behind current main `65e50d96742451d5fe34548a09100e68e05c2af3`. Crucially, comparing merge-base `eb57340d491b61ae044831748d554cce88287f60` to current main shows the 37 intervening main commits change ONLY `docs/HANDOVER_2026-12-04_PRODUCTION_MIGRATION_PLAN.md` (383 additions); no production source, migration, test, CI, or config files changed on main since the PR base. PR source conflict/mergeability state still reports false; do not force-push or overwrite the PR branch. Preserve all 47 commits and current branch head.
-- Existing tests already cover migrator membership counts and ACL fingerprinting. The required follow-up is to change the current broad `schema_owner_membership_count=1` predicate into a fail-closed exact membership-set assertion: permit exactly `ghm_migrator` with ADMIN=false/INHERIT=false/SET=true and the observed Render `ghm_db_user` administrator membership with ADMIN=true/INHERIT=false/SET=false; reject any extra membership, duplicate, or altered option tuple. Keep separate checks for the migrator's own sole direct membership, no roles granted to migrator, no direct members of schema owner, and all role flags. Extend existing unit and contract tests with both allowed tuples and negative cases for missing/extra/wrong-option memberships. Avoid accepting an arbitrary count of two.
-- No source/test/CI/PR edits were made in this step. The only mainline changes since PR base are handover documentation, so a source-level refresh/rebase is not required to resolve source conflicts; GitHub's mergeable=false state still needs to be resolved by a safe non-force update/merge procedure after inspecting current refs and preserving the mainline handover. No PR branch ref was moved.
+- Existing tests already cover migrator membership counts and ACL fingerprinting. The required follow-up is to change the current broad `schema_owner_membership_count=1` predicate into a fail-closed exact membership-set assertion: permit exactly `ghm_migrator` with ADMIN=false/INHERIT=false/SET=true and the observed Render `ghm_db_user` administrator membership with ADMIN=true/INHERIT=false/SET=false; reject any extra membership, duplicate, or altered option tuple. Keep separate checks for the migrator's own sole direct membership, no roles granted to migrator, no direct members of schema owner, and all role flags. Extend existing unit and contract tests with both allowed tuples and negative cases for missing/extra/wrong-option memberships. Avoid accepting an arbitrary count of two.- No source/test/CI/PR edits were made in this step. The only mainline changes since PR base are handover documentation, so a source-level refresh/rebase is not required to resolve source conflicts; GitHub's mergeable=false state still needs to be resolved by a safe non-force update/merge procedure after inspecting current refs and preserving the mainline handover. No PR branch ref was moved.
 - Production manifest remains `[]`; PR remains draft/open/unmerged. No production roles, memberships, ACLs, default ACLs, data, migrations, deployments, secrets, environment variables, or infrastructure were changed.
 - Handover correction: prior note saying the test harness was not positively located is superseded by this entry. The tests exist on the PR branch and are identified above.
 
@@ -3376,3 +3363,11 @@ No production SQL migration, database write, ACL or role change, credential or s
 - The first `pg_restore --list` attempt passed the `toc.dat` file path. PostgreSQL 18 returned `expected format (1) differs from format found in file (3)`. This is consistent with passing the TOC file as though it were a standalone archive; Render's `.dir.tar.gz` export is a directory-format archive and `pg_restore` must be given the directory containing `toc.dat`, not `toc.dat` itself. Therefore this error does not establish archive corruption. No restore was attempted.
 - Next step: rerun `pg_restore --list` against the directory `C:\GHM-recovery-render-export-20261206\2026-12-06T10_50Z\ghm_db` and capture output/exit status. If that succeeds, inspect TOC entries before creating a new isolated local database. Do not restore until the directory-format listing validates.
 - Archive SHA-256 remains `E6228E2B3DBB24C627F195F718230C6E6F7A018444F52735AB3804CC30393A03`; original archive size 81,839 bytes; tar listing exit code 0; 68 tar entries. No production connection or mutation occurred; existing recovery databases remain untouched. PR #333 remains open/draft/unmerged at `d32198128c59f13d1e1f7ec61858f12a2906472d`; production execution manifest remains `[]`.
+
+## 2026-12-06 follow-up — fresh Render directory archive TOC validation passed
+
+- Owner reran PostgreSQL 18 `pg_restore --list` against the extracted directory-format archive root `C:\\GHM-recovery-render-export-20261206\\2026-12-06T10_50Z\\ghm_db` (the directory containing `toc.dat`, not the TOC file itself).
+- `pg_restore --list` exited with code 0. The returned TOC lists the GHM and public schemas' objects, including table definitions, 64 table-data entries, sequence definitions and sequence states, defaults, constraints, indexes, triggers, foreign keys, comments, row-security entries and policies. This establishes that PostgreSQL 18 can read the directory-format archive TOC; it does not yet prove that the archive can be fully restored or that restored ownership/ACL topology matches production.
+- The downloaded archive remains `C:\\Users\\zaidh\\Downloads\\2026-12-06T10_50Z.dir.tar.gz`, size 81,839 bytes, SHA-256 `E6228E2B3DBB24C627F195F718230C6E6F7A018444F52735AB3804CC30393A03`. The extracted database directory has 65 `.dat` files and zero zero-byte files, as previously recorded.
+- Next action: restore this exact export into a new, previously absent local PostgreSQL 18 database, preserving `ghm_recovery_verify_20261202` and `ghm_recovery_rehearsal_20261206`. Use `--no-owner --no-acl` for the isolated logical schema/data restore unless a separate role-topology rehearsal is deliberately prepared; explicitly record that this does not validate production owners, grants, role memberships or default privileges. After a successful restore, compare all table counts and the individual migration ledger version/name/checksum rows with the already recorded export/production evidence where available. If restore fails, preserve the partially restored target and its logs; do not drop it or overwrite an existing database.
+- No production connection or mutation was made during archive listing. No production migration, role/ACL, secret, environment, deployment, or infrastructure change occurred. The production execution manifest remains exactly `[]`; PR #333 remains open/draft/unmerged at `d32198128c59f13d1e1f7ec61858f12a2906472d`.
