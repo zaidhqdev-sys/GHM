@@ -11,7 +11,7 @@
       {
         "version": "20261110010000",
         "name": "add_business_supplier_classification",
-        "checksum": "f93653f3d4a1781f35857e51bb3e03e2ba4854572f3c80dd919183f08839518f"
+        "checksum": "e3942005999a0ea9702fb6a7a26f16f95d2005365d9752f124c1b0e7525db807"
       },
       {
         "version": "20261110100000",
@@ -130,7 +130,7 @@
       {
         "version": "20261111060000",
         "name": "bind_gateway_assertions_to_request_context",
-        "checksum": "49198055a66e0d6776d452951a4000c3b78a7bb8e3ed6b6b558387d53dc7917f"
+        "checksum": "d38d805aa131fe596d206dce12a3bd72dba60957528e186b619d85da4afbf932"
       },
       {
         "version": "20261111070000",

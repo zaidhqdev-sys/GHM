@@ -166,12 +166,10 @@ BEGIN
     RAISE EXCEPTION 'Signed supplier Gateway wrapper ownership, search_path or ACL prerequisite failed';
   END IF;
 
-  IF NOT has_function_privilege(
-    'ghm_runtime',
-    'ghm.update_business_supplier_classification(bigint,bigint,boolean)',
-    'EXECUTE'
-  ) THEN
-    RAISE EXCEPTION 'Expected legacy Runtime supplier EXECUTE before guarded cutover';
+  -- Runtime never receives EXECUTE on the unsigned function (20261110010000 revokes it), so the
+  -- guard requires only that the function exists; the REVOKE below is an idempotent safeguard.
+  IF to_regprocedure('ghm.update_business_supplier_classification(bigint,bigint,boolean)') IS NULL THEN
+    RAISE EXCEPTION 'Expected unsigned supplier classification function before guarded cutover';
   END IF;
 END;
 $supplier_runtime_cutover$;

@@ -76,7 +76,7 @@ try {
     assert.equal(supplier.rows[0].is_nullable, 'YES');
     assert.equal(supplier.rows[0].column_default, null);
     assert.equal(supplier.rows[0].owner, 'ghm_schema_owner');
-    assert.equal(supplier.rows[0].runtime_execute, true);
+    assert.equal(supplier.rows[0].runtime_execute, false, 'Runtime must not execute the unsigned supplier classification function after batch 1');
     assert.equal(supplier.rows[0].public_execute, false);
 
     const onboarding = await client.query(`

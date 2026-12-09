@@ -58,12 +58,12 @@ try {
     `, [signedSignature]);
 
     if (mode === 'before-v2') {
-      assert.equal(privileges.rows[0].runtime_legacy, true,
-        'Legacy Runtime RPC must remain executable until signed v2 wrapper is installed');
+      assert.equal(privileges.rows[0].runtime_legacy, false,
+        'Legacy supplier RPC trusts a caller-supplied account id and must never be executable by Runtime at any committed boundary');
       assert.equal(privileges.rows[0].gateway_signed, false,
         'Seven-argument signed v2 supplier wrapper must not exist before migration 20');
       assert.equal(functions.rowCount, 0, 'Seven-argument v2 supplier wrapper must not exist before migration 20');
-      console.log('SUPPLIER CUTOVER PREFIX BEFORE V2: PASS — Runtime legacy grant retained; v2 wrapper absent');
+      console.log('SUPPLIER CUTOVER PREFIX BEFORE V2: PASS — Runtime legacy RPC denied; v2 wrapper absent');
     } else {
       assert.equal(privileges.rows[0].runtime_legacy, false,
         'Runtime legacy supplier RPC must be denied after signed v2 cutover');
