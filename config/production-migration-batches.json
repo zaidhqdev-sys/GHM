@@ -1,1 +1,365 @@
-[]
+[
+  {
+    "id": "prod-batch-01",
+    "purpose": "first-five-pending-prefix",
+    "migrations": [
+      {
+        "version": "20261109220000",
+        "name": "revoke_legacy_migrator_relation_acl",
+        "checksum": "0ce5a2c521649e3b82f491dbc1ba694eb9af6b41ac87a1290c7fee0aebd04c3b"
+      },
+      {
+        "version": "20261110010000",
+        "name": "add_business_supplier_classification",
+        "checksum": "f93653f3d4a1781f35857e51bb3e03e2ba4854572f3c80dd919183f08839518f"
+      },
+      {
+        "version": "20261110100000",
+        "name": "create_account_onboarding_progress",
+        "checksum": "02d83b812370a03a0783c0207ce82bd5d059b42e613ebb877e4e8753a772b2e0"
+      },
+      {
+        "version": "20261110120000",
+        "name": "create_business_relationship_outcome_read_models",
+        "checksum": "55de138511485a741197a728285c086645c9650c23e947bf4f97674e6ac24f6c"
+      },
+      {
+        "version": "20261110140000",
+        "name": "allow_pending_storage_object_cleanup",
+        "checksum": "3f53a312a073782f154f13d722f97f216ceba789115637748a747dd93bc1425c"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-02",
+    "purpose": "admin-capability-governance-and-actor-gateway-foundation",
+    "migrations": [
+      {
+        "version": "20261110160000",
+        "name": "add_admin_capability_catalogue_governance",
+        "checksum": "6906d22533c73ed1132a9bc2afb194369efc817ca6a2f7779154f1ec25f23b70"
+      },
+      {
+        "version": "20261110210000",
+        "name": "add_actor_gateway_principal_guard",
+        "checksum": "054a244bd6b2e6b145d1aa34e3a8504a7d314eab0005afb138a3c63bcda92f4f"
+      },
+      {
+        "version": "20261110220000",
+        "name": "add_actor_gateway_self_identity_read",
+        "checksum": "a337eb826080cd325d170751cc6b79f3e04b4598964c161690a792a7069f3d9e"
+      },
+      {
+        "version": "20261110230000",
+        "name": "add_gateway_business_registration_identity_read",
+        "checksum": "127678e5ada55088e85a5917b84c8f1257434a450e92d7939889bce05e445ea1"
+      },
+      {
+        "version": "20261110233000",
+        "name": "add_gateway_business_registration_identity_write",
+        "checksum": "cd6448307ae187c8b4ad7925528bc3bfbd4f0c452f8fe30402c1bbd5e3773482"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-03",
+    "purpose": "capability-cross-row-invariants-and-gateway-governance",
+    "migrations": [
+      {
+        "version": "20261110240000",
+        "name": "enforce_capability_catalogue_cross_row_invariants",
+        "checksum": "212bf0ebb3de6ded88c361cce77073a1f9362772c8eb5b8f690e342544cd69c2"
+      },
+      {
+        "version": "20261110250000",
+        "name": "add_gateway_capability_governance",
+        "checksum": "534512d507c5ff7731e2b4a39d16ab65e626db92a69d299e58a4210efd8a180c"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-04",
+    "purpose": "supplier-cutover-with-signed-replacement-and-capability-assertion",
+    "migrations": [
+      {
+        "version": "20261110260000",
+        "name": "gateway_supplier_classification_cutover",
+        "checksum": "a170b11cef5b3a587cd6e66e447f4eb9c98cf84eea7a7d5d257a9dd9c465718a"
+      },
+      {
+        "version": "20261110265000",
+        "name": "reconcile_business_profile_legacy_contract",
+        "checksum": "3387f15b785dce2a7c0d8993950a0fc9a48c865b8637fe6c740287bb53f91ead"
+      },
+      {
+        "version": "20261110270000",
+        "name": "gateway_business_profile_update",
+        "checksum": "b7c522c103087f04416e3bb7b762b39f7004af188a2491d8787a7099cf256a20"
+      },
+      {
+        "version": "20261111020000",
+        "name": "bind_capability_gateway_actor_to_signed_assertion",
+        "checksum": "d01b6f74b9f103a4adc32a1ba7b5716f86023dcb9d51d07bf5c269ab816f9982"
+      },
+      {
+        "version": "20261111030000",
+        "name": "bind_supplier_gateway_actor_to_signed_assertion",
+        "checksum": "1c5b3d29ae072eab698fbe1045b319225031452bcf0fe360f601bbea74db0738"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-05",
+    "purpose": "signed-profile-registration-and-request-context",
+    "migrations": [
+      {
+        "version": "20261111040000",
+        "name": "bind_business_profile_gateway_actor_to_signed_assertion",
+        "checksum": "49edc5a1747bcb7bf1b39b122666084d28a330eb44920a7d0bc6aaa9dc9d728f"
+      },
+      {
+        "version": "20261111041000",
+        "name": "revoke_business_profile_runtime_after_signed_cutover",
+        "checksum": "b219465af5952dbf84458a8ac0a76aad1cea220ca53b7448f31c460bb66125d5"
+      },
+      {
+        "version": "20261111050000",
+        "name": "bind_registration_and_self_identity_to_signed_gateway_actor",
+        "checksum": "d80c8b6ae78325f450e88ac5b02ff18d0b9ea1b257b5a0f935a1d2372d65cd34"
+      },
+      {
+        "version": "20261111060000",
+        "name": "bind_gateway_assertions_to_request_context",
+        "checksum": "49198055a66e0d6776d452951a4000c3b78a7bb8e3ed6b6b558387d53dc7917f"
+      },
+      {
+        "version": "20261111070000",
+        "name": "add_signed_business_capability_mutations",
+        "checksum": "7075a581c38c6a869fe4005d4b12100076c13b4e1c3d86b2bbd5268cd7e3d44a"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-06",
+    "purpose": "signed-saved-business-hours-trust-score-and-logo",
+    "migrations": [
+      {
+        "version": "20261111100000",
+        "name": "add_signed_saved_business_gateway",
+        "checksum": "efc286d3d5eed65c27b1b2e98b02d8e0953d8877055a8458ddc47d591b90e95d"
+      },
+      {
+        "version": "20261111130000",
+        "name": "add_signed_business_hours_gateway",
+        "checksum": "acdd380077328ffb207492eaef82eebb423803f3b344f6dea111992f86f48bec"
+      },
+      {
+        "version": "20261111140000",
+        "name": "add_business_hours_read_projections",
+        "checksum": "93f19488ab0af4662d189f0c9d8d9e5cdfef94249e6131d34104d38f145061e1"
+      },
+      {
+        "version": "20261111150000",
+        "name": "add_signed_trust_score_gateway",
+        "checksum": "c9136ab4ad5a279f9a7601393ccc0492ab13665b31c9e3cdf4ee68a2eb4eea15"
+      },
+      {
+        "version": "20261111160000",
+        "name": "add_signed_business_logo_gateway",
+        "checksum": "f7efc6388b8bf29589dcc032e1890b85eadd403b0295924b5b59c14eed35ca36"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-07",
+    "purpose": "read-projections-and-runtime-auth-revocations",
+    "migrations": [
+      {
+        "version": "20261111170000",
+        "name": "add_trust_score_read_projections",
+        "checksum": "b1370a769a0bcb6793444d3b61929d45129d417c643785c33d58d55b8fd49915"
+      },
+      {
+        "version": "20261111210000",
+        "name": "revoke_runtime_account_external_identity_table_access",
+        "checksum": "f299961cea0444e76f75a64834407c6653800041967f2e0c01d3b44a42177d71"
+      },
+      {
+        "version": "20261111220000",
+        "name": "revoke_unused_auth_runtime_entry_points",
+        "checksum": "926b231cacdd0d56acf680b12c043a78aa7304e0e4458ef9bd406689cb568f19"
+      },
+      {
+        "version": "20261111230000",
+        "name": "add_token_bound_recovery_revocation_result",
+        "checksum": "0ba298ac8a54b8172959cbff9d511e38a678ba6bab338f0bed0c53e486da7aad"
+      },
+      {
+        "version": "20261111240000",
+        "name": "revoke_runtime_quoteflow_migration_provisioning",
+        "checksum": "f10919092e7fbbb115397baea91dd132589aaf45925b9ca8b61b6e42ad446946"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-08",
+    "purpose": "recovery-rehash-and-runtime-revocations",
+    "migrations": [
+      {
+        "version": "20261111250000",
+        "name": "revoke_runtime_external_identity_link",
+        "checksum": "3e6cca0251fa32582593df6d4457fa0b8333a688edf68e790b0afeaf0ba29126"
+      },
+      {
+        "version": "20261111260000",
+        "name": "revoke_runtime_external_identity_bootstrap",
+        "checksum": "926ccccaa1731d8efcd6c1137c5db0e86ead69c25c00344103668b19db2e348e"
+      },
+      {
+        "version": "20261112020000",
+        "name": "add_token_bound_password_recovery_reset",
+        "checksum": "d7e557da3a69299acdcffbf2ca385a0e63bca299e0d31073201244124c3b3bb0"
+      },
+      {
+        "version": "20261112030000",
+        "name": "add_conditional_password_rehash",
+        "checksum": "24a71fcaca478dfe6bf12c646bc2b6052a1113fbad2f742640712135c697ec99"
+      },
+      {
+        "version": "20261112040000",
+        "name": "revoke_runtime_quoteflow_reset_enrollment_registration",
+        "checksum": "c6e44d1d6c5516f0677cf38a60b76d0f1eb4d2758ecf73be3560c20e574952ef"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-09",
+    "purpose": "default-privilege-and-security-definer-hardening-through-issuer-prerequisite",
+    "migrations": [
+      {
+        "version": "20261112050000",
+        "name": "revoke_public_default_function_execution",
+        "checksum": "6d11073712e2d72fa8247122053a9f08e349e5d52884fc0611a8ad5a12b382b0"
+      },
+      {
+        "version": "20261112070000",
+        "name": "revoke_legacy_unsigned_actor_gateway_overloads",
+        "checksum": "621aae19cb650d2c04234a59551d9866f7ed6e7ef4097933e5bd47f5a5820f20"
+      },
+      {
+        "version": "20261112080000",
+        "name": "signed_connect_business_provisioning_gateway",
+        "checksum": "3804415f242ec70d7272047170f64dbb048cef0f422a4ff8949412ec1bc16272"
+      },
+      {
+        "version": "20261112090000",
+        "name": "pin_security_definer_search_path",
+        "checksum": "c60553b451b943481e3764c577af24c466e86d2aebdc7bdc6afb1fa9a6b7937a"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-10",
+    "purpose": "storage-metadata-gateway-attestation-and-commercial-foundation",
+    "migrations": [
+      {
+        "version": "20261112140000",
+        "name": "add_signed_storage_metadata_actor_gateway",
+        "checksum": "c86597a855da367df9470233c0cf6e50bdfea283c69b869b46ec9817aa7cb5a2"
+      },
+      {
+        "version": "20261112150000",
+        "name": "add_storage_provider_workflow_attestation",
+        "checksum": "80b03753d4522573217050e18cdeab597f8b1bc8596a05f838dc785d60bc6b43"
+      },
+      {
+        "version": "20261112170000",
+        "name": "revoke_redundant_migrator_business_mapping_lookup",
+        "checksum": "13ef6df1af217597e15eb7a4b80c735afc820deb3631c23ac44f90599161840a"
+      },
+      {
+        "version": "20261116140000",
+        "name": "generalize_commercial_payment_provider_code",
+        "checksum": "7c6571d0358af48a60511730714bae9e9b6becf297f9229d2a40a66cc6bc6d75"
+      },
+      {
+        "version": "20261116150000",
+        "name": "create_commercial_consent_evidence",
+        "checksum": "455550e861c2beca107317647e1e991b13f7b140fd5e3d2fa05b80c9eadb6347"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-11",
+    "purpose": "commercial-consent-and-founder-authority-gateways",
+    "migrations": [
+      {
+        "version": "20261116160000",
+        "name": "add_commercial_document_approval_authority",
+        "checksum": "f7cf6f2c10b1fd93ec183537cc2e99d4d566f48be52768ac353e38ac9cdeaea5"
+      },
+      {
+        "version": "20261116170000",
+        "name": "add_founder_only_commercial_document_authority_gateway",
+        "checksum": "e440aeff52c853db4f517a26eee814e650be0f5c29f1420bbebead16fd4619c5"
+      },
+      {
+        "version": "20261116180000",
+        "name": "add_founder_only_commercial_document_approval_transition",
+        "checksum": "52c99e8ebbc63d8f7d7538e3b10c533755ad40fd866ef6c3e7508d370867eb9a"
+      },
+      {
+        "version": "20261116190000",
+        "name": "add_commercial_consent_payment_prepare_gateway",
+        "checksum": "696633117987fc84f3e47da68bd450ac9120037ab3c649e22352eb938b61456e"
+      },
+      {
+        "version": "20261116200000",
+        "name": "narrow_business_identity_runtime_insert",
+        "checksum": "7471b9b6f5f1640c5a4bedf9925dc78ae8db38d8ab7f03871c39050ba932fccc"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-12",
+    "purpose": "business-identity-runtime-revocations-and-signed-capability-create",
+    "migrations": [
+      {
+        "version": "20261117010000",
+        "name": "revoke_runtime_business_registration_identity_write",
+        "checksum": "72eedf77aeb9539810b45038e2c77cd7674740f2ee0bc4bbe748f12f7f339f0d"
+      },
+      {
+        "version": "20261117020000",
+        "name": "revoke_runtime_capability_governance",
+        "checksum": "fc3abf4bb543e568f1a027da41e7375bdb70cb185d7911c939221829be9f018d"
+      },
+      {
+        "version": "20261120010000",
+        "name": "add_signed_business_capability_create",
+        "checksum": "494f4b3d4ff901d0cf20f7230b670bdebafa6ca423269079d2b9f665ab4325d4"
+      },
+      {
+        "version": "20261120011000",
+        "name": "allow_signed_business_capability_create_assertion",
+        "checksum": "f42ac9797e9db6fdb9ab9e3d821e763a2a621fee508f1dbed4fdd078ec09c86c"
+      }
+    ]
+  },
+  {
+    "id": "prod-batch-13",
+    "purpose": "featured-directory-order-and-engagement-analytics",
+    "migrations": [
+      {
+        "version": "20261125010000",
+        "name": "add_protected_business_featured_directory_order",
+        "checksum": "795cb19d1b07ac7b37de4813f405701bf46940b8fec89943dd3a76e78ec0ec52"
+      },
+      {
+        "version": "20261125020000",
+        "name": "add_business_engagement_analytics",
+        "checksum": "d08ac4c243d026a42db0aea6226dc6102dcff77b4dfb4c240633b2e76af8a751"
+      }
+    ]
+  }
+]
