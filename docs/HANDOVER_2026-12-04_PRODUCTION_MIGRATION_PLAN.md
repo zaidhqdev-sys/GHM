@@ -2873,3 +2873,20 @@ Implementation files committed to the existing PR #333 branch `fix/supplier-runt
 
 No production grant, role, migration, secret, environment setting, deployment, or infrastructure was changed. Batch 1 has not been executed. The production migration manifest and existing batch approvals are unchanged. Do not run Batch 1 until the corrected branch has passed exact-head CI and the approved production preflight is rerun.
 
+### 2026-12-10 follow-up — disposable CI fixture correction and verification state
+
+The first CI attempt on the membership-guard change failed in the exact-first-five disposable PostgreSQL migration step, before the test suite. Its database fixture had not created the observed Render-managed `ghm_db_user → ghm_migrator` membership, so the stricter preflight correctly rejected the fixture. The CI role setup now creates that exact membership with `ADMIN TRUE, INHERIT FALSE, SET FALSE`. No production role or grant was changed.
+
+The SQL-contract test's grantor-join regex was also corrected to match the literal SQL alias join.
+
+Commits:
+- `994462d4d5c1cd6e7ec5cd9370546fd07898609a` — membership unit tests.
+- `0afdaf64d7fa42b156206c54ada4498fe86a04d8` — SQL query contract assertions.
+- `ddfaca13b9b45df43a495c11fc9f94664b5f8384` — disposable CI role fixture.
+- `030d8d1e5be79c9f19b2e6922a71236511e52c70` — SQL-contract regex correction.
+- `cf3db0d7c61a81fe91b2d7dff6528f364392a8f2` — this handover's prior implementation record.
+
+The run on `0afdaf6` had a failed quality job at the disposable first-five migration prefix step; web-quality passed. The failure log identified the missing fixture membership and reported `invalid_flags=migrator_member_count,migrator_memberships`. The fixture and regex corrections above were committed afterwards. No subsequent workflow run was returned for the corrected commits at the time of this entry; therefore the correction is **not yet CI-verified**. Keep PR #333 draft and unmerged. Do not execute Batch 1 or alter production state until exact-head CI and the approved live preflight both pass.
+
+Production migration manifest remains unchanged; no production SQL, role/ACL, secret, environment, deployment, or infrastructure change was made.
+
