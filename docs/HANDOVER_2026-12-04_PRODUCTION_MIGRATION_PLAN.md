@@ -2915,3 +2915,13 @@ Added explicit SQL-contract assertions for the full `migrator_memberships` JSON 
 
 The earlier handover-only commit did not start CI because the workflow excludes Markdown/docs changes. This SQL test change is not excluded by `paths-ignore`, but GitHub's run listing did not yet show a workflow run for the latest commit at verification time. Do not assume a run exists or that it passed. PR #333 remains open/draft/unmerged; no Batch 1 production action is taken. No live database or infrastructure state changed.
 
+### 2026-12-10 follow-up — check latest PR head and available checks
+
+Re-read handover, then queried PR #333 and GitHub Actions for the current branch. PR #333 remains open/draft/unmerged. Current PR head is `8921faf87716e14ef660ad687957de7b07540a90` (the handover-only commit after the SQL-contract test commit `156b2757b00eb67d36d2b462c9ac8884c2f403e6`).
+
+The SQL-contract test commit did receive a successful Cloudflare Pages preview check, but that is not the GHM quality workflow. No `ci.yml` quality run exists for the SQL-contract commit or current PR head. The only available failed quality run remains run `48538425506` on older commit `0afdaf64d7fa42b156206c54ada4498fe86a04d8`, which predates the CI fixture and regex corrections. Do not rerun or present that stale run as validating current code. The GitHub connector in this session exposes workflow-run inspection and rerun of existing jobs, but no workflow-dispatch operation; the repository's `workflow_dispatch` trigger cannot be invoked through the available connected actions.
+
+Check-run result for `156b275`: Cloudflare Pages success only; no quality check run. No claim of full CI pass is made. PR metadata reports `mergeable=false`; keep the PR draft/unmerged and inspect mergeability/conflict state before any merge consideration.
+
+No production database action was taken. Batch 1 remains unexecuted; no production SQL, role/ACL, secret, environment, deployment, or infrastructure change was made.
+
