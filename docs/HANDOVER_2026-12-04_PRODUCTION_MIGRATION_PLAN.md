@@ -2925,3 +2925,29 @@ Check-run result for `156b275`: Cloudflare Pages success only; no quality check 
 
 No production database action was taken. Batch 1 remains unexecuted; no production SQL, role/ACL, secret, environment, deployment, or infrastructure change was made.
 
+### 2026-12-10 follow-up — execution handoff to Claude
+
+Owner requested that the remaining execution be handed to Claude because the current ChatGPT GitHub connection cannot dispatch a fresh GitHub Actions workflow. This handoff is operationally limited to finishing and qualifying the PR #333 migrator-membership guard correction.
+
+Verified immediately before handoff:
+- Repository: `zaidhqdev-sys/GHM`.
+- PR: `#333`, open, draft, unmerged; base `main`.
+- Branch: `fix/supplier-runtime-revoke-after-v2-20261205`.
+- Exact branch head at handoff: `4b5afd0e5eaff9e5833cced5f5945e35b5fcd006`.
+- PR metadata reports `mergeable=false`; inspect conflict/mergeability details before any merge consideration.
+- Existing workflow: `.github/workflows/ci.yml`; it has `workflow_dispatch` and `pull_request` triggers. Markdown/docs-only commits are excluded by `paths-ignore`, but the SQL-contract test commit is eligible.
+- The available ChatGPT GitHub actions do not expose workflow dispatch. The old failed run `48538425506` belongs to commit `0afdaf64d7fa42b156206c54ada4498fe86a04d8`, before the disposable fixture and SQL-contract regex corrections; it is stale and must not be represented as current qualification.
+- A successful Cloudflare Pages preview on `156b275` is not the GHM quality workflow.
+
+Claude execution request:
+1. Read this complete handover and PR #333 body/diff before touching anything. Check the current branch head again; do not assume the recorded SHA is still current.
+2. Inspect the worktree and preserve all dirty/untracked files. Do not reset, clean, stash, force-push, or create another PR.
+3. Verify the exact membership guard change in `src/db/migrate.ts`, `src/db/migrator-principal.ts`, its unit and SQL-contract tests, and the disposable Postgres fixture in `.github/workflows/ci.yml`. Confirm the fixture grant syntax is supported by PostgreSQL 18 and reproduces the production tuple exactly: member `ghm_db_user`, granted role `ghm_migrator`, grantor `postgres`, admin true, inherit false, set false.
+4. Run the relevant local tests/typecheck and the exact disposable PostgreSQL first-five migration-prefix qualification. Fix only demonstrated defects, in the existing PR branch, with focused commits. Update this handover after each completed task.
+5. Trigger `.github/workflows/ci.yml` on the latest branch head using authenticated GitHub Actions/gh CLI workflow dispatch or the repository's supported CI mechanism. Verify the run's `head_sha` equals the final branch head; inspect all quality and web-quality jobs/logs. A preview deployment is not a substitute.
+6. If workflow dispatch is unavailable in Claude's environment too, stop and report the exact blocker and a complete manual trigger command; do not fake a passing result.
+7. Keep PR #333 draft/unmerged. Its existing pre-merge recovery gate still requires a fresh logical export plus complete, recorded recovery/rollback rehearsal. PR metadata currently reports `mergeable=false`; investigate and report why, but do not merge or force-push.
+8. Do not change production database roles/ACLs, run migrations, edit production manifest, rotate/set secrets, change Render environment, deploy services, or change infrastructure as part of this handoff. Batch 1 remains unexecuted.
+
+No production changes were made by this handoff. The handoff is not a claim that CI passed or that the products are live.
+
