@@ -193,6 +193,19 @@ const migrate = async (): Promise<void> => {
             FROM pg_auth_members membership
            WHERE membership.roleid = migrator.oid
         ) AS migrator_member_count,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'member_role', member_role.rolname,
+            'grantor_role', grantor_role.rolname,
+            'admin_option', membership.admin_option,
+            'inherit_option', membership.inherit_option,
+            'set_option', membership.set_option
+          ) ORDER BY member_role.rolname)
+          FROM pg_auth_members membership
+          JOIN pg_roles member_role ON member_role.oid = membership.member
+          JOIN pg_roles grantor_role ON grantor_role.oid = membership.grantor
+          WHERE membership.roleid = migrator.oid
+        ), '[]'::json) AS migrator_memberships,
         EXISTS (
           SELECT 1
             FROM pg_auth_members membership
