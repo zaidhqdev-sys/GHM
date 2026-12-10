@@ -2858,3 +2858,18 @@ Latest observed compare: branch is 8 commits ahead and 1 behind current main. Th
 - Keep manifest `config/production-migration-batches.json` as `[]`; no production migration, role/ACL, secret, environment, deployment, or infrastructure change.
 
 Next safe step: reconcile the single newer mainline handover commit non-destructively, then run the qualification on disposable PostgreSQL and inspect CI results before deciding whether this should be integrated with the existing supplier-classification PR rather than opening a duplicate.
+
+## 2026-12-10 follow-up — Render-managed migrator membership guard correction
+
+The production identity audit showed one incoming membership on `ghm_migrator`: `ghm_db_user` granted by `postgres`, with `admin_option=true`, `inherit_option=false`, and `set_option=false`. Amanda's Render handover identifies this as a Render-managed role relationship; it is not to be revoked manually.
+
+The migration runner previously rejected this exact provider-managed membership by requiring `migrator_member_count=0`. The correction is confined to the identity preflight:
+- The identity query now returns every incoming `ghm_migrator` membership with member role, grantor, and all three membership options.
+- The validator expects exactly the one observed Render-managed membership above; missing, additional, duplicate, wrong-grantor, or changed-option memberships remain rejected.
+- The expected dedicated membership from `ghm_migrator` to `ghm_schema_owner` and all other least-privilege checks remain unchanged.
+- Unit and SQL-contract tests cover the exact accepted membership and rejection cases.
+
+Implementation files committed to the existing PR #333 branch `fix/supplier-runtime-revoke-after-v2-20261205`; this remains a draft, unmerged change. The two implementation commits from the interrupted session were verified on the branch; the missing tests were then added. Exact commit IDs and CI result are to be recorded after final verification.
+
+No production grant, role, migration, secret, environment setting, deployment, or infrastructure was changed. Batch 1 has not been executed. The production migration manifest and existing batch approvals are unchanged. Do not run Batch 1 until the corrected branch has passed exact-head CI and the approved production preflight is rerun.
+
