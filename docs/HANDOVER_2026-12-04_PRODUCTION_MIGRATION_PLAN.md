@@ -2890,3 +2890,18 @@ The run on `0afdaf6` had a failed quality job at the disposable first-five migra
 
 Production migration manifest remains unchanged; no production SQL, role/ACL, secret, environment, deployment, or infrastructure change was made.
 
+### 2026-12-10 follow-up — latest PR head and CI trigger limitation
+
+Re-read this handover before continuing. Verified PR #333 is still open, draft, unmerged, base `main`, head `9936911f0f938a15010329b08d4442ee3f667893`. The branch contains the six expected changed files for this correction: migration identity query, identity validator, unit tests, SQL-contract test, CI disposable-role fixture, and this handover.
+
+Source inspection confirms:
+- the query returns the complete incoming `ghm_migrator` membership tuple including grantor and all membership options;
+- the validator accepts exactly the observed Render-managed `ghm_db_user` membership and rejects missing/extra/changed tuples;
+- the unit tests include missing, duplicate, wrong member, wrong grantor, and altered option cases;
+- the disposable CI role fixture creates the same observed membership;
+- the contract assertion now matches the actual grantor join.
+
+No CI run is attached to the current head. The available GitHub actions in this session can inspect runs and rerun existing failed jobs, but do not expose a workflow-dispatch action. The only failed run available is the earlier run on `0afdaf64d7fa42b156206c54ada4498fe86a04d8`, before the fixture and regex corrections; rerunning that old run would not test the latest head. Therefore do not represent the latest correction as CI-passed. A new exact-head run must be triggered through GitHub Actions for PR #333, then inspected before proceeding.
+
+No production work was performed. Batch 1 remains unexecuted; no live role, ACL, SQL, secret, environment, deploy, or infrastructure changes were made. PR remains draft and unmerged.
+
