@@ -134,19 +134,9 @@ CREATE TRIGGER commercial_consent_event_no_truncate
 BEFORE TRUNCATE ON ghm.commercial_consent_event
 FOR EACH STATEMENT EXECUTE FUNCTION ghm.reject_commercial_evidence_mutation();
 
--- No application/runtime role receives direct read or write access yet.
--- The authenticated actor/approved-document write boundary is a later,
--- separately qualified stage. Migration authority alone owns this evidence.
-GRANT SELECT, INSERT, UPDATE, DELETE ON
-  ghm.commercial_document_version,
-  ghm.commercial_document_status_event,
-  ghm.commercial_consent_event
-TO ghm_migrator;
-GRANT USAGE, SELECT ON SEQUENCE
-  ghm.commercial_document_version_id_seq,
-  ghm.commercial_document_status_event_id_seq,
-  ghm.commercial_consent_event_id_seq
-TO ghm_migrator;
+-- Migration execution runs after SET ROLE ghm_schema_owner. Do not grant
+-- direct table or sequence privileges to ghm_migrator; schema ownership is
+-- the migration authority and application access is separately governed.
 
 COMMENT ON TABLE ghm.commercial_document_version IS
   'Immutable registry of exact commercial legal document versions. No version is approved by insertion alone.';

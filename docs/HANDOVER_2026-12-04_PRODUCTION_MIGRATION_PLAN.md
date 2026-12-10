@@ -2842,7 +2842,6 @@ Latest observed compare: branch is 8 commits ahead and 1 behind current main. Th
 
 Next safe step: reconcile the single newer mainline handover commit non-destructively, then run the qualification on disposable PostgreSQL and inspect CI results before deciding whether this should be integrated with the existing supplier-classification PR rather than opening a duplicate.
 
-
 ## 2026-12-05 follow-up — focused supplier Runtime revocation PR opened
 
 - Reconciled branch `fix/supplier-runtime-revoke-after-v2-20261205` with current main non-destructively. It is now exactly 9 commits ahead / 0 behind; merge commit `3365c9470777da4c09e7eb7f12796fa2d0040bfa` includes the newer main handover commit and preserves the supplier implementation.
@@ -3414,3 +3413,167 @@ No production SQL migration, database write, ACL or role change, credential or s
 - Preserve all existing local databases and the current PostgreSQL cluster at `127.0.0.1:5433`; do not repair or reuse `ghm_recovery_render_export_20261206_retry01`. Next safe step: perform a read-only local host preflight for PostgreSQL 18 `initdb`/server binaries, a new isolated data-directory path, a free loopback port, and available disk space. If suitable, prepare a separate disposable cluster, create only the minimum local role topology from verified evidence, and restore the archive with owner preservation (omit `--no-owner`; there are no ACL TOC entries). Do not run the migration runner until the isolated cluster, restored owners, exact role attributes/memberships, and required first-five dependencies have each been verified. Do not represent this local rehearsal as production validation.
 - Re-read current objectives and this handover before the next task. PR #333 was rechecked at head `d32198128c59f13d1e1f7ec61858f12a2906472d`: still open, draft, unmerged, mergeable; no PR disposition or source change. The production migration manifest remains exactly `[]`.
 - No production connection or mutation, production role/membership/ACL/default-ACL change, migration, secret/environment, deployment, restart, traffic switch, Render configuration or infrastructure change occurred. No existing local database or role was changed by the TOC inspection.
+
+## 2026-12-10 follow-up — Render-managed migrator membership guard correction
+
+The production identity audit showed one incoming membership on `ghm_migrator`: `ghm_db_user` granted by `postgres`, with `admin_option=true`, `inherit_option=false`, and `set_option=false`. Amanda's Render handover identifies this as a Render-managed role relationship; it is not to be revoked manually.
+
+The migration runner previously rejected this exact provider-managed membership by requiring `migrator_member_count=0`. The correction is confined to the identity preflight:
+- The identity query now returns every incoming `ghm_migrator` membership with member role, grantor, and all three membership options.
+- The validator expects exactly the one observed Render-managed membership above; missing, additional, duplicate, wrong-grantor, or changed-option memberships remain rejected.
+- The expected dedicated membership from `ghm_migrator` to `ghm_schema_owner` and all other least-privilege checks remain unchanged.
+- Unit and SQL-contract tests cover the exact accepted membership and rejection cases.
+
+Implementation files committed to the existing PR #333 branch `fix/supplier-runtime-revoke-after-v2-20261205`; this remains a draft, unmerged change. The two implementation commits from the interrupted session were verified on the branch; the missing tests were then added. Exact commit IDs and CI result are to be recorded after final verification.
+
+No production grant, role, migration, secret, environment setting, deployment, or infrastructure was changed. Batch 1 has not been executed. The production migration manifest and existing batch approvals are unchanged. Do not run Batch 1 until the corrected branch has passed exact-head CI and the approved production preflight is rerun.
+
+### 2026-12-10 follow-up — disposable CI fixture correction and verification state
+
+The first CI attempt on the membership-guard change failed in the exact-first-five disposable PostgreSQL migration step, before the test suite. Its database fixture had not created the observed Render-managed `ghm_db_user → ghm_migrator` membership, so the stricter preflight correctly rejected the fixture. The CI role setup now creates that exact membership with `ADMIN TRUE, INHERIT FALSE, SET FALSE`. No production role or grant was changed.
+
+The SQL-contract test's grantor-join regex was also corrected to match the literal SQL alias join.
+
+Commits:
+- `994462d4d5c1cd6e7ec5cd9370546fd07898609a` — membership unit tests.
+- `0afdaf64d7fa42b156206c54ada4498fe86a04d8` — SQL query contract assertions.
+- `ddfaca13b9b45df43a495c11fc9f94664b5f8384` — disposable CI role fixture.
+- `030d8d1e5be79c9f19b2e6922a71236511e52c70` — SQL-contract regex correction.
+- `cf3db0d7c61a81fe91b2d7dff6528f364392a8f2` — this handover's prior implementation record.
+
+The run on `0afdaf6` had a failed quality job at the disposable first-five migration prefix step; web-quality passed. The failure log identified the missing fixture membership and reported `invalid_flags=migrator_member_count,migrator_memberships`. The fixture and regex corrections above were committed afterwards. No subsequent workflow run was returned for the corrected commits at the time of this entry; therefore the correction is **not yet CI-verified**. Keep PR #333 draft and unmerged. Do not execute Batch 1 or alter production state until exact-head CI and the approved live preflight both pass.
+
+Production migration manifest remains unchanged; no production SQL, role/ACL, secret, environment, deployment, or infrastructure change was made.
+
+### 2026-12-10 follow-up — latest PR head and CI trigger limitation
+
+Re-read this handover before continuing. Verified PR #333 is still open, draft, unmerged, base `main`, head `9936911f0f938a15010329b08d4442ee3f667893`. The branch contains the six expected changed files for this correction: migration identity query, identity validator, unit tests, SQL-contract test, CI disposable-role fixture, and this handover.
+
+Source inspection confirms:
+- the query returns the complete incoming `ghm_migrator` membership tuple including grantor and all membership options;
+- the validator accepts exactly the observed Render-managed `ghm_db_user` membership and rejects missing/extra/changed tuples;
+- the unit tests include missing, duplicate, wrong member, wrong grantor, and altered option cases;
+- the disposable CI role fixture creates the same observed membership;
+- the contract assertion now matches the actual grantor join.
+
+No CI run is attached to the current head. The available GitHub actions in this session can inspect runs and rerun existing failed jobs, but do not expose a workflow-dispatch action. The only failed run available is the earlier run on `0afdaf64d7fa42b156206c54ada4498fe86a04d8`, before the fixture and regex corrections; rerunning that old run would not test the latest head. Therefore do not represent the latest correction as CI-passed. A new exact-head run must be triggered through GitHub Actions for PR #333, then inspected before proceeding.
+
+No production work was performed. Batch 1 remains unexecuted; no live role, ACL, SQL, secret, environment, deploy, or infrastructure changes were made. PR remains draft and unmerged.
+
+### 2026-12-10 follow-up — exact-head CI retrigger
+
+The PR branch was rechecked before this action. PR #333 remains open, draft, and unmerged. This handover-only commit is intended to trigger the existing `.github/workflows/ci.yml` pull-request workflow on the latest branch head, because the prior failed run tested an earlier commit before the disposable CI fixture correction. No application code, production configuration, migration manifest, or database state is changed by this commit. The workflow run must be matched to its actual `head_sha` before treating any result as qualification. Batch 1 remains unexecuted.
+
+### 2026-12-10 follow-up — SQL projection contract coverage; CI still not triggered
+
+Added explicit SQL-contract assertions for the full `migrator_memberships` JSON projection: grantor role, admin/inherit/set options, and filtering to memberships granted on `ghm_migrator`. Commit: `156b2757b00eb67d36d2b462c9ac8884c2f403e6`.
+
+The earlier handover-only commit did not start CI because the workflow excludes Markdown/docs changes. This SQL test change is not excluded by `paths-ignore`, but GitHub's run listing did not yet show a workflow run for the latest commit at verification time. Do not assume a run exists or that it passed. PR #333 remains open/draft/unmerged; no Batch 1 production action is taken. No live database or infrastructure state changed.
+
+### 2026-12-10 follow-up — check latest PR head and available checks
+
+Re-read handover, then queried PR #333 and GitHub Actions for the current branch. PR #333 remains open/draft/unmerged. Current PR head is `8921faf87716e14ef660ad687957de7b07540a90` (the handover-only commit after the SQL-contract test commit `156b2757b00eb67d36d2b462c9ac8884c2f403e6`).
+
+The SQL-contract test commit did receive a successful Cloudflare Pages preview check, but that is not the GHM quality workflow. No `ci.yml` quality run exists for the SQL-contract commit or current PR head. The only available failed quality run remains run `48538425506` on older commit `0afdaf64d7fa42b156206c54ada4498fe86a04d8`, which predates the CI fixture and regex corrections. Do not rerun or present that stale run as validating current code. The GitHub connector in this session exposes workflow-run inspection and rerun of existing jobs, but no workflow-dispatch operation; the repository's `workflow_dispatch` trigger cannot be invoked through the available connected actions.
+
+Check-run result for `156b275`: Cloudflare Pages success only; no quality check run. No claim of full CI pass is made. PR metadata reports `mergeable=false`; keep the PR draft/unmerged and inspect mergeability/conflict state before any merge consideration.
+
+No production database action was taken. Batch 1 remains unexecuted; no production SQL, role/ACL, secret, environment, deployment, or infrastructure change was made.
+
+### 2026-12-10 follow-up — execution handoff to Claude
+
+Owner requested that the remaining execution be handed to Claude because the current ChatGPT GitHub connection cannot dispatch a fresh GitHub Actions workflow. This handoff is operationally limited to finishing and qualifying the PR #333 migrator-membership guard correction.
+
+Verified immediately before handoff:
+- Repository: `zaidhqdev-sys/GHM`.
+- PR: `#333`, open, draft, unmerged; base `main`.
+- Branch: `fix/supplier-runtime-revoke-after-v2-20261205`.
+- Exact branch head at handoff: `4b5afd0e5eaff9e5833cced5f5945e35b5fcd006`.
+- PR metadata reports `mergeable=false`; inspect conflict/mergeability details before any merge consideration.
+- Existing workflow: `.github/workflows/ci.yml`; it has `workflow_dispatch` and `pull_request` triggers. Markdown/docs-only commits are excluded by `paths-ignore`, but the SQL-contract test commit is eligible.
+- The available ChatGPT GitHub actions do not expose workflow dispatch. The old failed run `48538425506` belongs to commit `0afdaf64d7fa42b156206c54ada4498fe86a04d8`, before the disposable fixture and SQL-contract regex corrections; it is stale and must not be represented as current qualification.
+- A successful Cloudflare Pages preview on `156b275` is not the GHM quality workflow.
+
+Claude execution request:
+1. Read this complete handover and PR #333 body/diff before touching anything. Check the current branch head again; do not assume the recorded SHA is still current.
+2. Inspect the worktree and preserve all dirty/untracked files. Do not reset, clean, stash, force-push, or create another PR.
+3. Verify the exact membership guard change in `src/db/migrate.ts`, `src/db/migrator-principal.ts`, its unit and SQL-contract tests, and the disposable Postgres fixture in `.github/workflows/ci.yml`. Confirm the fixture grant syntax is supported by PostgreSQL 18 and reproduces the production tuple exactly: member `ghm_db_user`, granted role `ghm_migrator`, grantor `postgres`, admin true, inherit false, set false.
+4. Run the relevant local tests/typecheck and the exact disposable PostgreSQL first-five migration-prefix qualification. Fix only demonstrated defects, in the existing PR branch, with focused commits. Update this handover after each completed task.
+5. Trigger `.github/workflows/ci.yml` on the latest branch head using authenticated GitHub Actions/gh CLI workflow dispatch or the repository's supported CI mechanism. Verify the run's `head_sha` equals the final branch head; inspect all quality and web-quality jobs/logs. A preview deployment is not a substitute.
+6. If workflow dispatch is unavailable in Claude's environment too, stop and report the exact blocker and a complete manual trigger command; do not fake a passing result.
+7. Keep PR #333 draft/unmerged. Its existing pre-merge recovery gate still requires a fresh logical export plus complete, recorded recovery/rollback rehearsal. PR metadata currently reports `mergeable=false`; investigate and report why, but do not merge or force-push.
+8. Do not change production database roles/ACLs, run migrations, edit production manifest, rotate/set secrets, change Render environment, deploy services, or change infrastructure as part of this handoff. Batch 1 remains unexecuted.
+
+No production changes were made by this handoff. The handoff is not a claim that CI passed or that the products are live.
+
+
+### 2026-12-10 — Claude execution: local qualification of the migrator-membership guard
+
+Verified before changing anything: PR #333 open, draft, unmerged; branch `fix/supplier-runtime-revoke-after-v2-20261205` head was `6dbbb986e8029c7c4ebf00433b08bb4aaacd0f90`; the working tree was clean. The guard diff (`src/db/migrate.ts`, `src/db/migrator-principal.ts`, their unit and SQL-contract tests, and the `.github/workflows/ci.yml` role fixture) was reviewed; no defect was found and no code was changed.
+
+Local results (not CI):
+- `tsc --noEmit` exit 0; `npm run build` exit 0.
+- Focused tests (`migrator-principal`, `migrator-principal-contract`, `migration-runner-batch-contract`, `migration-batches`): 40 tests, 40 pass, 0 fail.
+- Disposable PostgreSQL 18.6 (embedded, non-production). The CI role-setup SQL was extracted verbatim from `ci.yml` and applied. It reproduces the production tuple exactly: member `ghm_db_user`, role `ghm_migrator`, grantor `postgres`, admin true, inherit false, set false. The `GRANT ... WITH ADMIN TRUE, INHERIT FALSE, SET FALSE` syntax is valid on PostgreSQL 18.
+- `npm run migrate` through `20261110140000` on that fixture: exit 0. `scripts/qualify-production-first-five-pending-prefix.mjs`: PASS (five ledger identities and checksums, migration six absent, ACL/supplier/onboarding/relationship/storage contracts).
+- Negative check: with the membership revoked, the runner exits 1 with `invalid_flags=migrator_member_count,migrator_memberships`, so the guard rejects a missing membership.
+
+Mergeability: GitHub reports `mergeable=false` (`dirty`). A local `git merge-tree` of the branch with current `origin/main` (`43e195f8`) shows a single content conflict, in this handover file only; all code merges cleanly. It is not resolved here and PR #333 is not to be merged.
+
+CI status: no `ci.yml` run has been attached to the corrected head yet. A workflow dispatch is made for the exact final head after this commit; its run and `head_sha` are recorded in the next entry. Until then this correction is not CI-verified.
+
+No production database, role, ACL, migration, manifest, secret, Render, deployment or infrastructure change was made. Batch 1 remains unexecuted.
+
+### 2026-12-10 — exact-head CI result for the migrator-membership guard
+
+`.github/workflows/ci.yml` was dispatched with `workflow_dispatch` on branch `fix/supplier-runtime-revoke-after-v2-20261205`. Run `48590674530` ran on `head_sha` `24c1fad6cc2aa3f83654af72741f8be537196fd7`, which is the final code head. Result: **success**. Job `quality` passed all 85 steps and job `web-quality` passed all 11, none failed or skipped. This includes the disposable PostgreSQL 18 exact-first-five migration prefix with the Render-managed `ghm_db_user → ghm_migrator` membership fixture. Run: https://github.com/zaidhqdev-sys/GHM/actions/runs/48590674530
+
+This handover entry is a docs-only commit after that head; it is excluded by the workflow's `paths-ignore` and changes no code, so no further run is expected. The CI-verified code head remains `24c1fad6`.
+
+Not changed by this: PR #333 stays draft and unmerged, with `mergeable=false` from the handover-file conflict with `main` (see the entry above). Its pre-merge recovery gate (fresh logical export and a recorded recovery/rollback rehearsal) is still required. No production database, Render, deployment, secret or infrastructure change was made. Batch 1 remains unexecuted.
+
+## 2026-12-11 — conflict resolution record: original lines superseded by mainline in-place edits
+
+The merge of `origin/main` into PR #333 kept every entry from both sides. Mainline had rewritten the lines below in place (base commit `eb57340d`, Amanda's original text); to avoid discarding either side's record, their original wording is preserved verbatim here with its base line number. The current mainline wording remains in its original position above.
+
+```text
+803: ## 2026-12-04 follow-up — correction: Connect Supabase catalogue is not a proven GHM Runtime caller
+805: ### Scope correction
+1606: - Used Render's read-only Postgres query action against Render `ghm-db` / `ghm_db`. The tool wrapped each query in a read-only transaction. Its connection identity was `session_user=ghm_app_user`, `current_user=ghm_db_user`, `transaction_read_only=on`; this was **not** the dedicated `ghm_audit_login` connection.
+1607: - To evaluate the actual Actor Gateway target principal rather than the tool connection, fetched the committed `src/actor-gateway/database-privileges.ts` SQL (blob `76d1aa1e97e5da061830d5aee687d2c7b2758855`) and substituted the literal target role `'ghm_actor_gateway'` for each `session_user` reference. The database executed that unchanged predicate set read-only. This proves the catalog privilege state for the named role, but does not independently prove the running Render process's connection string/session identity.
+1750: ### Branch record
+1751: - Branch: `fix/business-profile-runtime-cutover-batch-order-20261205`
+2000: - Service ID: `srv-dc09scl9el5s73fdgj1g`; existing Free web service in Frankfurt. No new service or infrastructure.
+2001: - Service tracks repository branch `main`, with `autoDeploy=no` / trigger `off`; deploys must be deliberately initiated.
+2409: | Runtime-to-Gateway caller wiring | Source route-by-route review completed for the domains in this register; production route fail-closed behavior exists for protected operations | Source only |
+2410: | End-to-end authenticated/public smoke | Cannot be completed against a healthy production Gateway/Resource API pair yet | BLOCKED |
+2412: | Fresh independent backup and restore evidence | Must be checked immediately before any batch/cutover; no new backup evidence in this register | NOT RECONFIRMED |
+2413: | Manual rollback/forward recovery | Only cutovers with explicit paired files are marked paired below; others need an approved, rehearsed recovery plan | PARTIAL |
+```
+
+### 2026-12-11 — handover conflict resolved; mergeability verified
+
+Verified before acting: PR #333 open and draft; remote branch head `1fd24ee4`; worktree clean. `origin/main` (`43e195f8`) differs from the PR base (`eb57340d`) only in this handover file.
+
+Resolution: `origin/main` was merged into the PR branch with a normal merge commit (`9f450b012b0f4b21292881fcde2a23019f9eb1c5`); nothing was rebased, reset or force-pushed. The single conflict hunk was resolved as a union: mainline's 2026-12-05/06 entries first, then this branch's 2026-12-10 entries, with no entry dropped. Mainline had also rewritten 12 base lines in place; their original text is preserved verbatim in the appendix "conflict resolution record" at the end of this file, and mainline's current wording stays in place.
+
+Verification: no conflict markers remain; every non-empty line from mainline's file is present in the result; the only non-empty branch-side lines absent from the main body are those 12 rewritten base lines, which are in the appendix. Code is unchanged: `git diff 1fd24ee4 HEAD` outside `docs/` is empty, so CI-verified code head `24c1fad6` still applies. GitHub reports `mergeable=true` (state `unstable` while checks settle). PR #333 remains draft and unmerged.
+
+### 2026-12-11 — failure-injection rollback rehearsal (disposable PostgreSQL 18.6)
+
+Local, non-production only: embedded PostgreSQL 18.6, database `rehearsal2` cloned from the CI role fixture (including the Render-managed `ghm_db_user → ghm_migrator` membership), the existing runner `node dist/db/migrate.js` on code head `24c1fad6`. No production connection of any kind.
+1. Baseline run through `20261109220000` (the first migration of `prod-batch-01`; the runner only allows the reviewed non-production prefixes): exit 0, ledger 96 rows, latest `20261109220000`, 301 relations in `ghm`.
+2. A deliberate failure was injected with an event trigger that raises on the ALTER TABLE in `20261110140000` (the last migration of the batch). Run through `20261110140000`: runner exit 1, `error: rehearsal: injected failure at migration 20261110140000`.
+3. After the failed run, the catalog fingerprint (md5 over relations, owners, ACLs, function definitions and ACLs, columns, default ACLs and role memberships) was identical to the baseline (`bdfac76ec6d2298690771dfa705c1354`), the ledger was still 96 rows, and the objects created by migrations 2–4 (`update_business_supplier_classification`, `account_onboarding_progress`) were absent. The whole batch rolled back, including DDL, ACLs and ledger inserts.
+4. Forward recovery: the injected trigger was dropped (fingerprint still identical), then the same run was repeated: exit 0, ledger 100 rows, latest `20261110140000`, both objects present.
+Logs (local): `/tmp/claude-0/-home-claude/252e92a8-1150-5a19-93cb-8dbcfc2c7b21/scratchpad/r-base.log`, `r-fail.log`, `r-retry.log`; fingerprint SQL `fp.sql` in the same directory.
+
+Scope and limits: this rehearses a pre-COMMIT failure of four of the five batch-1 migrations (the baseline had to include migration 1 because of the prefix allow-list); it is not a run against a restored production copy. A failure after COMMIT is not undone; recovery then needs the verified export and a separately approved procedure, which is not rehearsed here.
+
+Finding (checked, no action needed): an earlier attempt that injected the conflict into an already-applied historical migration left 71 ledger rows after the failure, so some historical migration files evidently commit mid-run. All 57 pending migrations in the 13-batch manifest were scanned after the runner's normalization (comments, strings and `$$` bodies removed) for COMMIT, BEGIN, ROLLBACK, START TRANSACTION, SAVEPOINT, END and ABORT statements: 0 hits. The pending batches are therefore fully transactional. That scan is a one-off check, not a committed test.
+
+Side effect noted: roles are cluster-wide, so an earlier negative test that revoked the `ghm_db_user → ghm_migrator` membership affected a later run until it was re-granted. It affected only the disposable cluster, which has since been stopped.
+
+### 2026-12-11 — fresh logical export gate: NOT satisfied
+
+This session has no database credential and the Render tools expose no export action, so a new logical export could not be created here and none was claimed. Existing evidence only: the owner's Render export of 2026-12-06 12:50 GMT+2 (restore-validated, 64 tables, 105-row ledger, `--no-owner --no-acl`), and the 2026-12-09 20:04:58Z export recorded in the Batch 1 approval package. The PITR window and the named operator are still unconfirmed. Production has not changed since (ledger still 105 rows ending `20261109210000`, no migration executed). Next blocker: the owner creates and verifies a fresh export immediately before any batch execution and confirms the recovery window. PR #333 stays draft and unmerged; Batch 1 remains unexecuted; no production, Render, secret, deployment or infrastructure change was made.

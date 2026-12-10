@@ -26,7 +26,9 @@ test('the runner verifies applied ledger version/name identity before selecting 
 
 test('non-production migration prefix is pinned to the reviewed intermediate version before connecting', () => {
   assert.match(runner, /GHM_NONPRODUCTION_MIGRATION_THROUGH_VERSION/);
-  assert.match(runner, /nonProductionMigrationThroughVersion !== '20261110160000'/);
+  assert.match(runner, /'20261110140000'/);
+  assert.match(runner, /'20261110160000'/);
+  assert.match(runner, /approvedNonProductionMigrationPrefixes\.has\(nonProductionMigrationThroughVersion\)/);
   assert.match(runner, /assertNonProductionQualificationTarget\(approvedTarget/);
   assert.match(runner, /GHM_NONPRODUCTION_DATABASE_NAME/);
   assert.match(runner, /GHM_NONPRODUCTION_DATABASE_HOST/);

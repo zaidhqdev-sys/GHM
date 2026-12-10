@@ -58,7 +58,9 @@ ALTER FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boole
   OWNER TO ghm_schema_owner;
 ALTER FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean)
   SET search_path = pg_catalog, ghm;
-REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) TO ghm_runtime;
+-- The function trusts a caller-supplied p_account_id, so it must never be executable by the
+-- application runtime principal. It is reachable only through the signed Actor Gateway wrappers,
+-- which run as SECURITY DEFINER functions owned by ghm_schema_owner and need no runtime grant.
+REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint, bigint, boolean) FROM PUBLIC, ghm_runtime;
 
 COMMIT;

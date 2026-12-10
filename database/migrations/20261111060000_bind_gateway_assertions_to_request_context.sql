@@ -139,6 +139,43 @@ GRANT EXECUTE ON FUNCTION ghm.gateway_create_capability_draft(bigint,bigint,uuid
 GRANT EXECUTE ON FUNCTION ghm.gateway_update_capability_draft(bigint,bigint,uuid,text,text,uuid,text,text,text,uuid,integer,text,integer) TO ghm_actor_gateway;
 GRANT EXECUTE ON FUNCTION ghm.gateway_transition_capability_lifecycle(bigint,bigint,uuid,text,text,uuid,text,uuid,integer) TO ghm_actor_gateway;
 GRANT EXECUTE ON FUNCTION ghm.gateway_update_business_supplier_classification(bigint,bigint,uuid,text,text,bigint,boolean) TO ghm_actor_gateway;
+
+-- Only after the context-bound v2 supplier wrapper exists and is executable
+-- by the isolated gateway principal may the legacy Runtime RPC be revoked.
+DO $supplier_runtime_cutover$
+DECLARE
+  v_owner name;
+  v_config text[];
+BEGIN
+  SELECT r.rolname, p.proconfig
+    INTO v_owner, v_config
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    JOIN pg_roles r ON r.oid = p.proowner
+   WHERE n.nspname = 'ghm'
+     AND p.proname = 'gateway_update_business_supplier_classification'
+     AND oidvectortypes(p.proargtypes) = 'bigint, bigint, uuid, text, text, bigint, boolean';
+
+  IF v_owner IS DISTINCT FROM 'ghm_schema_owner'
+     OR NOT ('search_path=pg_catalog, ghm' = ANY(COALESCE(v_config, ARRAY[]::text[])))
+     OR NOT has_function_privilege(
+       'ghm_actor_gateway',
+       'ghm.gateway_update_business_supplier_classification(bigint,bigint,uuid,text,text,bigint,boolean)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'Signed supplier Gateway wrapper ownership, search_path or ACL prerequisite failed';
+  END IF;
+
+  -- Runtime never receives EXECUTE on the unsigned function (20261110010000 revokes it), so the
+  -- guard requires only that the function exists; the REVOKE below is an idempotent safeguard.
+  IF to_regprocedure('ghm.update_business_supplier_classification(bigint,bigint,boolean)') IS NULL THEN
+    RAISE EXCEPTION 'Expected unsigned supplier classification function before guarded cutover';
+  END IF;
+END;
+$supplier_runtime_cutover$;
+
+REVOKE ALL ON FUNCTION ghm.update_business_supplier_classification(bigint,bigint,boolean)
+  FROM PUBLIC, ghm_runtime;
 GRANT EXECUTE ON FUNCTION ghm.gateway_update_business_profile(bigint,bigint,uuid,text,text,bigint,jsonb) TO ghm_actor_gateway;
 GRANT EXECUTE ON FUNCTION ghm.gateway_get_actor_identity(bigint,bigint,uuid,text,text) TO ghm_actor_gateway;
 GRANT EXECUTE ON FUNCTION ghm.gateway_read_business_registration_identity(bigint,bigint,uuid,text,text,bigint) TO ghm_actor_gateway;

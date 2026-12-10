@@ -15,6 +15,10 @@ import {
 
 const EXPECTED_PRODUCTION_PENDING_MIGRATIONS = Object.freeze([
   {
+    "version": "20261109220000",
+    "name": "revoke_legacy_migrator_relation_acl"
+  },
+  {
     "version": "20261110010000",
     "name": "add_business_supplier_classification"
   },
@@ -410,5 +414,31 @@ test('manual Business Capability create cutover revokes column and table INSERT 
   );
 
   const batches = JSON.parse(readFileSync(new URL('../config/production-migration-batches.json', import.meta.url), 'utf8'));
-  assert.deepEqual(batches, [], 'no production migration batch is authorized by this PR');
+  assert.ok(Array.isArray(batches), 'production batch manifest must be an array');
+  assert.equal(batches.length, 13, 'approved production manifest contains exactly 13 batches');
+  assert.deepEqual(
+    batches.map(batch => batch.id),
+    Array.from({ length: 13 }, (_, index) => `prod-batch-${String(index + 1).padStart(2, '0')}`),
+    'batch ids must be prod-batch-01 through prod-batch-13 in order',
+  );
+
+  const manifestVersions = [];
+  for (const batch of batches) {
+    assert.ok(batch.migrations.length >= 1 && batch.migrations.length <= 5, `${batch.id} must contain 1-5 migrations`);
+    for (const migration of batch.migrations) {
+      manifestVersions.push(migration.version);
+      assert.notEqual(migration.version, '20261120012000', `${batch.id} must not include the manual cutover version`);
+      assert.doesNotMatch(migration.name, /revoke_legacy_business_capability_runtime_create/,
+        `${batch.id} must not include the manual Business Capability create cutover`);
+      const filename = `${migration.version}_${migration.name}.sql`;
+      const sql = readFileSync(path.join(migrationsDir, filename), 'utf8');
+      assert.ok(
+        [migrationChecksum(sql), legacyCrlfMigrationChecksum(sql)].includes(migration.checksum),
+        `${batch.id} checksum for ${filename} must match the migration source`,
+      );
+    }
+  }
+  assert.equal(manifestVersions.length, 57, 'manifest covers exactly the 57 pending migrations');
+  assert.equal(new Set(manifestVersions).size, 57, 'no migration appears in more than one batch');
+  assert.deepEqual(manifestVersions, [...manifestVersions].sort(), 'manifest migrations must be in strictly ascending order');
 });
