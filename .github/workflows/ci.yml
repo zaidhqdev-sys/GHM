@@ -92,6 +92,7 @@ jobs:
           CREATE ROLE ghm_db_user LOGIN INHERIT CREATEDB CREATEROLE PASSWORD 'dashboard-admin-test-password';
           CREATE ROLE ghm_schema_owner NOLOGIN;
           CREATE ROLE ghm_migrator LOGIN NOINHERIT PASSWORD 'migrator-test-password';
+          GRANT ghm_migrator TO ghm_db_user WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
           GRANT ghm_schema_owner TO ghm_migrator WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
           GRANT ghm_schema_owner TO ghm_db_user WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
           CREATE ROLE ghm_runtime LOGIN NOINHERIT PASSWORD 'runtime-test-password';
