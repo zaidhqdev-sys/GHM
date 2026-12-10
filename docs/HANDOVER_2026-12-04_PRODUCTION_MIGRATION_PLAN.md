@@ -2909,3 +2909,9 @@ No production work was performed. Batch 1 remains unexecuted; no live role, ACL,
 
 The PR branch was rechecked before this action. PR #333 remains open, draft, and unmerged. This handover-only commit is intended to trigger the existing `.github/workflows/ci.yml` pull-request workflow on the latest branch head, because the prior failed run tested an earlier commit before the disposable CI fixture correction. No application code, production configuration, migration manifest, or database state is changed by this commit. The workflow run must be matched to its actual `head_sha` before treating any result as qualification. Batch 1 remains unexecuted.
 
+### 2026-12-10 follow-up — SQL projection contract coverage; CI still not triggered
+
+Added explicit SQL-contract assertions for the full `migrator_memberships` JSON projection: grantor role, admin/inherit/set options, and filtering to memberships granted on `ghm_migrator`. Commit: `156b2757b00eb67d36d2b462c9ac8884c2f403e6`.
+
+The earlier handover-only commit did not start CI because the workflow excludes Markdown/docs changes. This SQL test change is not excluded by `paths-ignore`, but GitHub's run listing did not yet show a workflow run for the latest commit at verification time. Do not assume a run exists or that it passed. PR #333 remains open/draft/unmerged; no Batch 1 production action is taken. No live database or infrastructure state changed.
+
