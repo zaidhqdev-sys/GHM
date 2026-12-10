@@ -3577,3 +3577,27 @@ Side effect noted: roles are cluster-wide, so an earlier negative test that revo
 ### 2026-12-11 — fresh logical export gate: NOT satisfied
 
 This session has no database credential and the Render tools expose no export action, so a new logical export could not be created here and none was claimed. Existing evidence only: the owner's Render export of 2026-12-06 12:50 GMT+2 (restore-validated, 64 tables, 105-row ledger, `--no-owner --no-acl`), and the 2026-12-09 20:04:58Z export recorded in the Batch 1 approval package. The PITR window and the named operator are still unconfirmed. Production has not changed since (ledger still 105 rows ending `20261109210000`, no migration executed). Next blocker: the owner creates and verifies a fresh export immediately before any batch execution and confirms the recovery window. PR #333 stays draft and unmerged; Batch 1 remains unexecuted; no production, Render, secret, deployment or infrastructure change was made.
+
+### 2026-12-11 — PR #333 merged to `main`; post-merge verification
+
+Authorized by the owner, including acceptance of a possible Cloudflare Pages redeploy of identical web content. Before merging: PR #333 head `703264bda75e7c4f81280204dabc0c53b43779f1`, open, `mergeable=true`, state `clean`; `quality`, `web-quality` and Cloudflare Pages all success on that head. The PR was marked ready for review and merged with a normal merge commit (merge method `merge`, guarded by the expected head SHA). No force-push, rebase or history rewrite.
+
+Merge: PR #333 `merged=true`, 2026-12-10T22:14:13Z (2026-12-11 00:14 SAST). Merge commit on `main`: `83a7e3261cce7ab8c7503519550aa513fc63022c`; parents `43e195f89f28188da5fc29d426f7429988082284` (previous `main`) and `703264bd` (PR head). Verified an ancestor of `origin/main`. The tree of `main` at the merge commit equals the tree of `703264bd` (`9208f629`); no non-`docs/` difference from CI-verified code head `24c1fad6cc2aa3f83654af72741f8be537196fd7`.
+
+CI evidence:
+- Exact-head workflow-dispatch run `48590674530` on code head `24c1fad6`: success; `quality` 85/85 steps, `web-quality` 11/11. This includes the disposable PostgreSQL 18 first-five migration prefix with the Render-managed `ghm_db_user → ghm_migrator` membership fixture.
+- Final PR head `703264bd`: `quality`, `web-quality` and Cloudflare Pages success.
+- Post-merge push run `48660199873` on `83a7e326`: see the result lines appended below.
+
+Cloudflare Pages (project `ghm`, GitHub integration). Confirmed: the check run on `83a7e326` completed with success and reported "Deploy successful" with a `*.ghm-cu1.pages.dev` URL. Unknown: whether `main` is the project's production branch, so whether this was a production or a preview deployment is not established (Cloudflare dashboard and GitHub webhook listing are not reachable from this session). The PR changed nothing under `web/`, `public/` or `workers/`, so any production redeploy rebuilt identical web content.
+
+Merge side effects inspected beforehand: `ci.yml` is the only workflow (disposable-database tests; the Worker step is `wrangler deploy --dry-run`; no deploy step, no secrets). All seven Render services have `autoDeploy=no`, so merging cannot deploy the Auth Issuer, Actor Gateway or Runtime, and no migration runs on merge.
+
+Recovery-gate limitations (merging did not satisfy them):
+- The rollback rehearsal covered a pre-COMMIT failure of migrations 2–5 of `prod-batch-01` on disposable PostgreSQL 18.6, from a baseline that already included migration 1. It was not the complete five-migration batch and not from a production-restored baseline.
+- A failure after COMMIT is not undone by the runner; recovery needs a verified export and a separately approved procedure, which is not rehearsed.
+- The fresh logical export required immediately before production batch execution has not been made. Existing exports: the owner's 2026-12-06 export (restore-validated, `--no-owner --no-acl`) and the 2026-12-09 20:04:58Z export.
+
+Batch 1 remains unexecuted and blocked on: the fresh logical export, a confirmed recovery (PITR) window, a named operator, and an authorized migrator credential. No production migration, database, role/ACL, credential, secret, Render, deployment or backend change was made.
+
+Post-merge CI result, run `48660199873` (push, `head_sha` `83a7e3261cce7ab8c7503519550aa513fc63022c`): **success**, completed 2026-12-10T22:18:57Z. `quality` success (85/85 steps), `web-quality` success (11/11). Check runs on the merge commit: `quality` success, `web-quality` success, Cloudflare Pages success.
