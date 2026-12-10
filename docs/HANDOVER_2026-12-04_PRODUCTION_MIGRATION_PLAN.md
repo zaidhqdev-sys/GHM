@@ -3550,3 +3550,30 @@ The merge of `origin/main` into PR #333 kept every entry from both sides. Mainli
 2412: | Fresh independent backup and restore evidence | Must be checked immediately before any batch/cutover; no new backup evidence in this register | NOT RECONFIRMED |
 2413: | Manual rollback/forward recovery | Only cutovers with explicit paired files are marked paired below; others need an approved, rehearsed recovery plan | PARTIAL |
 ```
+
+### 2026-12-11 — handover conflict resolved; mergeability verified
+
+Verified before acting: PR #333 open and draft; remote branch head `1fd24ee4`; worktree clean. `origin/main` (`43e195f8`) differs from the PR base (`eb57340d`) only in this handover file.
+
+Resolution: `origin/main` was merged into the PR branch with a normal merge commit (`9f450b012b0f4b21292881fcde2a23019f9eb1c5`); nothing was rebased, reset or force-pushed. The single conflict hunk was resolved as a union: mainline's 2026-12-05/06 entries first, then this branch's 2026-12-10 entries, with no entry dropped. Mainline had also rewritten 12 base lines in place; their original text is preserved verbatim in the appendix "conflict resolution record" at the end of this file, and mainline's current wording stays in place.
+
+Verification: no conflict markers remain; every non-empty line from mainline's file is present in the result; the only non-empty branch-side lines absent from the main body are those 12 rewritten base lines, which are in the appendix. Code is unchanged: `git diff 1fd24ee4 HEAD` outside `docs/` is empty, so CI-verified code head `24c1fad6` still applies. GitHub reports `mergeable=true` (state `unstable` while checks settle). PR #333 remains draft and unmerged.
+
+### 2026-12-11 — failure-injection rollback rehearsal (disposable PostgreSQL 18.6)
+
+Local, non-production only: embedded PostgreSQL 18.6, database `rehearsal2` cloned from the CI role fixture (including the Render-managed `ghm_db_user → ghm_migrator` membership), the existing runner `node dist/db/migrate.js` on code head `24c1fad6`. No production connection of any kind.
+1. Baseline run through `20261109220000` (the first migration of `prod-batch-01`; the runner only allows the reviewed non-production prefixes): exit 0, ledger 96 rows, latest `20261109220000`, 301 relations in `ghm`.
+2. A deliberate failure was injected with an event trigger that raises on the ALTER TABLE in `20261110140000` (the last migration of the batch). Run through `20261110140000`: runner exit 1, `error: rehearsal: injected failure at migration 20261110140000`.
+3. After the failed run, the catalog fingerprint (md5 over relations, owners, ACLs, function definitions and ACLs, columns, default ACLs and role memberships) was identical to the baseline (`bdfac76ec6d2298690771dfa705c1354`), the ledger was still 96 rows, and the objects created by migrations 2–4 (`update_business_supplier_classification`, `account_onboarding_progress`) were absent. The whole batch rolled back, including DDL, ACLs and ledger inserts.
+4. Forward recovery: the injected trigger was dropped (fingerprint still identical), then the same run was repeated: exit 0, ledger 100 rows, latest `20261110140000`, both objects present.
+Logs (local): `/tmp/claude-0/-home-claude/252e92a8-1150-5a19-93cb-8dbcfc2c7b21/scratchpad/r-base.log`, `r-fail.log`, `r-retry.log`; fingerprint SQL `fp.sql` in the same directory.
+
+Scope and limits: this rehearses a pre-COMMIT failure of four of the five batch-1 migrations (the baseline had to include migration 1 because of the prefix allow-list); it is not a run against a restored production copy. A failure after COMMIT is not undone; recovery then needs the verified export and a separately approved procedure, which is not rehearsed here.
+
+Finding (checked, no action needed): an earlier attempt that injected the conflict into an already-applied historical migration left 71 ledger rows after the failure, so some historical migration files evidently commit mid-run. All 57 pending migrations in the 13-batch manifest were scanned after the runner's normalization (comments, strings and `$$` bodies removed) for COMMIT, BEGIN, ROLLBACK, START TRANSACTION, SAVEPOINT, END and ABORT statements: 0 hits. The pending batches are therefore fully transactional. That scan is a one-off check, not a committed test.
+
+Side effect noted: roles are cluster-wide, so an earlier negative test that revoked the `ghm_db_user → ghm_migrator` membership affected a later run until it was re-granted. It affected only the disposable cluster, which has since been stopped.
+
+### 2026-12-11 — fresh logical export gate: NOT satisfied
+
+This session has no database credential and the Render tools expose no export action, so a new logical export could not be created here and none was claimed. Existing evidence only: the owner's Render export of 2026-12-06 12:50 GMT+2 (restore-validated, 64 tables, 105-row ledger, `--no-owner --no-acl`), and the 2026-12-09 20:04:58Z export recorded in the Batch 1 approval package. The PITR window and the named operator are still unconfirmed. Production has not changed since (ledger still 105 rows ending `20261109210000`, no migration executed). Next blocker: the owner creates and verifies a fresh export immediately before any batch execution and confirms the recovery window. PR #333 stays draft and unmerged; Batch 1 remains unexecuted; no production, Render, secret, deployment or infrastructure change was made.
