@@ -22,6 +22,12 @@ test('migration runner verifies the dedicated migrator role before SET ROLE', ()
   assert.match(migrationRunner, /migrator_memberships/);
   assert.match(migrationRunner, /grantor_role/);
   assert.match(migrationRunner, /JOIN pg_roles grantor_role ON grantor_role\.oid = membership\.grantor/);
+  assert.match(migrationRunner, /COALESCE\(\(\s*SELECT json_agg\(json_build_object\(/);
+  assert.match(migrationRunner, /'grantor_role', grantor_role\.rolname/);
+  assert.match(migrationRunner, /'admin_option', membership\.admin_option/);
+  assert.match(migrationRunner, /'inherit_option', membership\.inherit_option/);
+  assert.match(migrationRunner, /'set_option', membership\.set_option/);
+  assert.match(migrationRunner, /WHERE membership\.roleid = migrator\.oid/);
   assert.match(migrationRunner, /schema_owner_memberships/);
   assert.match(migrationRunner, /member_role/);
   assert.match(migrationRunner, /membership\.admin_option/);
