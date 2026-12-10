@@ -2951,3 +2951,20 @@ Claude execution request:
 
 No production changes were made by this handoff. The handoff is not a claim that CI passed or that the products are live.
 
+
+### 2026-12-10 — Claude execution: local qualification of the migrator-membership guard
+
+Verified before changing anything: PR #333 open, draft, unmerged; branch `fix/supplier-runtime-revoke-after-v2-20261205` head was `6dbbb986e8029c7c4ebf00433b08bb4aaacd0f90`; the working tree was clean. The guard diff (`src/db/migrate.ts`, `src/db/migrator-principal.ts`, their unit and SQL-contract tests, and the `.github/workflows/ci.yml` role fixture) was reviewed; no defect was found and no code was changed.
+
+Local results (not CI):
+- `tsc --noEmit` exit 0; `npm run build` exit 0.
+- Focused tests (`migrator-principal`, `migrator-principal-contract`, `migration-runner-batch-contract`, `migration-batches`): 40 tests, 40 pass, 0 fail.
+- Disposable PostgreSQL 18.6 (embedded, non-production). The CI role-setup SQL was extracted verbatim from `ci.yml` and applied. It reproduces the production tuple exactly: member `ghm_db_user`, role `ghm_migrator`, grantor `postgres`, admin true, inherit false, set false. The `GRANT ... WITH ADMIN TRUE, INHERIT FALSE, SET FALSE` syntax is valid on PostgreSQL 18.
+- `npm run migrate` through `20261110140000` on that fixture: exit 0. `scripts/qualify-production-first-five-pending-prefix.mjs`: PASS (five ledger identities and checksums, migration six absent, ACL/supplier/onboarding/relationship/storage contracts).
+- Negative check: with the membership revoked, the runner exits 1 with `invalid_flags=migrator_member_count,migrator_memberships`, so the guard rejects a missing membership.
+
+Mergeability: GitHub reports `mergeable=false` (`dirty`). A local `git merge-tree` of the branch with current `origin/main` (`43e195f8`) shows a single content conflict, in this handover file only; all code merges cleanly. It is not resolved here and PR #333 is not to be merged.
+
+CI status: no `ci.yml` run has been attached to the corrected head yet. A workflow dispatch is made for the exact final head after this commit; its run and `head_sha` are recorded in the next entry. Until then this correction is not CI-verified.
+
+No production database, role, ACL, migration, manifest, secret, Render, deployment or infrastructure change was made. Batch 1 remains unexecuted.
