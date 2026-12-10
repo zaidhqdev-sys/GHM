@@ -3601,3 +3601,20 @@ Recovery-gate limitations (merging did not satisfy them):
 Batch 1 remains unexecuted and blocked on: the fresh logical export, a confirmed recovery (PITR) window, a named operator, and an authorized migrator credential. No production migration, database, role/ACL, credential, secret, Render, deployment or backend change was made.
 
 Post-merge CI result, run `48660199873` (push, `head_sha` `83a7e3261cce7ab8c7503519550aa513fc63022c`): **success**, completed 2026-12-10T22:18:57Z. `quality` success (85/85 steps), `web-quality` success (11/11). Check runs on the merge commit: `quality` success, `web-quality` success, Cloudflare Pages success.
+
+### 2026-12-11 — PR #334 (docs-only handover audit update) merged
+
+PR #334, head `02cebbbea26b5307c903875c2b538690fdc4dc48` (based on `main` `83a7e326`), was verified open, `mergeable=true`, state `clean`, with a one-file diff (`docs/HANDOVER_2026-12-04_PRODUCTION_MIGRATION_PLAN.md`, 24 additions, 0 deletions; Cloudflare Pages check success) and merged by the owner's approval with a normal merge commit (guarded by the head SHA). Merge commit on `main`: `48c1fd73082eb67b0e07086726278a60f1af357e` (parents `83a7e326` and `02cebbbe`), merged 2026-12-10T22:23:02Z (2026-12-11 00:23 SAST). No force-push or history rewrite; all existing handover entries preserved. No production migration, database, credential, Render, secret, deployment or infrastructure change. Batch 1 remains unexecuted and blocked on the fresh logical export, a confirmed recovery window, a named operator and an authorized migrator credential.
+
+### 2026-12-11 — dependency security fix: local validation (proposed in a dedicated PR; merge not yet performed)
+
+Prepared on local branch `security/lockfile-ws-engineio-20261211` from `main` `48c1fd73082eb67b0e07086726278a60f1af357e` in a separate worktree. Change: lockfile-only. `package.json` is unchanged. `npm audit --omit=dev` on `main`'s lockfile reported 3 high-severity advisories (`engine.io`, `ws`, `socket.io-adapter`). The change bumps `engine.io` 6.6.10→6.6.13, `socket.io-adapter` 2.5.8→2.5.9 and `ws` 8.21.3→8.23.2 (and their `ws` range in the two parents from `~8.21.0` to `^8.23.0`). The lockfile also flags the local `ghm-worker-body-parser-stub` link as dev-only, matching its `devDependencies` entry; this is an npm normalization with no runtime package change.
+
+Local validation (disposable PostgreSQL 18.6, CI role fixture and CI environment values):
+- `npm ci`: exit 0 (lockfile consistent with `package.json`). `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities.
+- `npx tsc --noEmit`: exit 0. `npm run typecheck:worker:actor-gateway`: exit 0.
+- First `npm test` on an unmigrated database: 1,155 of 1,156 passed; the one failure was `Connect service assertion replay: live PostgreSQL qualification` (`permission denied for schema ghm`), an environment ordering effect because the database had no migrations yet. After `npm run migrate` (exit 0) on the disposable database, that test passes.
+- Full `npm test` on the migrated disposable database: exit 0; 1,170 of 1,170 passed (0 failed, 0 skipped), followed by the QuoteFlow account-provisioning DB qualification, the SECURITY DEFINER audit and migration-planner script tests (8/8) and the Actor Gateway worker tests (8/8).
+- Not run locally: the roughly 60 remaining disposable-PostgreSQL qualification steps of `.github/workflows/ci.yml` and the `web-quality` job; they run in CI on the PR head.
+
+No Render, deployment, secret, credential or production change. Batch 1 remains unexecuted, blocked on the fresh logical export, a confirmed recovery window, a named operator and an authorized migrator credential. The change is delivered by the dependency-fix PR and is not merged by this entry.
