@@ -2905,3 +2905,7 @@ No CI run is attached to the current head. The available GitHub actions in this 
 
 No production work was performed. Batch 1 remains unexecuted; no live role, ACL, SQL, secret, environment, deploy, or infrastructure changes were made. PR remains draft and unmerged.
 
+### 2026-12-10 follow-up — exact-head CI retrigger
+
+The PR branch was rechecked before this action. PR #333 remains open, draft, and unmerged. This handover-only commit is intended to trigger the existing `.github/workflows/ci.yml` pull-request workflow on the latest branch head, because the prior failed run tested an earlier commit before the disposable CI fixture correction. No application code, production configuration, migration manifest, or database state is changed by this commit. The workflow run must be matched to its actual `head_sha` before treating any result as qualification. Batch 1 remains unexecuted.
+
