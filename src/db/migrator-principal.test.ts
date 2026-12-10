@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertMigratorDatabaseIdentity, matchesExpectedLegacyMigratorRelationAcl, matchesExpectedSchemaOwnerMemberships, type LegacyMigratorRelationAclEntry, type MigratorDatabaseIdentity, type SchemaOwnerMembershipEntry } from './migrator-principal';
+import { assertMigratorDatabaseIdentity, matchesExpectedLegacyMigratorRelationAcl, matchesExpectedMigratorRoleMemberships, matchesExpectedSchemaOwnerMemberships, type LegacyMigratorRelationAclEntry, type MigratorDatabaseIdentity, type MigratorRoleMembershipEntry, type SchemaOwnerMembershipEntry } from './migrator-principal';
 
 const leastPrivilegeMigrator: MigratorDatabaseIdentity = {
   current_database: 'ghm_disposable_test',
@@ -20,7 +20,10 @@ const leastPrivilegeMigrator: MigratorDatabaseIdentity = {
   migrator_rolreplication: false,
   migrator_rolbypassrls: false,
   direct_membership_count: 1,
-  migrator_member_count: 0,
+  migrator_member_count: 1,
+  migrator_memberships: [
+    { member_role: 'ghm_db_user', grantor_role: 'postgres', admin_option: true, inherit_option: false, set_option: false },
+  ],
   exact_schema_owner_membership: true,
   schema_owner_direct_membership_count: 0,
   schema_owner_memberships: [
@@ -45,6 +48,27 @@ const expectedSchemaOwnerMemberships: SchemaOwnerMembershipEntry[] = [
 
 test('accepts exactly the bounded Render administrator and dedicated migrator memberships', () => {
   assert.equal(matchesExpectedSchemaOwnerMemberships(expectedSchemaOwnerMemberships), true);
+});
+
+const expectedMigratorRoleMemberships: MigratorRoleMembershipEntry[] = [
+  { member_role: 'ghm_db_user', grantor_role: 'postgres', admin_option: true, inherit_option: false, set_option: false },
+];
+
+test('accepts only the exact Render-managed incoming membership on ghm_migrator', () => {
+  assert.equal(matchesExpectedMigratorRoleMemberships(expectedMigratorRoleMemberships), true);
+  assert.equal(matchesExpectedMigratorRoleMemberships(undefined), false);
+  const invalidSets: MigratorRoleMembershipEntry[][] = [
+    [],
+    [...expectedMigratorRoleMemberships, expectedMigratorRoleMemberships[0]],
+    [{ ...expectedMigratorRoleMemberships[0], member_role: 'ghm_runtime' }],
+    [{ ...expectedMigratorRoleMemberships[0], grantor_role: 'ghm_db_user' }],
+    [{ ...expectedMigratorRoleMemberships[0], admin_option: false }],
+    [{ ...expectedMigratorRoleMemberships[0], inherit_option: true }],
+    [{ ...expectedMigratorRoleMemberships[0], set_option: true }],
+  ];
+  for (const memberships of invalidSets) {
+    assert.equal(matchesExpectedMigratorRoleMemberships(memberships), false);
+  }
 });
 
 test('rejects missing, additional, duplicate, or incorrectly configured schema-owner memberships', () => {
@@ -80,7 +104,10 @@ test('rejects missing, additional or incorrectly configured role memberships', (
   for (const override of [
     { direct_membership_count: 0 },
     { direct_membership_count: 2 },
-    { migrator_member_count: 1 },
+    { migrator_member_count: 0 },
+    { migrator_member_count: 2 },
+    { migrator_memberships: [] },
+    { migrator_memberships: [{ member_role: 'ghm_runtime', grantor_role: 'postgres', admin_option: true, inherit_option: false, set_option: false }] },
     { schema_owner_direct_membership_count: 1 },
     { schema_owner_memberships: [] },
     { schema_owner_memberships: [{ member_role: 'ghm_migrator', admin_option: false, inherit_option: false, set_option: true }] },
