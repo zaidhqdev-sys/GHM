@@ -2968,3 +2968,11 @@ Mergeability: GitHub reports `mergeable=false` (`dirty`). A local `git merge-tre
 CI status: no `ci.yml` run has been attached to the corrected head yet. A workflow dispatch is made for the exact final head after this commit; its run and `head_sha` are recorded in the next entry. Until then this correction is not CI-verified.
 
 No production database, role, ACL, migration, manifest, secret, Render, deployment or infrastructure change was made. Batch 1 remains unexecuted.
+
+### 2026-12-10 — exact-head CI result for the migrator-membership guard
+
+`.github/workflows/ci.yml` was dispatched with `workflow_dispatch` on branch `fix/supplier-runtime-revoke-after-v2-20261205`. Run `48590674530` ran on `head_sha` `24c1fad6cc2aa3f83654af72741f8be537196fd7`, which is the final code head. Result: **success**. Job `quality` passed all 85 steps and job `web-quality` passed all 11, none failed or skipped. This includes the disposable PostgreSQL 18 exact-first-five migration prefix with the Render-managed `ghm_db_user → ghm_migrator` membership fixture. Run: https://github.com/zaidhqdev-sys/GHM/actions/runs/48590674530
+
+This handover entry is a docs-only commit after that head; it is excluded by the workflow's `paths-ignore` and changes no code, so no further run is expected. The CI-verified code head remains `24c1fad6`.
+
+Not changed by this: PR #333 stays draft and unmerged, with `mergeable=false` from the handover-file conflict with `main` (see the entry above). Its pre-merge recovery gate (fresh logical export and a recorded recovery/rollback rehearsal) is still required. No production database, Render, deployment, secret or infrastructure change was made. Batch 1 remains unexecuted.
