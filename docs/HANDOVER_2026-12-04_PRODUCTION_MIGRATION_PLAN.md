@@ -3618,3 +3618,33 @@ Local validation (disposable PostgreSQL 18.6, CI role fixture and CI environment
 - Not run locally: the roughly 60 remaining disposable-PostgreSQL qualification steps of `.github/workflows/ci.yml` and the `web-quality` job; they run in CI on the PR head.
 
 No Render, deployment, secret, credential or production change. Batch 1 remains unexecuted, blocked on the fresh logical export, a confirmed recovery window, a named operator and an authorized migrator credential. The change is delivered by the dependency-fix PR and is not merged by this entry.
+
+## 2026-12-12 — Batch 1 preflight continuation after PR #333 merge
+
+### Current source and batch-manifest state
+
+- Current `main` at start of this entry: `046c05856b86890b1e6f6f8edc4770387da91487`.
+- PR #333 was merged on 2026-12-10 as `83a7e3261cce7ab8c7503519550aa513fc63022c`; its final PR head was `703264bda75e7c4f81280204dabc0c53b43779f1`.
+- The current `config/production-migration-batches.json` contains 13 reviewed batch definitions, with `prod-batch-01` first. Earlier handover entries stating that the manifest was `[]` are historical pre-PR-#333-merge records; they are not the current manifest state. The presence of batch definitions is not, by itself, authority to execute every batch.
+- Compared CI-verified migration code head `24c1fad6cc2aa3f83654af72741f8be537196fd7` with current `main` `046c0585`: 63 commits ahead, with changes confined to this handover document and `package-lock.json`. No migration SQL, migration runner, or batch-selector source changed in that comparison. The current-main worktree `C:\GHM-main-046c0585` and successful `npm ci` were previously recorded; its live working-tree status must still be checked immediately before use.
+
+### Production read-only evidence received on 2026-12-12
+
+- Operator-supplied production reconciliation returned `PASS_WITH_PENDING`; `pending_allowlist_mismatch_count=0`, with no unexplained, name, or unrecognized-extra mismatches. The 57 pending migrations remain pending; no SQL was executed by this reconciliation.
+- The operator's read-only migrator verification loaded `C:\GHM-operator\batch1\ghm-batch1.env` through `DOTENV_CONFIG_PATH`. It confirmed database `ghm_db`, the approved Frankfurt Render host, `session_user=current_user=ghm_migrator`, TLSv1.3, the expected least-privilege role attributes, the Render-managed incoming `ghm_db_user → ghm_migrator` membership (`ADMIN=true, INHERIT=false, SET=false`), the dedicated `ghm_migrator → ghm_schema_owner` membership (`ADMIN=false, INHERIT=false, SET=true`), and successful `SET ROLE ghm_schema_owner`. This resolves the earlier `migrator_member_count` preflight failure without any role or grant change.
+- The existing read-only ACL audit file remains at `C:\GHM-pr333-planner-7260e5c\audit-batch1-privileges-2026-12-09.json`, 63,414 bytes, SHA-256 `685A05D1C75F230D7EE25DBB96BCF7E7174389FD7D9DDE57C5B0704BF674C73E`. Do not rerun the audit merely to recreate this evidence. Its recorded summary includes the pre-existing nullable `ghm.business.is_supplier` column, absence of the supplier function/onboarding/relationship-outcome tables before Batch 1, and the 105-row ledger ending at `20261109210000`. The migration runner itself remains authoritative for the exact legacy relation-ACL fingerprint and must fail closed if that fingerprint does not match.
+- Recovery export already exists: `27a78c16-2026-12-09T20_02Z.dir.tar.gz`; PostgreSQL 18.7; dump timestamp `2026-12-09T20:04:58Z`; SHA-256 `042a524a37971254946c587b406db719a6d1c0913373ca2cd47b1c83a04a02cd`. The owner confirmed Render PITR availability with a 3-day recovery window on 2026-12-10 and named the operator as `owner`. At this entry's timestamp the export is still within that stated window; do not ask for another export unless production changes or the approved recovery window expires.
+- Render read-only metadata: `ghm-db` is available in Frankfurt, PostgreSQL major version 18; the next scheduled maintenance is `2026-12-14T09:00:00Z`, with no active maintenance reported. Latest recorded deploys for Auth Issuer, Actor Gateway and Runtime are failed (Runtime retains an older successful/live deployment); no recent logs or HTTP/instance metrics were returned for 2026-12-11 to 2026-12-12. This does not establish current service health, and no health claim is made. No deploy or environment change was triggered.
+
+### Execution history and authority
+
+- The owner previously authorized **Batch 1 only** (`prod-batch-01`); that authorization does not cover Batch 2 or any later batch.
+- The two 2026-12-10 attempts stopped before migration SQL: first at the approved-host guard, then at the earlier migrator-membership validator. The read-only ledger check after those attempts still showed 105 rows ending at `20261109210000`. Neither attempt committed a migration.
+- The 2026-12-12 identity check now confirms the Render-managed membership expected by the merged PR #333 guard. This is a read-only preflight result, not proof that the production migration runner has completed its full ACL fingerprint check.
+- **Batch 1 remains unexecuted** at the time of this entry. The 2026-12-12 reconciliation and identity verification did not change production data, schema, roles, grants, credentials, secrets, Render settings, deployments, or traffic.
+
+### Next action and stop conditions
+
+- Continue only with the already-authorized single `prod-batch-01` execution from a clean, verified current-main worktree, using `ghm_migrator`, verified TLS, the pinned production database/host, and the committed five-entry batch definition. The runner must perform its own exact ACL fingerprint, ledger/checksum, pending-allowlist, membership, and batch-prefix checks before applying SQL.
+- If any runner precondition fails, or the process exits non-zero, stop. Do not rerun, hand-grant, change roles, edit the manifest, or proceed to Batch 2 until the failure and post-failure ledger state are read-only verified.
+- On success, verify the exact five new ledger rows (110 total; latest `20261110140000`), the expected objects/seed rows and post-batch ACL state using the read-only postconditions in the Batch 1 approval package. Stop after Batch 1; no later batch is authorized.
