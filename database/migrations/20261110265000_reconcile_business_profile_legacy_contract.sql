@@ -68,7 +68,7 @@ DECLARE
   v_allowed_keys text[] := ARRAY[
     'name', 'slug', 'description', 'phone', 'email', 'category',
     'province', 'city', 'physicalAddress', 'whatsapp', 'website',
-    'isSupplier', 'yearsInBusiness', 'latitude', 'longitude',
+    'yearsInBusiness', 'latitude', 'longitude',
     'avatarLetter', 'avatarColor'
   ];
   v_aliases text[] := ARRAY[
@@ -162,35 +162,36 @@ BEGIN
   END IF;
   IF v_patch ? 'province' AND v_patch->'province' <> 'null'::jsonb
      AND (jsonb_typeof(v_patch->'province') <> 'string'
-       OR length(btrim(v_patch->>'province')) NOT BETWEEN 1 AND 100) THEN
+       OR (length(btrim(v_patch->>'province')) NOT BETWEEN 1 AND 100
+           AND btrim(v_patch->>'province') <> '')) THEN
     RAISE EXCEPTION 'Province must contain 1 to 100 characters';
   END IF;
   IF v_patch ? 'city' AND v_patch->'city' <> 'null'::jsonb
      AND (jsonb_typeof(v_patch->'city') <> 'string'
-       OR length(btrim(v_patch->>'city')) NOT BETWEEN 1 AND 120) THEN
+       OR (length(btrim(v_patch->>'city')) NOT BETWEEN 1 AND 120
+           AND btrim(v_patch->>'city') <> '')) THEN
     RAISE EXCEPTION 'City must contain 1 to 120 characters';
   END IF;
   IF v_patch ? 'physicalAddress' AND v_patch->'physicalAddress' <> 'null'::jsonb
      AND (jsonb_typeof(v_patch->'physicalAddress') <> 'string'
-       OR length(btrim(v_patch->>'physicalAddress')) NOT BETWEEN 1 AND 500) THEN
+       OR (length(btrim(v_patch->>'physicalAddress')) NOT BETWEEN 1 AND 500
+           AND btrim(v_patch->>'physicalAddress') <> '')) THEN
     RAISE EXCEPTION 'Physical address must contain 1 to 500 characters';
   END IF;
   IF v_patch ? 'whatsapp' AND v_patch->'whatsapp' <> 'null'::jsonb
      AND (jsonb_typeof(v_patch->'whatsapp') <> 'string'
-       OR length(btrim(v_patch->>'whatsapp')) NOT BETWEEN 7 AND 32) THEN
+       OR (length(btrim(v_patch->>'whatsapp')) NOT BETWEEN 7 AND 32
+           AND btrim(v_patch->>'whatsapp') <> '')) THEN
     RAISE EXCEPTION 'WhatsApp must contain 7 to 32 characters';
   END IF;
   IF v_patch ? 'website' AND v_patch->'website' <> 'null'::jsonb
      AND (jsonb_typeof(v_patch->'website') <> 'string'
-       OR (length(btrim(v_patch->>'website')) NOT BETWEEN 1 AND 2048
-           OR btrim(v_patch->>'website') !~* '^https?://[^[:space:]]+$')) THEN
+       OR (btrim(v_patch->>'website') <> ''
+           AND (length(btrim(v_patch->>'website')) NOT BETWEEN 8 AND 2048
+             OR btrim(v_patch->>'website') !~* '^https?://[^[:space:]]+$'))) THEN
     RAISE EXCEPTION 'Website must be a valid HTTP(S) URL';
   END IF;
-  IF v_patch ? 'isSupplier' AND v_patch->'isSupplier' <> 'null'::jsonb
-     AND jsonb_typeof(v_patch->'isSupplier') <> 'boolean' THEN
-    RAISE EXCEPTION 'Supplier classification must be boolean or null';
-  END IF;
-  IF v_patch ? 'yearsInBusiness' AND v_patch->'yearsInBusiness' <> 'null'::jsonb
+  IF v_patch ? 'yearsInBusiness'
      AND (jsonb_typeof(v_patch->'yearsInBusiness') <> 'number'
        OR (v_patch->>'yearsInBusiness') !~ '^[0-9]{1,3}$'
        OR (v_patch->>'yearsInBusiness')::integer NOT BETWEEN 0 AND 500) THEN
@@ -215,12 +216,14 @@ BEGIN
   END IF;
   IF v_patch ? 'avatarLetter' AND v_patch->'avatarLetter' <> 'null'::jsonb
      AND (jsonb_typeof(v_patch->'avatarLetter') <> 'string'
-       OR length(btrim(v_patch->>'avatarLetter')) NOT BETWEEN 1 AND 3) THEN
+       OR (length(btrim(v_patch->>'avatarLetter')) NOT BETWEEN 1 AND 3
+           AND btrim(v_patch->>'avatarLetter') <> '')) THEN
     RAISE EXCEPTION 'Avatar letter must contain 1 to 3 characters';
   END IF;
   IF v_patch ? 'avatarColor' AND v_patch->'avatarColor' <> 'null'::jsonb
      AND (jsonb_typeof(v_patch->'avatarColor') <> 'string'
-       OR btrim(v_patch->>'avatarColor') !~ '^#[0-9A-Fa-f]{6}$') THEN
+       OR (btrim(v_patch->>'avatarColor') <> ''
+           AND btrim(v_patch->>'avatarColor') !~ '^#[0-9A-Fa-f]{6}$')) THEN
     RAISE EXCEPTION 'Avatar color must be a six-digit hex color';
   END IF;
 
@@ -234,23 +237,13 @@ BEGIN
     END IF;
     v_set_extra := v_set_extra || ', category = CASE WHEN $1 ? ''category'' THEN $1->>''category'' ELSE category END';
   END IF;
-  IF v_patch ? 'isSupplier' THEN
-    IF NOT EXISTS (
-      SELECT 1 FROM pg_attribute
-      WHERE attrelid = 'ghm.business'::regclass
-        AND attname = 'is_supplier' AND attnum > 0 AND NOT attisdropped
-    ) THEN
-      RAISE EXCEPTION 'Supplier profile field is not present in this Business schema';
-    END IF;
-    v_set_extra := v_set_extra || ', is_supplier = CASE WHEN $1 ? ''isSupplier'' THEN ($1->>''isSupplier'')::boolean ELSE is_supplier END';
-  END IF;
 
   EXECUTE format($statement$
     UPDATE ghm.business
     SET
       name = CASE WHEN $1 ? 'name' THEN btrim($1->>'name') ELSE name END,
       slug = CASE WHEN $1 ? 'slug' THEN btrim($1->>'slug') ELSE slug END,
-      description = CASE WHEN $1 ? 'description' THEN nullif($1->>'description', '') ELSE description END,
+      description = CASE WHEN $1 ? 'description' THEN nullif(btrim($1->>'description'), '') ELSE description END,
       phone = CASE WHEN $1 ? 'phone' THEN nullif(btrim($1->>'phone'), '') ELSE phone END,
       email = CASE WHEN $1 ? 'email' THEN nullif(btrim($1->>'email'), '') ELSE email END,
       province = CASE WHEN $1 ? 'province' THEN nullif(btrim($1->>'province'), '') ELSE province END,
