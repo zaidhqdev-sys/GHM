@@ -3723,3 +3723,13 @@ Preserve this qualification as complete. Reconcile the current production execut
 - Existing PR #238 (`security(web): remediate Vite and Vitest dependency advisories`) is already merged; it fixed the advisories known at that time and passed its exact-head CI. The current findings are later advisories published after that remediation. No other open Vite/semver security PR or branch was found in the inspected repository PR/branch listing.
 - No dependency files, migration SQL, production database, secrets, Render services, deployment or infrastructure were changed. No PR was merged. Batch 4 production execution remains not approved.
 - Next action: prepare a separate, isolated web dependency security remediation (Vite >=6.4.6 and semver >=6.3.2), validate its lockfile/build/tests/audit on its exact head, then rerun PR #337 CI. Keep the dependency repair separate from the Batch 4 migration PR.
+
+
+## 2026-12-17 — Isolated web dependency audit baseline
+
+- Created a separate local worktree at `C:\GHM-web-security-20261217`, branch `security/web-dependency-audit-20261217`, based on `origin/main` at `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`. Existing Batch 4 candidate, main, and handover worktrees were not modified.
+- Baseline `npm audit --json` in `web/` exited 1 and returned valid JSON: 2 vulnerabilities total (1 critical, 1 moderate).
+- `vite` is a direct dependency at 6.4.5; advisory range includes versions below 6.4.6. `semver` is transitive at 6.3.1; advisory range includes versions below 6.3.2. Both report a fix available.
+- No repository files were changed by the baseline audit; isolated worktree remained clean.
+- Planned remediation is a separate security-only change, targeting the web lockfile while preserving `web/package.json`; verify exact diff, clean install, build, tests, and audit before committing or opening a PR.
+- Batch 4 PR #337 remains separate. No production database, migration, Render service, deployment, secret, or infrastructure action was performed. Batch 4 production execution remains NOT APPROVED.
