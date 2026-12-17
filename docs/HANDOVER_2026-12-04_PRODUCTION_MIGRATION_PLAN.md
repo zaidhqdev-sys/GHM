@@ -3733,3 +3733,12 @@ Preserve this qualification as complete. Reconcile the current production execut
 - No repository files were changed by the baseline audit; isolated worktree remained clean.
 - Planned remediation is a separate security-only change, targeting the web lockfile while preserving `web/package.json`; verify exact diff, clean install, build, tests, and audit before committing or opening a PR.
 - Batch 4 PR #337 remains separate. No production database, migration, Render service, deployment, secret, or infrastructure action was performed. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-17 — Web lockfile remediation prepared
+
+- In isolated worktree `C:\GHM-web-security-20261217` on `security/web-dependency-audit-20261217`, ran `npm audit fix --package-lock-only --ignore-scripts`.
+- The command reported 0 vulnerabilities. Diff is limited to `web/package-lock.json` (12 lines: 6 additions, 6 deletions): transitive `semver` 6.3.1 → 6.3.2 and direct `vite` 6.4.5 → 6.4.6.
+- `web/package.json` SHA-256 remained exactly `201FE32739EC2246C1A6D0B6E6045F93373901CEE7FF3616EFAD74AF97D11EFD`; manifest unchanged. `git diff --check` passed.
+- `npm ls vite semver --all` returned `(empty)`, so installed dependency verification is not yet established. Next step is a clean `npm ci`, followed by explicit version, audit, build, and test checks.
+- No commit or PR created yet. No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
