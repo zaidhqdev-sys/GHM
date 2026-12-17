@@ -3701,3 +3701,13 @@ No Render, deployment, secret, credential or production change. Batch 1 remains 
 ### Next action
 
 Preserve this qualification as complete. Reconcile the current production execution procedure and operational timing from the latest authoritative handover and current repository/PR state. Do not repeat passed Windows or disposable-runner qualification without a specific changed input or failed gate. Do not execute Batch 4 without explicit owner authorization.
+
+
+## 2026-12-17 — Batch 4 candidate published and PR opened
+
+- After the Windows read-only qualification entry above, the operator published the exact qualified Batch 4 candidate commit to GitHub branch `fix/batch4-business-profile-contract-20261215` using a normal non-force push.
+- Candidate commit: `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655`; parent: `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`.
+- GitHub comparison at publication: `main` was the exact parent; candidate branch was one commit ahead and zero commits behind. The candidate diff contains exactly three files: `config/production-migration-batches.json`, `database/migrations/20261110265000_reconcile_business_profile_legacy_contract.sql`, and `src/db/business-profile-presentation-fields-migration-contract.test.ts`.
+- Opened PR #337: https://github.com/zaidhqdev-sys/GHM/pull/337, `fix(db): preserve business profile contract in Batch 4`. It is an isolated review request, not merged. The PR body records the Windows evidence as operator-reported and retains the production execution safety boundary.
+- No production migration execution, production writes, deployment, or infrastructure changes occurred. Batch 4 remains unapplied and unapproved for production execution.
+- The GitHub workflow-runs lookup immediately after PR creation returned no runs yet; CI status was therefore pending/not established at this handover update.
