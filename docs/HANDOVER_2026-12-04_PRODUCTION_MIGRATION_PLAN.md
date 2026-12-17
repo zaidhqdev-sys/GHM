@@ -3760,3 +3760,12 @@ Preserve this qualification as complete. Reconcile the current production execut
 - Final diff check passed; only `web/package-lock.json` is modified (6 insertions, 6 deletions); `web/package.json` has no diff.
 - Installed dependency tree was verified at Vite 6.4.6 and semver 6.3.2. Install-time audit reported zero vulnerabilities. Explicit audit remains outstanding because the previous registry request failed with `ECONNRESET`.
 - No commit or PR created yet. No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-17 — Explicit audit retry remains blocked by npm registry
+
+- Retried `npm audit --audit-level=moderate`; npm again failed to reach `https://registry.npmjs.org/-/npm/v1/security/advisories/bulk` with `ECONNRESET`. Exit code 1; no vulnerability report was returned.
+- This is distinct from the two successful npm audit operations already recorded: `npm audit fix --package-lock-only --ignore-scripts` reported 0 vulnerabilities, and subsequent `npm ci --ignore-scripts` also reported 0 vulnerabilities.
+- Clean install and installed versions verified: Vite 6.4.6, semver 6.3.2. Build passed; all 26 tests passed. Diff remains only the 12-line lockfile change; package.json unchanged; diff check passed.
+- Standalone audit status is explicitly UNVERIFIED due registry connectivity; do not represent the retry as a pass. The isolated security branch is still uncommitted; no PR created.
+- No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
