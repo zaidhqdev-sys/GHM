@@ -3817,3 +3817,15 @@ Preserve this qualification as complete. Reconcile the current production execut
 - Code review found no additional issue requiring a code change. PR #337 is ready for owner merge decision; it has NOT been merged by this task.
 - No production migration, production database write, Render deployment, secret/configuration change or infrastructure change occurred. Production Batch 3 ledger boundary remains the last recorded 117 rows. **Batch 4 production execution remains NOT APPROVED and must not be run without separate explicit owner authorization.**
 - Next action: owner decides whether to merge PR #337. If merged, verify the merge commit and record it. Keep Batch 4 execution separate and unapproved.
+
+
+## 2026-12-18 — PR #337 merged: Batch 4 Business Profile contract correction
+
+- Owner explicitly authorized proceeding after the completed exact-head review. Merged PR #337 using a normal merge commit, with expected head SHA guard `f7d01cdfabee758e8501e77622c45dd0c08d7a5d`.
+- PR: https://github.com/zaidhqdev-sys/GHM/pull/337
+- Merged commit: `cbea67b7b55e993fa51844be3cf1cf0f4b0a68c1`.
+- PR #337 was merged successfully; its Batch 4 source change is now on main. The merge includes only the reviewed three-file change: migration batch manifest checksum, migration `20261110265000_reconcile_business_profile_legacy_contract.sql`, and its contract test.
+- Exact-head qualification recorded immediately before merge: Actions run `50172400440`, `quality` and `web-quality` passed; Cloudflare Pages preview for `f7d01cd` succeeded. Review found no submitted review blockers or unresolved inline threads.
+- This merge is a source-code change only. It did NOT execute any production migration, write to the production database, alter the migration ledger, deploy/restart Render services, or change secrets/configuration/infrastructure.
+- Batch 4 production execution remains **NOT APPROVED**. Do not run Batch 4 or any production migration as a consequence of this merge; it requires separate explicit owner authorization and the established operational gate.
+- Next: verify current main and record the merged source state. Resume product-first work from current handovers; do not treat the merge or disposable PostgreSQL qualification as production application or end-to-end product verification.
