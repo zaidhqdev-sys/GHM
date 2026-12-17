@@ -3805,3 +3805,15 @@ Preserve this qualification as complete. Reconcile the current production execut
 - The refreshed head triggered new CI: Actions run `50172400440` with `quality` and `web-quality`; Cloudflare Pages is also running. At handover update time, both Actions jobs were queued and Cloudflare Pages was in progress. No green result is claimed yet.
 - The previous run's web audit failure was on the old synthetic merge commit based on pre-#338 main and reported Vite 6.4.5 / semver 6.3.1. The refreshed run is the authoritative check for the updated base.
 - No PR merge, production database change, migration execution, Render deployment, secret change or infrastructure change was made. **Batch 4 production execution remains NOT APPROVED.**
+
+
+## 2026-12-18 — PR #337 refreshed CI complete and code review
+
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` and this authoritative production migration handover before the review. Inspected PR #337's exact refreshed head, base, three-file diff, migration SQL, manifest checksum entry, contract test, PR comments, review submissions and review threads.
+- PR #337 remains open, unmerged and mergeable. Base is `main` at `df53e5385be12a9255494a9ad7c9f6672d71990f` (merged PR #338); refreshed head is `f7d01cdfabee758e8501e77622c45dd0c08d7a5d`.
+- Exact-head GitHub Actions run `50172400440` completed successfully. Both jobs passed: `web-quality` (including web build, tests and dependency audit) and `quality` (including the disposable PostgreSQL migration-prefix rehearsals, Business Profile gateway/compatibility qualification and test suite). All reported steps in both jobs completed successfully.
+- Cloudflare Pages posted a successful preview deployment for `f7d01cd` at `https://32be0b15.ghm-cu1.pages.dev`; branch preview: `https://fix-batch4-business-profile.ghm-cu1.pages.dev`.
+- PR review submissions: none. Inline review threads: none. The only PR comment is the successful Cloudflare Pages preview notification. The three-file change remains limited to the production migration batch manifest checksum, migration `20261110265000_reconcile_business_profile_legacy_contract.sql`, and its contract test. The migration's explicit rejection of `yearsInBusiness: null` matches the captured production legacy contract as recorded in the candidate commit rationale.
+- Code review found no additional issue requiring a code change. PR #337 is ready for owner merge decision; it has NOT been merged by this task.
+- No production migration, production database write, Render deployment, secret/configuration change or infrastructure change occurred. Production Batch 3 ledger boundary remains the last recorded 117 rows. **Batch 4 production execution remains NOT APPROVED and must not be run without separate explicit owner authorization.**
+- Next action: owner decides whether to merge PR #337. If merged, verify the merge commit and record it. Keep Batch 4 execution separate and unapproved.
