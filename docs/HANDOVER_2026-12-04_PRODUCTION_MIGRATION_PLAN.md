@@ -3711,3 +3711,15 @@ Preserve this qualification as complete. Reconcile the current production execut
 - Opened PR #337: https://github.com/zaidhqdev-sys/GHM/pull/337, `fix(db): preserve business profile contract in Batch 4`. It is an isolated review request, not merged. The PR body records the Windows evidence as operator-reported and retains the production execution safety boundary.
 - No production migration execution, production writes, deployment, or infrastructure changes occurred. Batch 4 remains unapplied and unapproved for production execution.
 - The GitHub workflow-runs lookup immediately after PR creation returned no runs yet; CI status was therefore pending/not established at this handover update.
+
+
+
+## 2026-12-17 — Batch 4 PR CI audit finding and local handover worktree
+
+- The operator created an isolated local worktree at `C:\\GHM-handover-sync` from `origin/docs/batch4-windows-readonly-handover-20261217`, HEAD `4895e357f7768a944a3a6055a2dc48b536faf5f6`. The operator's console output confirms the December 12 Batch 1 evidence correction and both December 17 Batch 4 entries are present. Existing candidate and stale-main worktrees were preserved; the new worktree was detached and clean.
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` (blob `1ec460fb070e771c485502dc7d4c65e360c7ab26`) and the latest handover branch before the CI follow-up. Main remained `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`; PR #336 and PR #337 remain open and unmerged.
+- PR #337 exact head remains `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655`; no candidate source or manifest files were changed in this follow-up. CI run `50165177156` / run 6095 is still in progress at this update.
+- Exact-head `web-quality` job failed only at `npm audit --audit-level=moderate`. The web build and all 26 web tests passed. Audit identified Vite `6.4.5` (critical GHSA-p4f5-76q4-ffq7; fixed in `6.4.6`) and semver `6.3.1` (moderate GHSA-rfgr-cjwv-66j6; fixed in `6.3.2`). The failure is in the existing web development dependency tree, not a production database or migration failure.
+- Existing PR #238 (`security(web): remediate Vite and Vitest dependency advisories`) is already merged; it fixed the advisories known at that time and passed its exact-head CI. The current findings are later advisories published after that remediation. No other open Vite/semver security PR or branch was found in the inspected repository PR/branch listing.
+- No dependency files, migration SQL, production database, secrets, Render services, deployment or infrastructure were changed. No PR was merged. Batch 4 production execution remains not approved.
+- Next action: prepare a separate, isolated web dependency security remediation (Vite >=6.4.6 and semver >=6.3.2), validate its lockfile/build/tests/audit on its exact head, then rerun PR #337 CI. Keep the dependency repair separate from the Batch 4 migration PR.
