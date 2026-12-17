@@ -3742,3 +3742,12 @@ Preserve this qualification as complete. Reconcile the current production execut
 - `web/package.json` SHA-256 remained exactly `201FE32739EC2246C1A6D0B6E6045F93373901CEE7FF3616EFAD74AF97D11EFD`; manifest unchanged. `git diff --check` passed.
 - `npm ls vite semver --all` returned `(empty)`, so installed dependency verification is not yet established. Next step is a clean `npm ci`, followed by explicit version, audit, build, and test checks.
 - No commit or PR created yet. No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-17 — Clean install and dependency verification
+
+- In isolated web security worktree, `npm ci --ignore-scripts` completed successfully, installing 95 packages; install-time audit reported 0 vulnerabilities.
+- `npm ls vite semver --all` confirmed installed `vite@6.4.6` and `semver@6.3.2` (including deduped Vite consumers).
+- The separate explicit `npm audit --audit-level=moderate` did not complete because the npm registry audit endpoint returned `ECONNRESET`; this is a network failure, not a vulnerability finding. The verification script stopped at this point, so build and tests were not run in that invocation.
+- Lockfile-only diff remains the sole repository change; `web/package.json` was unchanged. Next: run build and tests independently, then retry explicit audit when registry connectivity is available.
+- No commit or PR created. No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
