@@ -3649,3 +3649,219 @@ No Render, deployment, secret, credential or production change. Batch 1 remains 
 - Before any Batch 1 execution, inspect the existing complete ACL-audit artifact and its `derived_checks`, `limitations`, and TLS result; reconcile any unknowns against the exact runner preconditions. Confirm the current recovery window and the named operator/approver from existing owner/Render evidence. Do not assume these gates pass.
 - The runner's own exact legacy ACL fingerprint, ledger/checksum, allowlist, membership and batch-prefix assertions remain authoritative and must be allowed to fail closed.
 - No production migration has been executed in this task. No claim of Batch 1 completion or production authorization is made.
+
+
+## 2026-12-17 — Batch 4 Windows read-only qualification: PASS (operator-reported)
+
+**Evidence provenance:** This entry is based on the complete Windows console output pasted by the operator in the ChatGPT conversation. The evidence files listed below were not independently downloaded or inspected through the local operator machine. Do not overstate this as independent file-level verification. This records qualification only; it is not production execution approval.
+
+### Qualified candidate and Windows environment
+
+- Candidate repository: `C:\\GHM-batch4-candidate`.
+- Candidate commit: `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655`; parent: `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`; branch: `fix/batch4-business-profile-contract-20261215`.
+- Operator output reports the approved candidate HEAD, parent, branch, three approved changed files, their blobs, manifest blob/LF SHA-256, and all five Batch 4 migration checksums matched. Candidate worktree remained clean.
+- Windows 11 Home Single Language, PowerShell 5.1.26100.10248, 64-bit. Both outer and inner PowerShell parser checks reported zero errors.
+- Exact pinned files passed SHA-256 and size checks:
+  - Windows validation block: `c697e61de90f2ed9cba40957c002a27adf06d5b44ff8ea4a2efdb0f3fc70495f` (20,988 bytes).
+  - Production runner: `595a5fa031bb9ab91f6d8d8878b1d3659cd191133fc58f258ce13d45c0cd7bb6` (91,447 bytes).
+  - Read-only activity capture: `b8b69df5055077695fc27508074cb1bbe8892852e11afc09544b363009709aa4` (9,979 bytes).
+- Git 2.55.0 and Node 24.18.0/npm 11.16.0 were already installed; no installation occurred. The runner and capture already existed in `C:\\GHM-operator` with the pinned hashes.
+- Operator created a directory junction at `C:\\GHM-batch4-candidate\\node_modules` targeting `C:\\GHM-main-046c0585\\node_modules`. The junction target, `pg` version 8.23.0, and normalized package.json/package-lock.json equality were reported as passing. Git status remained clean.
+
+### Production read-only qualification
+
+- Environment gate passed; no contaminating process environment variables were reported.
+- Audit and migrator environment files were distinct, parsed successfully, identified `ghm_audit_login` and `ghm_migrator` against database `ghm_db`, and shared the expected Render database hostname. Credential values were not printed.
+- Read-only activity capture exited 0 over TLS to the primary. Its reported verdict passed: zero persistent foreign locks on `ghm.business`, zero waiting lock requests in sample 2, zero long visible transactions over the interval, zero prepared transactions, zero sessions with hidden state, and zero client sessions in sample 2. Reported server commits/rollbacks were 0.49/0.03 per second. This is a time-bounded observation, not a guarantee of future quiet or proof of no future blockers. The capture itself notes that pg_stat_activity visibility is limited for other users without `pg_read_all_stats`; `pg_locks` is the authoritative signal for relation locks on `ghm.business`.
+- Production preflight: 12/12 gate rows true.
+- Batch 3 boundary: production ledger 117 rows, ending `20261110250000`.
+- Production PostgreSQL version: major 18, `server_version_num=180007`; the runner's major-version gate passed against the actual database.
+- Migrator connection probe: TLS 1.3, `lock_timeout=5s`, `statement_timeout=1min`.
+- Read-only runner exited 0, accepted the fresh activity-capture evidence, and reported `READ-ONLY PHASE COMPLETE`.
+- Operator's final Windows summary reports all 65 gates passed and overall result PASS.
+
+### Evidence locations and explicit non-actions
+
+- Windows qualification evidence folder: `C:\\GHM-operator\\batch4\\windows-qualification-20261217T233142`.
+- Windows validation transcript: `C:\\GHM-operator\\batch4\\windows-validation-20261217T233143.txt`.
+- Read-only runner evidence folder: `C:\\GHM-operator\\batch4\\readonly-20261217T213218` (the runner's timestamp is UTC).
+- Junction evidence folder: `C:\\GHM-operator\\batch4\\junction-20261217T232800`.
+- The qualification did not pass `--execute`, create an execution marker, invoke `npm run migrate`, create an `execution-*` evidence folder, start a migration process, or write to the production database. Production ledger remained at 117 rows.
+- Operator-side filesystem changes were limited to the verified `node_modules` junction and the already-pinned runner/capture files staged in `C:\\GHM-operator`. No candidate source, manifest, migration or Git state was changed.
+
+### Limitations and remaining decision boundary
+
+- The activity capture is only a snapshot; quiet conditions must be rechecked immediately before any separately authorized execution. Preserve the five-second lock timeout and fail closed if a blocker appears.
+- Node 24.18.0 was already installed, so the validation block's pinned Node installer path was not exercised.
+- The PGP signature for Node's `SHASUMS256.txt` remains unverified.
+- Gateway runtime behaviour was not tested by this read-only qualification.
+- No claim is made here that Batch 4 has been applied, that a deployment occurred, or that gateway cutover is live.
+- **Batch 4 production execution remains NOT APPROVED.** A separate explicit owner authorization and final immediate pre-execution checks are required.
+
+### Next action
+
+Preserve this qualification as complete. Reconcile the current production execution procedure and operational timing from the latest authoritative handover and current repository/PR state. Do not repeat passed Windows or disposable-runner qualification without a specific changed input or failed gate. Do not execute Batch 4 without explicit owner authorization.
+
+
+## 2026-12-17 — Batch 4 candidate published and PR opened
+
+- After the Windows read-only qualification entry above, the operator published the exact qualified Batch 4 candidate commit to GitHub branch `fix/batch4-business-profile-contract-20261215` using a normal non-force push.
+- Candidate commit: `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655`; parent: `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`.
+- GitHub comparison at publication: `main` was the exact parent; candidate branch was one commit ahead and zero commits behind. The candidate diff contains exactly three files: `config/production-migration-batches.json`, `database/migrations/20261110265000_reconcile_business_profile_legacy_contract.sql`, and `src/db/business-profile-presentation-fields-migration-contract.test.ts`.
+- Opened PR #337: https://github.com/zaidhqdev-sys/GHM/pull/337, `fix(db): preserve business profile contract in Batch 4`. It is an isolated review request, not merged. The PR body records the Windows evidence as operator-reported and retains the production execution safety boundary.
+- No production migration execution, production writes, deployment, or infrastructure changes occurred. Batch 4 remains unapplied and unapproved for production execution.
+- The GitHub workflow-runs lookup immediately after PR creation returned no runs yet; CI status was therefore pending/not established at this handover update.
+
+
+
+## 2026-12-17 — Batch 4 PR CI audit finding and local handover worktree
+
+- The operator created an isolated local worktree at `C:\\GHM-handover-sync` from `origin/docs/batch4-windows-readonly-handover-20261217`, HEAD `4895e357f7768a944a3a6055a2dc48b536faf5f6`. The operator's console output confirms the December 12 Batch 1 evidence correction and both December 17 Batch 4 entries are present. Existing candidate and stale-main worktrees were preserved; the new worktree was detached and clean.
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` (blob `1ec460fb070e771c485502dc7d4c65e360c7ab26`) and the latest handover branch before the CI follow-up. Main remained `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`; PR #336 and PR #337 remain open and unmerged.
+- PR #337 exact head remains `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655`; no candidate source or manifest files were changed in this follow-up. CI run `50165177156` / run 6095 is still in progress at this update.
+- Exact-head `web-quality` job failed only at `npm audit --audit-level=moderate`. The web build and all 26 web tests passed. Audit identified Vite `6.4.5` (critical GHSA-p4f5-76q4-ffq7; fixed in `6.4.6`) and semver `6.3.1` (moderate GHSA-rfgr-cjwv-66j6; fixed in `6.3.2`). The failure is in the existing web development dependency tree, not a production database or migration failure.
+- Existing PR #238 (`security(web): remediate Vite and Vitest dependency advisories`) is already merged; it fixed the advisories known at that time and passed its exact-head CI. The current findings are later advisories published after that remediation. No other open Vite/semver security PR or branch was found in the inspected repository PR/branch listing.
+- No dependency files, migration SQL, production database, secrets, Render services, deployment or infrastructure were changed. No PR was merged. Batch 4 production execution remains not approved.
+- Next action: prepare a separate, isolated web dependency security remediation (Vite >=6.4.6 and semver >=6.3.2), validate its lockfile/build/tests/audit on its exact head, then rerun PR #337 CI. Keep the dependency repair separate from the Batch 4 migration PR.
+
+
+## 2026-12-17 — Isolated web dependency audit baseline
+
+- Created a separate local worktree at `C:\GHM-web-security-20261217`, branch `security/web-dependency-audit-20261217`, based on `origin/main` at `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`. Existing Batch 4 candidate, main, and handover worktrees were not modified.
+- Baseline `npm audit --json` in `web/` exited 1 and returned valid JSON: 2 vulnerabilities total (1 critical, 1 moderate).
+- `vite` is a direct dependency at 6.4.5; advisory range includes versions below 6.4.6. `semver` is transitive at 6.3.1; advisory range includes versions below 6.3.2. Both report a fix available.
+- No repository files were changed by the baseline audit; isolated worktree remained clean.
+- Planned remediation is a separate security-only change, targeting the web lockfile while preserving `web/package.json`; verify exact diff, clean install, build, tests, and audit before committing or opening a PR.
+- Batch 4 PR #337 remains separate. No production database, migration, Render service, deployment, secret, or infrastructure action was performed. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-17 — Web lockfile remediation prepared
+
+- In isolated worktree `C:\GHM-web-security-20261217` on `security/web-dependency-audit-20261217`, ran `npm audit fix --package-lock-only --ignore-scripts`.
+- The command reported 0 vulnerabilities. Diff is limited to `web/package-lock.json` (12 lines: 6 additions, 6 deletions): transitive `semver` 6.3.1 → 6.3.2 and direct `vite` 6.4.5 → 6.4.6.
+- `web/package.json` SHA-256 remained exactly `201FE32739EC2246C1A6D0B6E6045F93373901CEE7FF3616EFAD74AF97D11EFD`; manifest unchanged. `git diff --check` passed.
+- `npm ls vite semver --all` returned `(empty)`, so installed dependency verification is not yet established. Next step is a clean `npm ci`, followed by explicit version, audit, build, and test checks.
+- No commit or PR created yet. No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-17 — Clean install and dependency verification
+
+- In isolated web security worktree, `npm ci --ignore-scripts` completed successfully, installing 95 packages; install-time audit reported 0 vulnerabilities.
+- `npm ls vite semver --all` confirmed installed `vite@6.4.6` and `semver@6.3.2` (including deduped Vite consumers).
+- The separate explicit `npm audit --audit-level=moderate` did not complete because the npm registry audit endpoint returned `ECONNRESET`; this is a network failure, not a vulnerability finding. The verification script stopped at this point, so build and tests were not run in that invocation.
+- Lockfile-only diff remains the sole repository change; `web/package.json` was unchanged. Next: run build and tests independently, then retry explicit audit when registry connectivity is available.
+- No commit or PR created. No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-17 — Web build and test verification
+
+- After successful clean install, `npm run build` passed: TypeScript check and Vite 6.4.6 production build completed.
+- `npm test` passed: 4 test files, 26 tests.
+- Final diff check passed; only `web/package-lock.json` is modified (6 insertions, 6 deletions); `web/package.json` has no diff.
+- Installed dependency tree was verified at Vite 6.4.6 and semver 6.3.2. Install-time audit reported zero vulnerabilities. Explicit audit remains outstanding because the previous registry request failed with `ECONNRESET`.
+- No commit or PR created yet. No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-17 — Explicit audit retry remains blocked by npm registry
+
+- Retried `npm audit --audit-level=moderate`; npm again failed to reach `https://registry.npmjs.org/-/npm/v1/security/advisories/bulk` with `ECONNRESET`. Exit code 1; no vulnerability report was returned.
+- This is distinct from the two successful npm audit operations already recorded: `npm audit fix --package-lock-only --ignore-scripts` reported 0 vulnerabilities, and subsequent `npm ci --ignore-scripts` also reported 0 vulnerabilities.
+- Clean install and installed versions verified: Vite 6.4.6, semver 6.3.2. Build passed; all 26 tests passed. Diff remains only the 12-line lockfile change; package.json unchanged; diff check passed.
+- Standalone audit status is explicitly UNVERIFIED due registry connectivity; do not represent the retry as a pass. The isolated security branch is still uncommitted; no PR created.
+- No production database, migration, Render service, deployment, secret, or infrastructure action. Batch 4 production execution remains NOT APPROVED.
+
+
+## 2026-12-18 — Independent sandbox verification of the web lockfile fix; separate security PR #338 opened
+
+- Executor: Claude in a cloud sandbox (no access to the Windows worktree `C:\GHM-web-security-20261217`). Everything below was reproduced from GitHub `origin/main` (`a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`) in a separate scratch/worktree copy, not in the Windows worktree.
+- Branch state: `security/web-dependency-audit-20261217` exists only on the Windows machine; it was NOT found on GitHub. The handover branch `docs/batch4-windows-readonly-handover-20261217` is at `303a8066ae421d0d527aa9a7c7fc26c5ad7dbec9`; PR #337 head is still `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655`.
+- Reproduction: `npm audit fix --package-lock-only --ignore-scripts` on the `origin/main` web lockfile produced the same 12-line change (6+/6-): semver 6.3.1 → 6.3.2 and vite 6.4.5 → 6.4.6, with the registry integrity values for those versions. `web/package.json` unchanged (its LF blob hash is `4b2fd8ae…c46c7`; the CRLF form hashes to `201FE327…11EFD`, matching the operator-recorded Windows hash, so the file is consistent with `main`).
+- Sandbox results (Node v22.23.5, npm 10.9.9): baseline audit on the main lockfile = 2 vulnerabilities (1 critical vite, 1 moderate semver); after the fix, explicit `npm audit --audit-level=moderate` = 0 vulnerabilities, exit 0; `npm ci --ignore-scripts` OK; `npm ls` = vite 6.4.6 and semver 6.3.2; `npm run build` passed; `npm test` passed (4 files, 26 tests); `git diff --check` passed; only `web/package-lock.json` modified.
+- This is independent evidence that the lockfile fix clears both advisories, and that the Windows `ECONNRESET` on the audit endpoint is a transport problem on that machine, not a remaining vulnerability. A working supported audit invocation on the Windows machine has NOT been established; no TLS settings were changed.
+- Published on the owner's explicit instruction (2026-12-18 00:08 local), from the sandbox, as a NEW branch: `security/web-dependency-audit-20261218`, commit `12de532207fcf55ffded1a6ad81a55987ad05bc2` (parent `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`; one file: `web/package-lock.json`, 6+/6-). Normal non-force push.
+- Opened separate PR #338 against `main`: https://github.com/zaidhqdev-sys/GHM/pull/338 . Not merged; merge requires owner authorization. PR #337 and the Batch 4 candidate were not touched.
+- The operator's Windows worktree `C:\GHM-web-security-20261217` (branch `security/web-dependency-audit-20261217`, uncommitted lockfile change) was NOT changed and must NOT be pushed under the old branch name; that branch does not exist on GitHub. Its content equals the published change, so it can be discarded or left as is.
+- CI on the exact PR #338 head is recorded in the next entry once observed; it was not established at the time of this entry.
+- No production database, migration ledger, Render service, deployment or secret was touched. Batch 4 production execution remains NOT APPROVED.
+
+
+
+## 2026-12-18 — PR #338 merged: web dependency security lockfile fix
+
+- Owner reviewed and explicitly authorized merge of PR #338. Merged successfully using the merge-commit method.
+- PR: https://github.com/zaidhqdev-sys/GHM/pull/338
+- PR head: `12de532207fcf55ffded1a6ad81a55987ad05bc2`; base before merge: `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`.
+- Merge commit: `df53e5385be12a9255494a9ad7c9f6672d71990f`.
+- Exact-head CI on `12de532207fcf55ffded1a6ad81a55987ad05bc2` passed: `web-quality`, `quality`, and `Cloudflare Pages` (all completed with success).
+- Change remains isolated to `web/package-lock.json`: Vite 6.4.5 → 6.4.6 and semver 6.3.1 → 6.3.2; `web/package.json` unchanged. Independent sandbox audit reported zero vulnerabilities; clean install, build, and 26 tests passed.
+- This is a dependency/security source merge only. It does not represent a production deployment, database migration, or end-to-end product verification. No production database, migration ledger, Render service, secret, deployment or infrastructure was changed by the merge.
+- PR #337 / Batch 4 remains separate and unmerged. **Batch 4 production execution remains NOT APPROVED.**
+
+## 2026-12-18 — PR #337 refreshed against merged PR #338
+
+- Following the merge of PR #338, refreshed PR #337 (fix/batch4-business-profile-contract-20261215) against current main without force-pushing or changing the original PR candidate files.
+- New PR head: `f7d01cdfabee758e8501e77622c45dd0c08d7a5d`; two parents: original Batch 4 candidate `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655` and current main / PR #338 merge commit `df53e5385be12a9255494a9ad7c9f6672d71990f`.
+- GitHub confirms PR #337 remains open and unmerged, targets current main at `df53e5385be12a9255494a9ad7c9f6672d71990f`, and reports mergeable=true.
+- The refreshed head triggered new CI: Actions run `50172400440` with `quality` and `web-quality`; Cloudflare Pages is also running. At handover update time, both Actions jobs were queued and Cloudflare Pages was in progress. No green result is claimed yet.
+- The previous run's web audit failure was on the old synthetic merge commit based on pre-#338 main and reported Vite 6.4.5 / semver 6.3.1. The refreshed run is the authoritative check for the updated base.
+- No PR merge, production database change, migration execution, Render deployment, secret change or infrastructure change was made. **Batch 4 production execution remains NOT APPROVED.**
+
+
+## 2026-12-18 — PR #337 refreshed CI complete and code review
+
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md` and this authoritative production migration handover before the review. Inspected PR #337's exact refreshed head, base, three-file diff, migration SQL, manifest checksum entry, contract test, PR comments, review submissions and review threads.
+- PR #337 remains open, unmerged and mergeable. Base is `main` at `df53e5385be12a9255494a9ad7c9f6672d71990f` (merged PR #338); refreshed head is `f7d01cdfabee758e8501e77622c45dd0c08d7a5d`.
+- Exact-head GitHub Actions run `50172400440` completed successfully. Both jobs passed: `web-quality` (including web build, tests and dependency audit) and `quality` (including the disposable PostgreSQL migration-prefix rehearsals, Business Profile gateway/compatibility qualification and test suite). All reported steps in both jobs completed successfully.
+- Cloudflare Pages posted a successful preview deployment for `f7d01cd` at `https://32be0b15.ghm-cu1.pages.dev`; branch preview: `https://fix-batch4-business-profile.ghm-cu1.pages.dev`.
+- PR review submissions: none. Inline review threads: none. The only PR comment is the successful Cloudflare Pages preview notification. The three-file change remains limited to the production migration batch manifest checksum, migration `20261110265000_reconcile_business_profile_legacy_contract.sql`, and its contract test. The migration's explicit rejection of `yearsInBusiness: null` matches the captured production legacy contract as recorded in the candidate commit rationale.
+- Code review found no additional issue requiring a code change. PR #337 is ready for owner merge decision; it has NOT been merged by this task.
+- No production migration, production database write, Render deployment, secret/configuration change or infrastructure change occurred. Production Batch 3 ledger boundary remains the last recorded 117 rows. **Batch 4 production execution remains NOT APPROVED and must not be run without separate explicit owner authorization.**
+- Next action: owner decides whether to merge PR #337. If merged, verify the merge commit and record it. Keep Batch 4 execution separate and unapproved.
+
+
+## 2026-12-18 — PR #337 merged: Batch 4 Business Profile contract correction
+
+- Owner explicitly authorized proceeding after the completed exact-head review. Merged PR #337 using a normal merge commit, with expected head SHA guard `f7d01cdfabee758e8501e77622c45dd0c08d7a5d`.
+- PR: https://github.com/zaidhqdev-sys/GHM/pull/337
+- Merged commit: `cbea67b7b55e993fa51844be3cf1cf0f4b0a68c1`.
+- PR #337 was merged successfully; its Batch 4 source change is now on main. The merge includes only the reviewed three-file change: migration batch manifest checksum, migration `20261110265000_reconcile_business_profile_legacy_contract.sql`, and its contract test.
+- Exact-head qualification recorded immediately before merge: Actions run `50172400440`, `quality` and `web-quality` passed; Cloudflare Pages preview for `f7d01cd` succeeded. Review found no submitted review blockers or unresolved inline threads.
+- This merge is a source-code change only. It did NOT execute any production migration, write to the production database, alter the migration ledger, deploy/restart Render services, or change secrets/configuration/infrastructure.
+- Batch 4 production execution remains **NOT APPROVED**. Do not run Batch 4 or any production migration as a consequence of this merge; it requires separate explicit owner authorization and the established operational gate.
+- Next: verify current main and record the merged source state. Resume product-first work from current handovers; do not treat the merge or disposable PostgreSQL qualification as production application or end-to-end product verification.
+
+
+## 2026-12-18 — Post-merge mainline verification for PR #337
+
+- Re-read the governing objectives and this handover before the verification task. Queried the merged PR and merge commit, then fetched `config/production-migration-batches.json` directly from `main`.
+- GitHub reports PR #337 closed with `merged=true`; merge commit is `cbea67b7b55e993fa51844be3cf1cf0f4b0a68c1`.
+- Mainline manifest blob `ff43b43e9d0fbd86b3434a141610b55df39c1abf` contains migration `20261110265000`, name `reconcile_business_profile_legacy_contract`, with the merged candidate checksum `6a3486a72096efc95814f92d6e55fff9d0a50d0a96e10f7e9cdeb4d58ff40750`. This verifies the reviewed manifest correction is present on main.
+- This check verifies source on GitHub only. It does not establish that main has been deployed, that any migration has been applied, or that production ledger state changed.
+- No production database query/write, migration execution, Render deployment/restart, secret/configuration change or infrastructure action was performed. Batch 4 production execution remains **NOT APPROVED**.
+- Next task should return to the product-first objective: inspect current Connect and QuoteFlow authoritative handovers, current main branches, open/merged PRs and preserved work before choosing the smallest concrete launch-restoration task. Do not resume Batch 4 execution without separate explicit owner authorization.
+
+
+## 2026-12-18 — product-first recovery checkpoint: Render service state and product PRs
+
+- Re-read `docs/GHM_OBJECTIVES_AND_WORKING_RULES.md`, this production migration handover, and the Connect GHM backend migration handover before this task. Inspected current Connect PR #77, QuoteFlow PR #29, their changed files, exact heads, available review state, and current Render service metadata/events/deploy records. This was a read-only recovery diagnosis; no production or source mutation was performed except this handover record.
+
+### Current product repository checkpoints
+
+- Connect PR #77 remains open, draft, mergeable, and unmerged. Head `f9e96c6cbc0504fc7e859fedb60a16d35ec401d0`, base `main` at `a1e85d0cae1f87516ae653cb04f526c6957a98f7`. Its 23-command quality workflow run `47771857076` passed on the exact head; Vercel preview reported Ready. No submitted GitHub reviews or unresolved inline review threads. It removes `lib_supabase.js` and `@supabase/supabase-js`, routes Analytics/Trust/Relationships/Outcomes/Capability admin/Commercial launch-state screens to existing GHM resource routes, and keeps trial/subscription/checkout/AI paths fail-closed. Its own handover explicitly says the GHM production Resource API is not qualified and the source merge is not a deployment. PR remains draft; do not merge/deploy as part of this diagnostic task.
+- QuoteFlow PR #29 remains open, non-draft, mergeable and unmerged. Head `9f782bbb4acccea11b9be8248f110a714c464f58`, base `main` at `5019ab0726afeb9e64cc470b08a1dac809d11b9e`. It changes only `.github/workflows/android-preview.yml` and the README/handover record. The recorded workflow-dispatch run `48757639907` built and uploaded the standalone preview release APK; artifact `16511120340` was retained for seven days and its recorded expiry was 2026-12-18T10:01:09Z. It was not downloaded, hash/signature inspected, installed or device-tested. Sign-in remains unavailable until the production Auth Issuer is ready. No PR reviews or comments were returned. Do not treat this workflow change or old artifact as a usable product release.
+- QuoteFlow main README still records the Android distribution pause: the old APK was withdrawn after the GHM backend switch; re-release requires a qualified live Auth Issuer and Resource API plus real-device workflow validation. QuoteFlow's operational data remains device-local. Paid-service legal acceptance is not a free early-access prerequisite.
+
+### Read-only Render observations (workspace ZAID Technologies)
+
+- Existing services remain on the Free plan, branch `main`, `autoDeploy=no`, and are not suspended: Auth Issuer `srv-dc3nfr59el5s73923deg`, Actor Gateway `srv-dc09scl9el5s73fdgj1g`, Internal Runtime `srv-damupsek1f9s73eq8kkg`. No new infrastructure was created.
+- Auth Issuer's latest listed deploy `dep-dc8kp1c9v7es739geo3g` ended `update_failed` on 2026-12-03 11:04:10Z, after a successful build; event reason records non-zero process exit. Its deploy list also contains several earlier failed starts. Render log query for the available Dec 1–17 window returned no Auth Issuer logs, so the exact current startup exception is not independently available from Render logs in this check.
+- Actor Gateway's latest listed deploy `dep-dc9tr4vlk1mc738et0jg` ended `update_failed` on 2026-12-05 09:47:36Z, after a successful build; event reason records non-zero process exit. Its available Render log query returned no logs for the recorded failure window. Do not infer the exact current exception from the event alone.
+- Internal Runtime's latest failed deploy `dep-dc8tdq2vcj2c7394pi3g` ended `update_failed` on 2026-12-03 20:54:41Z after a successful build, with non-zero process exit. Its last listed live deploy remains `dep-dbpmv8jrjlhs73abkli0`, commit `c7cf1ebaf4db5912983bfa45bd42747c0854cfaf` (2026-11-10). Runtime application logs show process startup and `GHM Core Engine listening on port 10000` on Dec 13, 16 and 17; this proves those process-start log events only, not current health or successful authenticated requests. The Dec 3 failed-deploy logs were not available in the queried window.
+- All three services have health-check paths configured (`/readyz` for Issuer; `/healthz` for Gateway and Runtime). This check did not obtain a reliable live HTTP/health response, environment variable values, secret values, or running process connection identity. No Render deploy, restart, environment change, secret update, DB query/write, migration or role/ACL operation was performed.
+
+### Recovery decision and next bounded action
+
+- Do not trigger deployments yet. The three service start failures need source-backed, non-secret environment-key reconciliation and exact current deploy/startup evidence first. Render's missing retained logs mean the next diagnostic should use the existing service configuration and committed startup validators/diagnostic source, without exposing secret values. Keep the existing services and Free plan; no new paid infrastructure.
+- Prioritize the smallest Runtime startup prerequisite correction, then Actor Gateway and Auth Issuer in dependency order, validating each service's readiness and authenticated route contract before moving to product live smoke tests. Do not bypass required security environment/attestation gates or substitute a direct database path.
+- Connect PR #77 remains a source candidate, not approved for merge or production deployment. QuoteFlow PR #29 remains a preview workflow candidate; its artifact has expired and sign-in is not ready.
+- Production database ledger remains at the previously recorded Batch 3 boundary (117 rows). PR #337's Batch 4 source merge did not apply migrations. Batch 4 production execution remains **NOT APPROVED**; this task grants no migration, deployment, restart, secret/configuration or infrastructure authorization.
