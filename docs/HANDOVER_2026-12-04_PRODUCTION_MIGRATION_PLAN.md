@@ -3649,3 +3649,55 @@ No Render, deployment, secret, credential or production change. Batch 1 remains 
 - Before any Batch 1 execution, inspect the existing complete ACL-audit artifact and its `derived_checks`, `limitations`, and TLS result; reconcile any unknowns against the exact runner preconditions. Confirm the current recovery window and the named operator/approver from existing owner/Render evidence. Do not assume these gates pass.
 - The runner's own exact legacy ACL fingerprint, ledger/checksum, allowlist, membership and batch-prefix assertions remain authoritative and must be allowed to fail closed.
 - No production migration has been executed in this task. No claim of Batch 1 completion or production authorization is made.
+
+
+## 2026-12-17 — Batch 4 Windows read-only qualification: PASS (operator-reported)
+
+**Evidence provenance:** This entry is based on the complete Windows console output pasted by the operator in the ChatGPT conversation. The evidence files listed below were not independently downloaded or inspected through the local operator machine. Do not overstate this as independent file-level verification. This records qualification only; it is not production execution approval.
+
+### Qualified candidate and Windows environment
+
+- Candidate repository: `C:\\GHM-batch4-candidate`.
+- Candidate commit: `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655`; parent: `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`; branch: `fix/batch4-business-profile-contract-20261215`.
+- Operator output reports the approved candidate HEAD, parent, branch, three approved changed files, their blobs, manifest blob/LF SHA-256, and all five Batch 4 migration checksums matched. Candidate worktree remained clean.
+- Windows 11 Home Single Language, PowerShell 5.1.26100.10248, 64-bit. Both outer and inner PowerShell parser checks reported zero errors.
+- Exact pinned files passed SHA-256 and size checks:
+  - Windows validation block: `c697e61de90f2ed9cba40957c002a27adf06d5b44ff8ea4a2efdb0f3fc70495f` (20,988 bytes).
+  - Production runner: `595a5fa031bb9ab91f6d8d8878b1d3659cd191133fc58f258ce13d45c0cd7bb6` (91,447 bytes).
+  - Read-only activity capture: `b8b69df5055077695fc27508074cb1bbe8892852e11afc09544b363009709aa4` (9,979 bytes).
+- Git 2.55.0 and Node 24.18.0/npm 11.16.0 were already installed; no installation occurred. The runner and capture already existed in `C:\\GHM-operator` with the pinned hashes.
+- Operator created a directory junction at `C:\\GHM-batch4-candidate\\node_modules` targeting `C:\\GHM-main-046c0585\\node_modules`. The junction target, `pg` version 8.23.0, and normalized package.json/package-lock.json equality were reported as passing. Git status remained clean.
+
+### Production read-only qualification
+
+- Environment gate passed; no contaminating process environment variables were reported.
+- Audit and migrator environment files were distinct, parsed successfully, identified `ghm_audit_login` and `ghm_migrator` against database `ghm_db`, and shared the expected Render database hostname. Credential values were not printed.
+- Read-only activity capture exited 0 over TLS to the primary. Its reported verdict passed: zero persistent foreign locks on `ghm.business`, zero waiting lock requests in sample 2, zero long visible transactions over the interval, zero prepared transactions, zero sessions with hidden state, and zero client sessions in sample 2. Reported server commits/rollbacks were 0.49/0.03 per second. This is a time-bounded observation, not a guarantee of future quiet or proof of no future blockers. The capture itself notes that pg_stat_activity visibility is limited for other users without `pg_read_all_stats`; `pg_locks` is the authoritative signal for relation locks on `ghm.business`.
+- Production preflight: 12/12 gate rows true.
+- Batch 3 boundary: production ledger 117 rows, ending `20261110250000`.
+- Production PostgreSQL version: major 18, `server_version_num=180007`; the runner's major-version gate passed against the actual database.
+- Migrator connection probe: TLS 1.3, `lock_timeout=5s`, `statement_timeout=1min`.
+- Read-only runner exited 0, accepted the fresh activity-capture evidence, and reported `READ-ONLY PHASE COMPLETE`.
+- Operator's final Windows summary reports all 65 gates passed and overall result PASS.
+
+### Evidence locations and explicit non-actions
+
+- Windows qualification evidence folder: `C:\\GHM-operator\\batch4\\windows-qualification-20261217T233142`.
+- Windows validation transcript: `C:\\GHM-operator\\batch4\\windows-validation-20261217T233143.txt`.
+- Read-only runner evidence folder: `C:\\GHM-operator\\batch4\\readonly-20261217T213218` (the runner's timestamp is UTC).
+- Junction evidence folder: `C:\\GHM-operator\\batch4\\junction-20261217T232800`.
+- The qualification did not pass `--execute`, create an execution marker, invoke `npm run migrate`, create an `execution-*` evidence folder, start a migration process, or write to the production database. Production ledger remained at 117 rows.
+- Operator-side filesystem changes were limited to the verified `node_modules` junction and the already-pinned runner/capture files staged in `C:\\GHM-operator`. No candidate source, manifest, migration or Git state was changed.
+
+### Limitations and remaining decision boundary
+
+- The activity capture is only a snapshot; quiet conditions must be rechecked immediately before any separately authorized execution. Preserve the five-second lock timeout and fail closed if a blocker appears.
+- Node 24.18.0 was already installed, so the validation block's pinned Node installer path was not exercised.
+- The PGP signature for Node's `SHASUMS256.txt` remains unverified.
+- Gateway runtime behaviour was not tested by this read-only qualification.
+- No claim is made here that Batch 4 has been applied, that a deployment occurred, or that gateway cutover is live.
+- **Batch 4 production execution remains NOT APPROVED.** A separate explicit owner authorization and final immediate pre-execution checks are required.
+
+### Next action
+
+Preserve this qualification as complete. Reconcile the current production execution procedure and operational timing from the latest authoritative handover and current repository/PR state. Do not repeat passed Windows or disposable-runner qualification without a specific changed input or failed gate. Do not execute Batch 4 without explicit owner authorization.
