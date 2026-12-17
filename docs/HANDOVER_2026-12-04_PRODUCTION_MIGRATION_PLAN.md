@@ -3796,3 +3796,12 @@ Preserve this qualification as complete. Reconcile the current production execut
 - Change remains isolated to `web/package-lock.json`: Vite 6.4.5 → 6.4.6 and semver 6.3.1 → 6.3.2; `web/package.json` unchanged. Independent sandbox audit reported zero vulnerabilities; clean install, build, and 26 tests passed.
 - This is a dependency/security source merge only. It does not represent a production deployment, database migration, or end-to-end product verification. No production database, migration ledger, Render service, secret, deployment or infrastructure was changed by the merge.
 - PR #337 / Batch 4 remains separate and unmerged. **Batch 4 production execution remains NOT APPROVED.**
+
+## 2026-12-18 — PR #337 refreshed against merged PR #338
+
+- Following the merge of PR #338, refreshed PR #337 (fix/batch4-business-profile-contract-20261215) against current main without force-pushing or changing the original PR candidate files.
+- New PR head: `f7d01cdfabee758e8501e77622c45dd0c08d7a5d`; two parents: original Batch 4 candidate `cc574e9cbacf2aee932ef0dda8d3f9540b7b2655` and current main / PR #338 merge commit `df53e5385be12a9255494a9ad7c9f6672d71990f`.
+- GitHub confirms PR #337 remains open and unmerged, targets current main at `df53e5385be12a9255494a9ad7c9f6672d71990f`, and reports mergeable=true.
+- The refreshed head triggered new CI: Actions run `50172400440` with `quality` and `web-quality`; Cloudflare Pages is also running. At handover update time, both Actions jobs were queued and Cloudflare Pages was in progress. No green result is claimed yet.
+- The previous run's web audit failure was on the old synthetic merge commit based on pre-#338 main and reported Vite 6.4.5 / semver 6.3.1. The refreshed run is the authoritative check for the updated base.
+- No PR merge, production database change, migration execution, Render deployment, secret change or infrastructure change was made. **Batch 4 production execution remains NOT APPROVED.**
