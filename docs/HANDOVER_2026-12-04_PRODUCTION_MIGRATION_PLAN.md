@@ -3783,3 +3783,16 @@ Preserve this qualification as complete. Reconcile the current production execut
 - The operator's Windows worktree `C:\GHM-web-security-20261217` (branch `security/web-dependency-audit-20261217`, uncommitted lockfile change) was NOT changed and must NOT be pushed under the old branch name; that branch does not exist on GitHub. Its content equals the published change, so it can be discarded or left as is.
 - CI on the exact PR #338 head is recorded in the next entry once observed; it was not established at the time of this entry.
 - No production database, migration ledger, Render service, deployment or secret was touched. Batch 4 production execution remains NOT APPROVED.
+
+
+
+## 2026-12-18 — PR #338 merged: web dependency security lockfile fix
+
+- Owner reviewed and explicitly authorized merge of PR #338. Merged successfully using the merge-commit method.
+- PR: https://github.com/zaidhqdev-sys/GHM/pull/338
+- PR head: `12de532207fcf55ffded1a6ad81a55987ad05bc2`; base before merge: `a6ced8d071c0362eb98dfc0dfc1f86c23fd4ab2e`.
+- Merge commit: `df53e5385be12a9255494a9ad7c9f6672d71990f`.
+- Exact-head CI on `12de532207fcf55ffded1a6ad81a55987ad05bc2` passed: `web-quality`, `quality`, and `Cloudflare Pages` (all completed with success).
+- Change remains isolated to `web/package-lock.json`: Vite 6.4.5 → 6.4.6 and semver 6.3.1 → 6.3.2; `web/package.json` unchanged. Independent sandbox audit reported zero vulnerabilities; clean install, build, and 26 tests passed.
+- This is a dependency/security source merge only. It does not represent a production deployment, database migration, or end-to-end product verification. No production database, migration ledger, Render service, secret, deployment or infrastructure was changed by the merge.
+- PR #337 / Batch 4 remains separate and unmerged. **Batch 4 production execution remains NOT APPROVED.**
