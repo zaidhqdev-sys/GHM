@@ -3829,3 +3829,13 @@ Preserve this qualification as complete. Reconcile the current production execut
 - This merge is a source-code change only. It did NOT execute any production migration, write to the production database, alter the migration ledger, deploy/restart Render services, or change secrets/configuration/infrastructure.
 - Batch 4 production execution remains **NOT APPROVED**. Do not run Batch 4 or any production migration as a consequence of this merge; it requires separate explicit owner authorization and the established operational gate.
 - Next: verify current main and record the merged source state. Resume product-first work from current handovers; do not treat the merge or disposable PostgreSQL qualification as production application or end-to-end product verification.
+
+
+## 2026-12-18 — Post-merge mainline verification for PR #337
+
+- Re-read the governing objectives and this handover before the verification task. Queried the merged PR and merge commit, then fetched `config/production-migration-batches.json` directly from `main`.
+- GitHub reports PR #337 closed with `merged=true`; merge commit is `cbea67b7b55e993fa51844be3cf1cf0f4b0a68c1`.
+- Mainline manifest blob `ff43b43e9d0fbd86b3434a141610b55df39c1abf` contains migration `20261110265000`, name `reconcile_business_profile_legacy_contract`, with the merged candidate checksum `6a3486a72096efc95814f92d6e55fff9d0a50d0a96e10f7e9cdeb4d58ff40750`. This verifies the reviewed manifest correction is present on main.
+- This check verifies source on GitHub only. It does not establish that main has been deployed, that any migration has been applied, or that production ledger state changed.
+- No production database query/write, migration execution, Render deployment/restart, secret/configuration change or infrastructure action was performed. Batch 4 production execution remains **NOT APPROVED**.
+- Next task should return to the product-first objective: inspect current Connect and QuoteFlow authoritative handovers, current main branches, open/merged PRs and preserved work before choosing the smallest concrete launch-restoration task. Do not resume Batch 4 execution without separate explicit owner authorization.
