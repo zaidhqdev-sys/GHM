@@ -1,0 +1,136 @@
+
+== default behaviour on this clone's role graph
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner (directly or through another role); role ghm_db
+PASS T13.0 default refusal: ghm_db_user (ADMIN OPTION on the owner) and ghm_app_user (member of ghm_db_user) can reach ghm_schema_owner; nothing written, no intent record  -> role ghm_app_user is a member of the table owner (directly or through another role) ; role ghm_db_user is a member of the table owner (directly or through anoth
+
+== empty-table scenarios
+   [tool provision attestation] exit=2 outcome=FAILED_NOT_COMMITTED commit_state=rolled_back reason=Induced test fault after write
+PASS T17 induced post-write failure rolls back (provision, empty table)  -> rows=0
+   [tool provision attestation] exit=5 outcome=COMMIT_OUTCOME_UNKNOWN commit_state=unknown reason=COMMIT was sent but its outcome is UNKNOWN (connection or server error). The change may or may not be applied. Do NOT retry. Run --action reconcile wi
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Unreconciled intent record(s) exist for this secret and database (gateway-secret-provision-attestation-ab8718b4-3be0-4d5d-b78a-ff29bdc25d80.intent.jso
+PASS T19a uncertain commit (request lost): exit 5, UNKNOWN (never "rolled back"), mutation not auto-retried, further mutation blocked  -> rows=0
+   [tool reconcile attestation] exit=0 outcome=RECONCILED_NOT_COMMITTED commit_state=not_applicable_read_only reason=
+PASS T19b read-only reconciliation classifies the lost-request case as NOT_COMMITTED and settles the intent
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=That intent already has final or reconcile evidence
+PASS T19b2 reconciling the same intent twice is refused
+
+== provisioning
+   [tool provision capability] exit=0 outcome=PROVISIONED commit_state=committed reason=
+PASS T01 valid capability provisioning against the six-argument verifier  -> fp=1c0314eed57603c8
+   [tool provision attestation] exit=0 outcome=PROVISIONED commit_state=committed reason=
+PASS T02 valid attestation provisioning against its verifier  -> fp=907325d670a5e7d7
+PASS T01b final evidence records the checks actually performed (privilege inspection, logging checks) and no unconditional logging claim
+   [tool provision attestation] exit=3 outcome=EXISTING_SECRET_NOT_REPLACED commit_state=rolled_back reason=A secret already exists; it was NOT replaced. Rotation is a separate, explicitly authorised action.
+PASS T14 provision refuses an existing secret without replacement
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+   [tool verify attestation] exit=2 outcome=MISMATCH commit_state=not_applicable_read_only reason=Supplied secret does NOT match the database value
+PASS T14b verify MATCH for the provisioned value and MISMATCH for another
+   [tool status attestation] exit=0 outcome=STATUS commit_state=not_applicable_read_only reason=
+PASS T14c status shows row count and fingerprint only
+
+== signer interoperability
+PASS T03 production TS capability signer (Batch 5 v2) accepted by the real verifier
+PASS T04 production TS storage-attestation signer accepted by the real verifier
+PASS T05 wrong secret rejected for both secret types  -> Actor assertion signature invalid | Storage provider attestation signature invalid
+PASS T06 replay rejected (capability and attestation)  -> Actor assertion replay detected | Storage provider attestation replay detected
+PASS T07 context, operation and actor substitution rejected; matching context accepted (capability v2 and attestation)  -> all substitutions -> signature invalid
+PASS T08 legacy capability v1 payload rejected; old 5-argument verifier absent
+PASS T09 stale (-120 s) and future (+120 s) assertions rejected (capability and attestation)  -> Actor assertion expired | Storage provider attestation expired
+PASS T10 disabled actor rejected despite a valid signature  -> Active actor account required
+PASS T11 session_user identity enforced, including the SET ROLE case (capability and attestation)  -> Invalid actor assertion | Invalid actor assertion | Invalid storage provider attestation
+PASS T12 application roles and PUBLIC are denied on both secret tables; runtime cannot execute the verifier  -> permission denied for function assert_actor_gateway_capability
+
+== privilege drift (each case: refusal, then revert, then verify MATCH again)
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective TRUNCATE; ACL entry for probe_app: TRUNCATE
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.1 drift detected: TRUNCATE granted to a probe role  -> role probe_app has effective TRUNCATE ; ACL entry for probe_app: TRUNCATE
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_grp has effective SELECT/column SELECT; role probe_member has effective SELECT/column
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.2 drift detected: SELECT inherited through group membership  -> role probe_grp has effective SELECT/column SELECT ; role probe_member has effective SELECT/column SELECT ; ACL entry for
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_actor_gateway has effective SELECT/column SELECT; role ghm_app_user has effective SELEC
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.3 drift detected: PUBLIC SELECT  -> role ghm_actor_gateway has effective SELECT/column SELECT ; role ghm_app_user has effective SELECT/column SELECT ; role 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective column SELECT; column-level ACLs exist on the secret table
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.4 drift detected: column-level SELECT(secret)  -> role probe_app has effective column SELECT ; column-level ACLs exist on the secret table
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective REFERENCES/TRIGGER/column REFERENCES; ACL entry for probe_app: REFE
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.5 drift detected: REFERENCES and TRIGGER  -> role probe_app has effective REFERENCES/TRIGGER/column REFERENCES ; ACL entry for probe_app: REFERENCES ; ACL entry for 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective SELECT/column SELECT
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.6 drift detected: membership in pg_read_all_data  -> role probe_app has effective SELECT/column SELECT
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN/co
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.7 drift detected: inherited membership in the table owner  -> role probe_app has effective SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN/column SELECT/column INSER
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app is a member of the table owner (directly or through another role)
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.8 drift detected: SET-capable (non-inheriting) membership in the table owner  -> role probe_app is a member of the table owner (directly or through another role)
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: user triggers exist on the secret table
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.9 drift detected: user trigger on the secret table  -> user triggers exist on the secret table
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: the secret table is published to logical replication (table, ALL TABLES or schema publication)
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.10 drift detected: logical-replication publication  -> the secret table is published to logical replication (table, ALL TABLES or schema publication)
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier function is executable by PUBLIC, ghm_runtime or ghm_migrator; verifier EXECUTE for ghm
+   [tool verify attestation] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.11 drift detected: verifier executable by PUBLIC  -> verifier function is executable by PUBLIC, ghm_runtime or ghm_migrator ; verifier EXECUTE for ghm_actor_gateway differs 
+   [tool verify capability] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective TRUNCATE; ACL entry for probe_app: TRUNCATE
+   [tool verify capability] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.12 drift detected: capability table: TRUNCATE to a probe role  -> role probe_app has effective TRUNCATE ; ACL entry for probe_app: TRUNCATE
+
+== rotation
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--rotation-approval-ref (operator audit reference) is required for rotate
+PASS T15a rotate refused without a rotation audit reference
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+PASS T15b rotate refused without the current fingerprint
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Current fingerprint does not match --expect-current-fingerprint; refusing rotation
+PASS T15c rotate refused on a wrong current fingerprint; DB unchanged
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=New secret equals the current secret; nothing to rotate
+PASS T15d rotate to the identical secret refused
+   [tool rotate attestation] exit=0 outcome=ROTATED commit_state=committed reason=
+PASS T16a successful attestation rotation
+   [tool rotate capability] exit=0 outcome=ROTATED commit_state=committed reason=
+PASS T16b successful capability rotation
+PASS T16c after rotation the new secrets verify and the old secrets are rejected (both types, production signers)
+
+== evidence-write failure and uncertain commit (rotate)
+   [tool rotate attestation] exit=4 outcome=COMMITTED_EVIDENCE_INCOMPLETE commit_state=committed reason=[COMMITTED but final evidence could not be written; the intent record is the audit trail: run --action reconcile]
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Unreconciled intent record(s) exist for this secret and database (gateway-secret-rotate-attestation-57eb63b1-10ea-437a-a9ad-cc77edcc7059.intent.json);
+PASS T18 final-evidence write failure after commit: COMMITTED_EVIDENCE_INCOMPLETE (exit 4), DB committed, intent left dangling and blocks the next mutation  -> fp matches new value; Unreconciled intent record(s) exist for this secret and data
+   [tool reconcile attestation] exit=0 outcome=RECONCILED_COMMITTED_MATCHES_INTENT commit_state=not_applicable_read_only reason=
+PASS T18b reconcile settles it as COMMITTED_MATCHES_INTENT
+   [tool rotate attestation] exit=5 outcome=COMMIT_OUTCOME_UNKNOWN commit_state=unknown reason=COMMIT was sent but its outcome is UNKNOWN (connection or server error). The change may or may not be applied. Do NOT retry. Run --action reconcile wi
+   [tool reconcile attestation] exit=0 outcome=RECONCILED_COMMITTED_MATCHES_INTENT commit_state=not_applicable_read_only reason=
+PASS T19c uncertain commit where the COMMIT actually applied: exit 5 UNKNOWN, no retry, reconcile reports COMMITTED_MATCHES_INTENT
+   [tool rotate attestation] exit=5 outcome=COMMIT_OUTCOME_UNKNOWN commit_state=unknown reason=COMMIT was sent but its outcome is UNKNOWN (connection or server error). The change may or may not be applied. Do NOT retry. Run --action reconcile wi
+   [tool reconcile attestation] exit=0 outcome=RECONCILED_NOT_COMMITTED commit_state=not_applicable_read_only reason=
+PASS T19d uncertain commit where COMMIT never arrived: exit 5 UNKNOWN, DB unchanged, reconcile reports NOT_COMMITTED
+   [tool rotate attestation] exit=2 outcome=FAILED_NOT_COMMITTED commit_state=rolled_back reason=Induced test fault after write
+PASS T17b induced post-write failure on rotate rolls back and leaves the prior value
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=That intent already has final or reconcile evidence
+PASS T19e reconcile cannot be repeated and never mutates (row count and fingerprint identical before/after)
+   [tool reconcile capability] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+PASS T19f reconcile refuses an intent file that belongs to another secret
+
+== unsafe logging configuration
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Server statement/parameter logging could capture the secret (log_statement); refusing
+PASS T20.log_statement='all' refused when log_statement='all'; DB unchanged; evidence names the failing check
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Server statement/parameter logging could capture the secret (log_statement); refusing
+PASS T20.log_statement='mod' refused when log_statement='mod'; DB unchanged; evidence names the failing check
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Server statement/parameter logging could capture the secret (log_min_duration_statement); refusing
+PASS T20.log_min_duration_statement=0 refused when log_min_duration_statement=0; DB unchanged; evidence names the failing check
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Server statement/parameter logging could capture the secret (log_min_duration_sample); refusing
+PASS T20.log_min_duration_sample=0 refused when log_min_duration_sample=0; DB unchanged; evidence names the failing check
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Server statement/parameter logging could capture the secret (log_parameter_max_length_on_error); refusing
+PASS T20.log_parameter_max_length_on_error=-1 refused when log_parameter_max_length_on_error=-1; DB unchanged; evidence names the failing check
+
+== secret file handling
+   [tool check-secret-file attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Secret file must not be accessible to group or others (chmod 600)
+   [tool check-secret-file attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Secret file could not be opened (missing, unreadable or a symlink)
+   [tool check-secret-file attestation] exit=0 outcome=SECRET_FILE_OK commit_state=not_started reason=
+   [tool check-secret-file attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Secret must be canonical Base64 of exactly 32 bytes
+PASS T21a POSIX secret file: 0644 refused, symlink refused, 0600 accepted, malformed content refused (no DB connection)
+NOT RUN T21b Windows secret-file ACL check on a real Windows PowerShell 5.1 host  -> no Windows runner here; the icacls parser and policy are covered only by SIMULATED unit tests; operator-side qualification is documented in the handover
+INFO HARNESS no rehearsal-only EXECUTE grant remains on the attestation verifier  -> a harness-only EXECUTE grant on the attestation verifier is applied around each signer call and revoked immediately after
+
+TOTAL PASS=53 FAIL=0 NOT_RUN=1

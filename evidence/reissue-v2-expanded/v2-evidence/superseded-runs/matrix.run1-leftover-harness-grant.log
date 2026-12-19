@@ -1,0 +1,119 @@
+
+== default behaviour on this clone's role graph
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner (directly or through another role); role ghm_db
+PASS T13.0 default refusal: ghm_db_user (ADMIN OPTION on the owner) and ghm_app_user (member of ghm_db_user) can reach ghm_schema_owner; nothing written, no intent record  -> role ghm_app_user is a member of the table owner (directly or through another role) ; role ghm_db_user is a member of the table owner (directly or through anoth
+
+== empty-table scenarios
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T17 induced post-write failure rolls back (provision, empty table)  -> rows=0
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T19a uncertain commit (request lost): exit 5, UNKNOWN (never "rolled back"), mutation not auto-retried, further mutation blocked  -> rows=0
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19b read-only reconciliation classifies the lost-request case as NOT_COMMITTED and settles the intent
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19b2 reconciling the same intent twice is refused
+
+== provisioning
+   [tool provision capability] exit=0 outcome=PROVISIONED commit_state=committed reason=
+PASS T01 valid capability provisioning against the six-argument verifier  -> fp=67c7e56de6440d5a
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T02 valid attestation provisioning against its verifier  -> fp=null
+PASS T01b final evidence records the checks actually performed (privilege inspection, logging checks) and no unconditional logging claim
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T14 provision refuses an existing secret without replacement
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T14b verify MATCH for the provisioned value and MISMATCH for another
+   [tool status attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T14c status shows row count and fingerprint only
+
+== signer interoperability
+PASS T03 production TS capability signer (Batch 5 v2) accepted by the real verifier
+FAIL T04 production TS storage-attestation signer accepted by the real verifier
+FAIL T05 wrong secret rejected for both secret types  -> Actor assertion signature invalid | Storage provider attestation verifier is not provisioned
+FAIL T06 replay rejected (capability and attestation)  -> Actor assertion replay detected | Storage provider attestation verifier is not provisioned
+FAIL T07 context, operation and actor substitution rejected; matching context accepted (capability v2 and attestation)  -> all substitutions -> signature invalid
+PASS T08 legacy capability v1 payload rejected; old 5-argument verifier absent
+PASS T09 stale (-120 s) and future (+120 s) assertions rejected (capability and attestation)  -> Actor assertion expired | Storage provider attestation expired
+PASS T10 disabled actor rejected despite a valid signature  -> Active actor account required
+PASS T11 session_user identity enforced, including the SET ROLE case (capability and attestation)  -> Invalid actor assertion | Invalid actor assertion | Invalid storage provider attestation
+PASS T12 application roles and PUBLIC are denied on both secret tables; runtime cannot execute the verifier  -> permission denied for function assert_actor_gateway_capability
+
+== privilege drift (each case: refusal, then revert, then verify MATCH again)
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective TRUNCATE; ACL entry for probe_app: TRUNCATE; verifier EXECUTE for g
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.1 drift detected: TRUNCATE granted to a probe role  -> role probe_app has effective TRUNCATE ; ACL entry for probe_app: TRUNCATE ; verifier EXECUTE for ghm_actor_gateway diffe
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_grp has effective SELECT/column SELECT; role probe_member has effective SELECT/column
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.2 drift detected: SELECT inherited through group membership  -> role probe_grp has effective SELECT/column SELECT ; role probe_member has effective SELECT/column SELECT ; ACL entry for
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_actor_gateway has effective SELECT/column SELECT; role ghm_app_user has effective SELEC
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.3 drift detected: PUBLIC SELECT  -> role ghm_actor_gateway has effective SELECT/column SELECT ; role ghm_app_user has effective SELECT/column SELECT ; role 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective column SELECT; column-level ACLs exist on the secret table; verifie
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.4 drift detected: column-level SELECT(secret)  -> role probe_app has effective column SELECT ; column-level ACLs exist on the secret table ; verifier EXECUTE for ghm_acto
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective REFERENCES/TRIGGER/column REFERENCES; ACL entry for probe_app: REFE
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.5 drift detected: REFERENCES and TRIGGER  -> role probe_app has effective REFERENCES/TRIGGER/column REFERENCES ; ACL entry for probe_app: REFERENCES ; ACL entry for 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective SELECT/column SELECT; verifier EXECUTE for ghm_actor_gateway differ
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.6 drift detected: membership in pg_read_all_data  -> role probe_app has effective SELECT/column SELECT ; verifier EXECUTE for ghm_actor_gateway differs from the expected con
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN/co
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.7 drift detected: inherited membership in the table owner  -> role probe_app has effective SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN/column SELECT/column INSER
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app is a member of the table owner (directly or through another role); verifier EXECU
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.8 drift detected: SET-capable (non-inheriting) membership in the table owner  -> role probe_app is a member of the table owner (directly or through another role) ; verifier EXECUTE for ghm_actor_gatewa
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: user triggers exist on the secret table; verifier EXECUTE for ghm_actor_gateway differs from the
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.9 drift detected: user trigger on the secret table  -> user triggers exist on the secret table ; verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: the secret table is published to logical replication (table, ALL TABLES or schema publication); 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.10 drift detected: logical-replication publication  -> the secret table is published to logical replication (table, ALL TABLES or schema publication) ; verifier EXECUTE for gh
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier function is executable by PUBLIC, ghm_runtime or ghm_migrator; verifier EXECUTE for ghm
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T13.11 drift detected: verifier executable by PUBLIC  -> verifier function is executable by PUBLIC, ghm_runtime or ghm_migrator ; verifier EXECUTE for ghm_actor_gateway differs 
+   [tool verify capability] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role probe_app has effective TRUNCATE; ACL entry for probe_app: TRUNCATE
+   [tool verify capability] exit=0 outcome=MATCH commit_state=not_applicable_read_only reason=
+PASS T13.12 drift detected: capability table: TRUNCATE to a probe role  -> role probe_app has effective TRUNCATE ; ACL entry for probe_app: TRUNCATE
+
+== rotation
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--rotation-approval-ref (operator audit reference) is required for rotate
+PASS T15a rotate refused without a rotation audit reference
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+PASS T15b rotate refused without the current fingerprint
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T15c rotate refused on a wrong current fingerprint; DB unchanged
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T15d rotate to the identical secret refused
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T16a successful attestation rotation
+   [tool rotate capability] exit=0 outcome=ROTATED commit_state=committed reason=
+PASS T16b successful capability rotation
+FAIL T16c after rotation the new secrets verify and the old secrets are rejected (both types, production signers)
+
+== evidence-write failure and uncertain commit (rotate)
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract [final evidence file c
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T18 final-evidence write failure after commit: COMMITTED_EVIDENCE_INCOMPLETE (exit 4), DB committed, intent left dangling and blocks the next mutation  -> fp matches new value; Secret table or verifier privilege inspection failed: verifi
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T18b reconcile settles it as COMMITTED_MATCHES_INTENT
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19c uncertain commit where the COMMIT actually applied: exit 5 UNKNOWN, no retry, reconcile reports COMMITTED_MATCHES_INTENT
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19d uncertain commit where COMMIT never arrived: exit 5 UNKNOWN, DB unchanged, reconcile reports NOT_COMMITTED
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: verifier EXECUTE for ghm_actor_gateway differs from the expected contract
+FAIL T17b induced post-write failure on rotate rolls back and leaves the prior value
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19e reconcile cannot be repeated and never mutates (row count and fingerprint identical before/after)
+   [tool reconcile capability] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+PASS T19f reconcile refuses an intent file that belongs to another secret
+
+== unsafe logging configuration
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+FAIL T20.log_statement='all' refused when log_statement='all'; DB unchanged; evidence names the failing check
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+FAIL T20.log_statement='mod' refused when log_statement='mod'; DB unchanged; evidence names the failing check

@@ -1,0 +1,395 @@
+TAP version 13
+# Subtest: Business profile reader signs the exact actor, operation, target and patch and commits
+ok 1 - Business profile reader signs the exact actor, operation, target and patch and commits
+  ---
+  duration_ms: 1.745513
+  type: 'test'
+  ...
+# Subtest: Business profile reader rolls back and releases the connection when the database denies the write
+ok 2 - Business profile reader rolls back and releases the connection when the database denies the write
+  ---
+  duration_ms: 0.638899
+  type: 'test'
+  ...
+# Subtest: Business profile reader rejects non-canonical or non-32-byte assertion secrets
+ok 3 - Business profile reader rejects non-canonical or non-32-byte assertion secrets
+  ---
+  duration_ms: 0.205055
+  type: 'test'
+  ...
+# Subtest: accepts only the exact Actor Gateway database function and relation boundary
+ok 4 - accepts only the exact Actor Gateway database function and relation boundary
+  ---
+  duration_ms: 0.791247
+  type: 'test'
+  ...
+# Subtest: rejects extra/missing executable functions and public/runtime grants
+ok 5 - rejects extra/missing executable functions and public/runtime grants
+  ---
+  duration_ms: 0.46351
+  type: 'test'
+  ...
+# Subtest: rejects schema CREATE, direct relation access and unsafe future function defaults
+ok 6 - rejects schema CREATE, direct relation access and unsafe future function defaults
+  ---
+  duration_ms: 0.173086
+  type: 'test'
+  ...
+# Subtest: rejects SECURITY DEFINER functions with unexpected owners or unsafe search_path
+ok 7 - rejects SECURITY DEFINER functions with unexpected owners or unsafe search_path
+  ---
+  duration_ms: 0.086771
+  type: 'test'
+  ...
+# Subtest: rejects Actor Gateway function grants to any non-owner principal other than the gateway
+ok 8 - rejects Actor Gateway function grants to any non-owner principal other than the gateway
+  ---
+  duration_ms: 0.979772
+  type: 'test'
+  ...
+# Subtest: rejects PUBLIC EXECUTE on any SECURITY DEFINER function
+ok 9 - rejects PUBLIC EXECUTE on any SECURITY DEFINER function
+  ---
+  duration_ms: 0.123742
+  type: 'test'
+  ...
+# Subtest: pre-Campaign startup stage accepts only the exact function set without the three Campaign wrappers
+ok 10 - pre-Campaign startup stage accepts only the exact function set without the three Campaign wrappers
+  ---
+  duration_ms: 0.197745
+  type: 'test'
+  ...
+# Subtest: pre-Business-Capability-create stage requires Campaign wrappers and permits only the create wrapper to be absent
+ok 11 - pre-Business-Capability-create stage requires Campaign wrappers and permits only the create wrapper to be absent
+  ---
+  duration_ms: 0.161997
+  type: 'test'
+  ...
+# Subtest: full startup stage requires Campaign and signed Business Capability create wrappers
+ok 12 - full startup stage requires Campaign and signed Business Capability create wrappers
+  ---
+  duration_ms: 0.330379
+  type: 'test'
+  ...
+# Subtest: requires every reviewed gateway signature even when a required function is absent
+ok 13 - requires every reviewed gateway signature even when a required function is absent
+  ---
+  duration_ms: 0.280683
+  type: 'test'
+  ...
+# Subtest: rejects EXECUTE grant option on Actor Gateway functions
+ok 14 - rejects EXECUTE grant option on Actor Gateway functions
+  ---
+  duration_ms: 0.083134
+  type: 'test'
+  ...
+# Subtest: normalizes PostgreSQL regprocedure comma spacing before exact comparison
+ok 15 - normalizes PostgreSQL regprocedure comma spacing before exact comparison
+  ---
+  duration_ms: 0.057223
+  type: 'test'
+  ...
+# Subtest: includes the signed Business Capability create wrapper in the exact Gateway executable allow-list
+ok 16 - includes the signed Business Capability create wrapper in the exact Gateway executable allow-list
+  ---
+  duration_ms: 0.149695
+  type: 'test'
+  ...
+# Subtest: pre-create startup stage accepts the reviewed Gateway contract without only the signed create wrapper
+ok 17 - pre-create startup stage accepts the reviewed Gateway contract without only the signed create wrapper
+  ---
+  duration_ms: 0.07756
+  type: 'test'
+  ...
+# Subtest: full startup stage requires the signed Business Capability create wrapper
+ok 18 - full startup stage requires the signed Business Capability create wrapper
+  ---
+  duration_ms: 0.069404
+  type: 'test'
+  ...
+# Subtest: rejects unknown Actor Gateway startup stages rather than silently selecting a contract
+ok 19 - rejects unknown Actor Gateway startup stages rather than silently selecting a contract
+  ---
+  duration_ms: 0.050735
+  type: 'test'
+  ...
+# Subtest: detects Gateway column INSERT as a direct privilege and reports pre-cutover runtime column INSERT separately
+ok 20 - detects Gateway column INSERT as a direct privilege and reports pre-cutover runtime column INSERT separately
+  ---
+  duration_ms: 0.124891
+  type: 'test'
+  ...
+# Subtest: storage create signs exact metadata and passes only the verified actor as identity
+ok 21 - storage create signs exact metadata and passes only the verified actor as identity
+  ---
+  duration_ms: 1.58611
+  type: 'test'
+  ...
+# Subtest: storage read signs object ID and returns null for an inaccessible object
+ok 22 - storage read signs object ID and returns null for an inaccessible object
+  ---
+  duration_ms: 0.284832
+  type: 'test'
+  ...
+# Subtest: deletion request signs object ID and invokes only the actor-authorized transition
+ok 23 - deletion request signs object ID and invokes only the actor-authorized transition
+  ---
+  duration_ms: 0.303616
+  type: 'test'
+  ...
+# Subtest: reader rejects non-canonical or incorrectly sized assertion secrets
+ok 24 - reader rejects non-canonical or incorrectly sized assertion secrets
+  ---
+  duration_ms: 0.208032
+  type: 'test'
+  ...
+# Subtest: capability gateway actor identity is bound to a one-use HMAC assertion
+ok 25 - capability gateway actor identity is bound to a one-use HMAC assertion
+  ---
+  duration_ms: 0.608362
+  type: 'test'
+  ...
+# Subtest: each capability wrapper binds its own operation and requires signed assertion fields
+ok 26 - each capability wrapper binds its own operation and requires signed assertion fields
+  ---
+  duration_ms: 0.238571
+  type: 'test'
+  ...
+# Subtest: capability assertion verifier compares the complete HMAC before branching
+ok 27 - capability assertion verifier compares the complete HMAC before branching
+  ---
+  duration_ms: 0.139643
+  type: 'test'
+  ...
+# Subtest: v2 assertion signs the exact serialized request context
+ok 28 - v2 assertion signs the exact serialized request context
+  ---
+  duration_ms: 0.71419
+  type: 'test'
+  ...
+# Subtest: every gateway wrapper checks the context against its actual arguments
+ok 29 - every gateway wrapper checks the context against its actual arguments
+  ---
+  duration_ms: 0.261074
+  type: 'test'
+  ...
+# Subtest: capability assertion migration chain is ordered v1 introduction, v2 replacement, then Runtime revoke
+ok 30 - capability assertion migration chain is ordered v1 introduction, v2 replacement, then Runtime revoke
+  ---
+  duration_ms: 0.973697
+  type: 'test'
+  ...
+# Subtest: v2 replacement preserves context binding and removes obsolete v1 wrapper signatures
+ok 31 - v2 replacement preserves context binding and removes obsolete v1 wrapper signatures
+  ---
+  duration_ms: 0.122472
+  type: 'test'
+  ...
+# Subtest: Runtime grant revocation requires the v2 verifier and all four context-bound wrappers first
+ok 32 - Runtime grant revocation requires the v2 verifier and all four context-bound wrappers first
+  ---
+  duration_ms: 0.100401
+  type: 'test'
+  ...
+# Subtest: the final-state disposable qualifier exercises v2 gateway calls and rejects direct Runtime legacy RPCs
+ok 33 - the final-state disposable qualifier exercises v2 gateway calls and rejects direct Runtime legacy RPCs
+  ---
+  duration_ms: 0.405137
+  type: 'test'
+  ...
+# Subtest: legacy Runtime capability calls remain available until the signed Gateway cutover migration
+ok 34 - legacy Runtime capability calls remain available until the signed Gateway cutover migration
+  ---
+  duration_ms: 0.205801
+  type: 'test'
+  ...
+# Subtest: requires explicit committed batch ID
+ok 35 - requires explicit committed batch ID
+  ---
+  duration_ms: 1.152835
+  type: 'test'
+  ...
+# Subtest: rejects unknown IDs
+ok 36 - rejects unknown IDs
+  ---
+  duration_ms: 0.146935
+  type: 'test'
+  ...
+# Subtest: accepts exact contiguous pending prefix
+ok 37 - accepts exact contiguous pending prefix
+  ---
+  duration_ms: 0.638655
+  type: 'test'
+  ...
+# Subtest: rejects skipped earlier pending migrations
+ok 38 - rejects skipped earlier pending migrations
+  ---
+  duration_ms: 0.109873
+  type: 'test'
+  ...
+# Subtest: starts at first unapplied migration
+ok 39 - starts at first unapplied migration
+  ---
+  duration_ms: 0.097663
+  type: 'test'
+  ...
+# Subtest: rejects already-applied and name-mismatched entries
+ok 40 - rejects already-applied and name-mismatched entries
+  ---
+  duration_ms: 0.10992
+  type: 'test'
+  ...
+# Subtest: rejects duplicate versions and duplicate manifest IDs
+ok 41 - rejects duplicate versions and duplicate manifest IDs
+  ---
+  duration_ms: 1.006201
+  type: 'test'
+  ...
+# Subtest: rejects malformed, unordered and duplicate repository migration identities
+ok 42 - rejects malformed, unordered and duplicate repository migration identities
+  ---
+  duration_ms: 0.249551
+  type: 'test'
+  ...
+# Subtest: rejects malformed batch IDs, missing purpose and empty batches
+ok 43 - rejects malformed batch IDs, missing purpose and empty batches
+  ---
+  duration_ms: 0.432206
+  type: 'test'
+  ...
+# Subtest: rejects changed SQL checksum under an unchanged version and name
+ok 44 - rejects changed SQL checksum under an unchanged version and name
+  ---
+  duration_ms: 0.32734
+  type: 'test'
+  ...
+# Subtest: rejects a supplier runtime revocation without its signed replacement
+ok 45 - rejects a supplier runtime revocation without its signed replacement
+  ---
+  duration_ms: 0.183929
+  type: 'test'
+  ...
+# Subtest: allows the Business Profile wrapper before signed replacement without revoking Runtime
+ok 46 - allows the Business Profile wrapper before signed replacement without revoking Runtime
+  ---
+  duration_ms: 0.07963
+  type: 'test'
+  ...
+# Subtest: rejects deferred Business Profile Runtime revocation without its signed replacement
+ok 47 - rejects deferred Business Profile Runtime revocation without its signed replacement
+  ---
+  duration_ms: 0.095001
+  type: 'test'
+  ...
+# Subtest: accepts deferred Business Profile Runtime revocation after signed replacement is applied
+ok 48 - accepts deferred Business Profile Runtime revocation after signed replacement is applied
+  ---
+  duration_ms: 0.077416
+  type: 'test'
+  ...
+# Subtest: allows a completed signed cutover and blocks an already-applied incomplete cutover
+ok 49 - allows a completed signed cutover and blocks an already-applied incomplete cutover
+  ---
+  duration_ms: 0.082952
+  type: 'test'
+  ...
+# Subtest: requires the signed Business Capability create wrapper and verifier allowlist extension together
+ok 50 - requires the signed Business Capability create wrapper and verifier allowlist extension together
+  ---
+  duration_ms: 0.117585
+  type: 'test'
+  ...
+# Subtest: rejects malformed reviewed migration checksums
+ok 51 - rejects malformed reviewed migration checksums
+  ---
+  duration_ms: 0.074932
+  type: 'test'
+  ...
+# Subtest: rejects unordered batch identities
+ok 52 - rejects unordered batch identities
+  ---
+  duration_ms: 0.068558
+  type: 'test'
+  ...
+# Subtest: exports a five-migration production batch ceiling
+ok 53 - exports a five-migration production batch ceiling
+  ---
+  duration_ms: 0.065699
+  type: 'test'
+  ...
+# Subtest: accepts a production batch containing exactly five migrations
+ok 54 - accepts a production batch containing exactly five migrations
+  ---
+  duration_ms: 0.149758
+  type: 'test'
+  ...
+# Subtest: rejects a production batch containing six migrations before prefix selection
+ok 55 - rejects a production batch containing six migrations before prefix selection
+  ---
+  duration_ms: 0.097627
+  type: 'test'
+  ...
+# Subtest: accepts matching applied migration names
+ok 56 - accepts matching applied migration names
+  ---
+  duration_ms: 0.599746
+  type: 'test'
+  ...
+# Subtest: rejects an applied migration version with a different repository name
+ok 57 - rejects an applied migration version with a different repository name
+  ---
+  duration_ms: 0.342821
+  type: 'test'
+  ...
+# Subtest: retains historical applied rows absent from the current repository for separate provenance audit
+ok 58 - retains historical applied rows absent from the current repository for separate provenance audit
+  ---
+  duration_ms: 0.098222
+  type: 'test'
+  ...
+# Subtest: provider attestation uses a separate domain, protected secret and replay table
+ok 59 - provider attestation uses a separate domain, protected secret and replay table
+  ---
+  duration_ms: 0.531516
+  type: 'test'
+  ...
+# Subtest: mark available requires actor and provider proofs bound to stored provider metadata
+ok 60 - mark available requires actor and provider proofs bound to stored provider metadata
+  ---
+  duration_ms: 0.127962
+  type: 'test'
+  ...
+# Subtest: mark deleted requires actor and provider proofs and only completes deletion-pending rows
+ok 61 - mark deleted requires actor and provider proofs and only completes deletion-pending rows
+  ---
+  duration_ms: 0.071106
+  type: 'test'
+  ...
+# Subtest: provider transition wrappers are executable only by Actor Gateway
+ok 62 - provider transition wrappers are executable only by Actor Gateway
+  ---
+  duration_ms: 0.077831
+  type: 'test'
+  ...
+# Subtest: provider workflow attestation signs the domain, operation and exact context
+ok 63 - provider workflow attestation signs the domain, operation and exact context
+  ---
+  duration_ms: 1.50849
+  type: 'test'
+  ...
+# Subtest: provider workflow attestation rejects non-canonical or incorrectly sized keys
+ok 64 - provider workflow attestation rejects non-canonical or incorrectly sized keys
+  ---
+  duration_ms: 0.336099
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 451.730933
+existing exit=0

@@ -1,0 +1,27 @@
+PASS  1 valid active actor + correct secret + production signer accepted  -> returned actor 9001
+PASS  2 replay of the same assertion rejected  -> Actor assertion replay detected
+PASS  3 signature made with a different secret rejected  -> Actor assertion signature invalid
+PASS  4a v2: tampered context rejected  -> Actor assertion signature invalid
+PASS  4b v2: operation substitution rejected  -> Actor assertion signature invalid
+PASS  4c v2: actor substitution rejected  -> Actor assertion signature invalid
+PASS  4d v2: matching non-empty context accepted  -> accepted
+PASS  4e v2: legacy v1 payload rejected  -> Actor assertion signature invalid
+PASS  4f legacy 5-argument verifier no longer exists
+PASS  4g stale (120 s old) assertion rejected  -> Actor assertion expired
+PASS  4h future-dated (+120 s) assertion rejected  -> Actor assertion expired
+PASS  5 valid signature for a disabled account rejected  -> Active actor account required
+PASS  6a session_user other than ghm_actor_gateway (superuser, valid signature) rejected  -> Invalid actor assertion
+PASS  6b SET ROLE ghm_actor_gateway (session_user still the login) rejected  -> Invalid actor assertion
+PASS  6c ghm_runtime cannot execute the verifier  -> permission denied for function assert_actor_gateway_capability
+PASS  6d ghm_runtime cannot execute the gateway wrapper  -> permission denied for function gateway_list_capabilities
+PASS  6e ghm_migrator cannot execute the verifier  -> permission denied for schema ghm
+PASS  6f verifier ACL unchanged: SECURITY DEFINER, owner ghm_schema_owner, executable only by ghm_actor_gateway  -> {"prosecdef":true,"owner":"ghm_schema_owner","gw":true,"rt":false,"mg":false,"pub":false}
+PASS  6g secret table still unreadable/unwritable by gateway, runtime, migrator, PUBLIC
+PASS  6h gateway login cannot SELECT the secret table  -> permission denied for table actor_gateway_capability_assertion_secret
+PASS  7a production reader list() as system admin succeeds  -> list ok (0 rows)
+PASS  7b production reader list() as non-admin: signature accepted, authorisation refused  -> System administrator permission required
+PASS  7c production reader with the wrong secret rejected  -> Actor assertion signature invalid
+PASS  7d production reader createDraft() (v2 context-bound args) succeeds  -> created integration-capability draft
+PASS  8 exactly the 4 successful assertions (1, 4d, 7a, 7d) left a nonce; rejected or rolled-back attempts left none  -> nonce rows=4
+
+TOTAL 25  PASS 25  FAIL 0

@@ -1,0 +1,117 @@
+
+== empty-table scenarios
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T17 induced post-write failure rolls back (provision, empty table)  -> rows=0
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T19a uncertain commit (request lost): exit 5, UNKNOWN (never "rolled back"), mutation not auto-retried, further mutation blocked  -> rows=0
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19b read-only reconciliation classifies the lost-request case as NOT_COMMITTED and settles the intent
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19b2 reconciling the same intent twice is refused
+
+== provisioning
+   [tool provision capability] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T01 valid capability provisioning against the six-argument verifier  -> fp=null
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T02 valid attestation provisioning against its verifier  -> fp=null
+FAIL T01b final evidence records the checks actually performed (privilege inspection, logging checks) and no unconditional logging claim
+   [tool provision attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T14 provision refuses an existing secret without replacement
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T14b verify MATCH for the provisioned value and MISMATCH for another
+   [tool status attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T14c status shows row count and fingerprint only
+
+== signer interoperability
+FAIL T03 production TS capability signer (Batch 5 v2) accepted by the real verifier
+FAIL T04 production TS storage-attestation signer accepted by the real verifier
+FAIL T05 wrong secret rejected for both secret types  -> Actor assertion verifier is not provisioned | Storage provider attestation verifier is not provisioned
+FAIL T06 replay rejected (capability and attestation)  -> Actor assertion verifier is not provisioned | Storage provider attestation verifier is not provisioned
+FAIL T07 context, operation and actor substitution rejected; matching context accepted (capability v2 and attestation)  -> all substitutions -> signature invalid
+FAIL T08 legacy capability v1 payload rejected; old 5-argument verifier absent
+PASS T09 stale (-120 s) and future (+120 s) assertions rejected (capability and attestation)  -> Actor assertion expired | Storage provider attestation expired
+FAIL T10 disabled actor rejected despite a valid signature  -> Actor assertion verifier is not provisioned
+PASS T11 session_user identity enforced, including the SET ROLE case (capability and attestation)  -> Invalid actor assertion | Invalid actor assertion | Invalid storage provider attestation
+PASS T12 application roles and PUBLIC are denied on both secret tables; runtime cannot execute the verifier  -> permission denied for function assert_actor_gateway_capability
+
+== privilege drift (each case: refusal, then revert, then verify MATCH again)
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.1 drift detected: TRUNCATE granted to a probe role  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_app has 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.2 drift detected: SELECT inherited through group membership  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_grp has 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_actor_gateway has effective SELECT/column SELECT; role ghm_app_user has effective SELEC
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.3 drift detected: PUBLIC SELECT  -> role ghm_actor_gateway has effective SELECT/column SELECT ; role ghm_app_user has effective SELECT/column SELECT ; role 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.4 drift detected: column-level SELECT(secret)  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_app has 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.5 drift detected: REFERENCES and TRIGGER  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_app has 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.6 drift detected: membership in pg_read_all_data  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_app has 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.7 drift detected: inherited membership in the table owner  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_app has 
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.8 drift detected: SET-capable (non-inheriting) membership in the table owner  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_app is a
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.9 drift detected: user trigger on the secret table  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; user triggers exist
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.10 drift detected: logical-replication publication  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; the secret table is
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.11 drift detected: verifier executable by PUBLIC  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; verifier function i
+   [tool verify capability] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool verify capability] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T13.12 drift detected: capability table: TRUNCATE to a probe role  -> role ghm_app_user is a member of the table owner ; role ghm_db_user is a member of the table owner ; role probe_app has 
+
+== rotation
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--rotation-approval-ref (operator audit reference) is required for rotate
+PASS T15a rotate refused without a rotation audit reference
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+PASS T15b rotate refused without the current fingerprint
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T15c rotate refused on a wrong current fingerprint; DB unchanged
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T15d rotate to the identical secret refused
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T16a successful attestation rotation
+   [tool rotate capability] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T16b successful capability rotation
+FAIL T16c after rotation the new secrets verify and the old secrets are rejected (both types, production signers)
+
+== evidence-write failure and uncertain commit (rotate)
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T18 final-evidence write failure after commit: COMMITTED_EVIDENCE_INCOMPLETE (exit 4), DB committed, intent left dangling and blocks the next mutation  -> fp matches new value; Secret table or verifier privilege inspection failed: role g
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T18b reconcile settles it as COMMITTED_MATCHES_INTENT
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19c uncertain commit where the COMMIT actually applied: exit 5 UNKNOWN, no retry, reconcile reports COMMITTED_MATCHES_INTENT
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19d uncertain commit where COMMIT never arrived: exit 5 UNKNOWN, DB unchanged, reconcile reports NOT_COMMITTED
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=rolled_back reason=Secret table or verifier privilege inspection failed: role ghm_app_user is a member of the table owner; role ghm_db_user is a member of the table owne
+FAIL T17b induced post-write failure on rotate rolls back and leaves the prior value
+   [tool reconcile attestation] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+FAIL T19e reconcile cannot be repeated and never mutates (row count and fingerprint identical before/after)
+   [tool reconcile capability] exit=2 outcome=REFUSED commit_state=not_started reason=Intent file is not a valid intent for this secret, database and host
+PASS T19f reconcile refuses an intent file that belongs to another secret
+
+== unsafe logging configuration
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+FAIL T20.log_statement='all' refused when log_statement='all'; DB unchanged; evidence names the failing check
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+FAIL T20.log_statement='mod' refused when log_statement='mod'; DB unchanged; evidence names the failing check
+   [tool rotate attestation] exit=2 outcome=REFUSED commit_state=not_started reason=--expect-current-fingerprint (16 hex) is required for rotate
+FAIL T20.log_min_duration_statement=0 refused when log_min_duration_statement=0; DB unchanged; evidence names the failing check

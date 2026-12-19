@@ -1,0 +1,190 @@
+TAP version 13
+# Subtest: tool is version 2 and the capability verifier is the Batch 5 six-argument contract
+ok 1 - tool is version 2 and the capability verifier is the Batch 5 six-argument contract
+  ---
+  duration_ms: 0.638456
+  type: 'test'
+  ...
+# Subtest: validateSecret accepts only canonical base64 of exactly 32 bytes
+ok 2 - validateSecret accepts only canonical base64 of exactly 32 bytes
+  ---
+  duration_ms: 1.829311
+  type: 'test'
+  ...
+# Subtest: validation errors never echo the supplied value
+ok 3 - validation errors never echo the supplied value
+  ---
+  duration_ms: 0.203695
+  type: 'test'
+  ...
+# Subtest: fingerprint is 16 hex, deterministic, label-separated and does not contain the secret
+ok 4 - fingerprint is 16 hex, deterministic, label-separated and does not contain the secret
+  ---
+  duration_ms: 0.51085
+  type: 'test'
+  ...
+# Subtest: secrets are refused on the command line
+ok 5 - secrets are refused on the command line
+  ---
+  duration_ms: 0.431241
+  type: 'test'
+  ...
+# Subtest: checkTarget enforces disposable and production rules
+ok 6 - checkTarget enforces disposable and production rules
+  ---
+  duration_ms: 0.518109
+  type: 'test'
+  ...
+# Subtest: POSIX secret file: group/other access, symlink, non-regular and ownership are refused
+ok 7 - POSIX secret file: group/other access, symlink, non-regular and ownership are refused
+  ---
+  duration_ms: 1.291051
+  type: 'test'
+  ...
+# Subtest: SIMULATED Windows: ACL policy accepts only current user, SYSTEM and Administrators and fails closed otherwise
+ok 8 - SIMULATED Windows: ACL policy accepts only current user, SYSTEM and Administrators and fails closed otherwise
+  ---
+  duration_ms: 0.996057
+  type: 'test'
+  ...
+# Subtest: SIMULATED Windows: readSecretFromFile never silently accepts an unverified file
+ok 9 - SIMULATED Windows: readSecretFromFile never silently accepts an unverified file
+  ---
+  duration_ms: 0.913636
+  type: 'test'
+  ...
+# Subtest: logging evidence records each check performed and what is not established
+ok 10 - logging evidence records each check performed and what is not established
+  ---
+  duration_ms: 0.517299
+  type: 'test'
+  ...
+# Subtest: commit classification: only definitive SQLSTATEs prove a non-commit
+ok 11 - commit classification: only definitive SQLSTATEs prove a non-commit
+  ---
+  duration_ms: 0.199722
+  type: 'test'
+  ...
+# Subtest: reconciliation classification
+ok 12 - reconciliation classification
+  ---
+  duration_ms: 0.084825
+  type: 'test'
+  ...
+# Subtest: a final record with commit_state unknown does NOT settle its intent; only a reconcile record does
+ok 13 - a final record with commit_state unknown does NOT settle its intent; only a reconcile record does
+  ---
+  duration_ms: 0.85676
+  type: 'test'
+  ...
+# Subtest: dangling intents are detected until a final or reconcile record names them
+ok 14 - dangling intents are detected until a final or reconcile record names them
+  ---
+  duration_ms: 0.798529
+  type: 'test'
+  ...
+# Subtest: every pre-connection refusal exits 2, never connects, and writes secret-free evidence
+ok 15 - every pre-connection refusal exits 2, never connects, and writes secret-free evidence
+  ---
+  duration_ms: 5.691544
+  type: 'test'
+  ...
+# Subtest: refusal evidence is written when a directory was given and carries no secret-value claim
+ok 16 - refusal evidence is written when a directory was given and carries no secret-value claim
+  ---
+  duration_ms: 0.776988
+  type: 'test'
+  ...
+# Subtest: an unknown --secret never becomes part of an evidence file name
+ok 17 - an unknown --secret never becomes part of an evidence file name
+  ---
+  duration_ms: 0.731052
+  type: 'test'
+  ...
+# Subtest: rotation requires its own audit reference and current fingerprint; reconcile needs an intent file
+ok 18 - rotation requires its own audit reference and current fingerprint; reconcile needs an intent file
+  ---
+  duration_ms: 2.149881
+  type: 'test'
+  ...
+# Subtest: malformed input is rejected before any connection
+ok 19 - malformed input is rejected before any connection
+  ---
+  duration_ms: 0.972227
+  type: 'test'
+  ...
+# Subtest: a dangling intent blocks further mutation before any secret is read or connection made
+ok 20 - a dangling intent blocks further mutation before any secret is read or connection made
+  ---
+  duration_ms: 0.707788
+  type: 'test'
+  ...
+# Subtest: protocol: success writes intent BEFORE mutation and a final record; no secret in either
+ok 21 - protocol: success writes intent BEFORE mutation and a final record; no secret in either
+  ---
+  duration_ms: 1.900476
+  type: 'test'
+  ...
+# Subtest: protocol: intent cannot be written -> rolled back, no INSERT issued
+ok 22 - protocol: intent cannot be written -> rolled back, no INSERT issued
+  ---
+  duration_ms: 1.151556
+  type: 'test'
+  ...
+# Subtest: protocol: induced failure after write is a certain rollback (not unknown)
+ok 23 - protocol: induced failure after write is a certain rollback (not unknown)
+  ---
+  duration_ms: 1.182188
+  type: 'test'
+  ...
+# Subtest: protocol: connection error at COMMIT is UNKNOWN, exits 5, never says rolled back, leaves a dangling intent
+ok 24 - protocol: connection error at COMMIT is UNKNOWN, exits 5, never says rolled back, leaves a dangling intent
+  ---
+  duration_ms: 1.30583
+  type: 'test'
+  ...
+# Subtest: protocol: a definitive server SQLSTATE at COMMIT is a confirmed non-commit
+ok 25 - protocol: a definitive server SQLSTATE at COMMIT is a confirmed non-commit
+  ---
+  duration_ms: 1.465713
+  type: 'test'
+  ...
+# Subtest: protocol: final evidence write failure after commit is COMMITTED_EVIDENCE_INCOMPLETE (exit 4) and the intent stays dangling
+ok 26 - protocol: final evidence write failure after commit is COMMITTED_EVIDENCE_INCOMPLETE (exit 4) and the intent stays dangling
+  ---
+  duration_ms: 1.157755
+  type: 'test'
+  ...
+# Subtest: protocol: test fault hooks are ignored for production targets
+ok 27 - protocol: test fault hooks are ignored for production targets
+  ---
+  duration_ms: 0.63779
+  type: 'test'
+  ...
+# Subtest: privilege inspection fails closed on role privileges, owner membership, PUBLIC ACL, triggers and publications
+ok 28 - privilege inspection fails closed on role privileges, owner membership, PUBLIC ACL, triggers and publications
+  ---
+  duration_ms: 2.115842
+  type: 'test'
+  ...
+# Subtest: trusted roles: explicit, bounded, never a service principal, and only suppress the owner-membership finding
+ok 29 - trusted roles: explicit, bounded, never a service principal, and only suppress the owner-membership finding
+  ---
+  duration_ms: 0.793875
+  type: 'test'
+  ...
+# Subtest: source: no secret output, no env/argv secret, no upsert, no unconditional logging claim
+ok 30 - source: no secret output, no env/argv secret, no upsert, no unconditional logging claim
+  ---
+  duration_ms: 0.397589
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2083.348436

@@ -1,0 +1,1 @@
+secrets=32 files_scanned=252 evidence_json=243 pg_log_bytes=86320 patterns_checked=32256 leaks=0

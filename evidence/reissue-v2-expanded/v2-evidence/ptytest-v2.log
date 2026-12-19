@@ -1,0 +1,2 @@
+prompt_shown= True  secret_echoed_to_terminal= False
+{"tool":"provision-gateway-secrets/2","run_id":"941a08b3-243d-4f37-9c34-bf7548464e43","outcome":"MATCH","commit_state":"not_applicable_read_only","reason":null,"intent_file":null,"evidence_file":"/tmp

@@ -1,0 +1,7 @@
+PostgreSQL 18.6 on x86_64-pc-linux-gnu, 
+database=ghm_disposable_test
+ledger_rows=162 last=20261125020000
+verifier=ghm.assert_actor_gateway_capability(bigint,text,bigint,uuid,text,text)
+verifier=ghm.assert_storage_provider_workflow_attestation(text,bigint,uuid,text,text)
+v22.23.5
+repo_head=cbea67b7b55e993fa51844be3cf1cf0f4b0a68c1

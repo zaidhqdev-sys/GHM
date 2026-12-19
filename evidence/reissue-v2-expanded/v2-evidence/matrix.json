@@ -1,0 +1,519 @@
+[
+  {
+    "id": "T13.0",
+    "name": "default refusal: ghm_db_user (ADMIN OPTION on the owner) and ghm_app_user (member of ghm_db_user) can reach ghm_schema_owner; nothing written, no intent record",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-ef0f4782-031c-41c5-b8ab-eb56ae7db638.final.json"
+    ],
+    "detail": "role ghm_app_user is a member of the table owner (directly or through another role) ; role ghm_db_user is a member of the table owner (directly or through anoth"
+  },
+  {
+    "id": "T17",
+    "name": "induced post-write failure rolls back (provision, empty table)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-1fea655d-9b4c-413a-8c4d-492084b96636.intent.json",
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-1fea655d-9b4c-413a-8c4d-492084b96636.final.json"
+    ],
+    "detail": "rows=0"
+  },
+  {
+    "id": "T19a",
+    "name": "uncertain commit (request lost): exit 5, UNKNOWN (never \"rolled back\"), mutation not auto-retried, further mutation blocked",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-ab8718b4-3be0-4d5d-b78a-ff29bdc25d80.intent.json",
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-ab8718b4-3be0-4d5d-b78a-ff29bdc25d80.final.json",
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-655009cb-e56b-4cd5-816d-086512441261.final.json"
+    ],
+    "detail": "rows=0"
+  },
+  {
+    "id": "T19b",
+    "name": "read-only reconciliation classifies the lost-request case as NOT_COMMITTED and settles the intent",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-reconcile-attestation-038a7ecd-cfbc-47b8-bccb-28f6a5274db9.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T19b2",
+    "name": "reconciling the same intent twice is refused",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-reconcile-attestation-7ae5980f-525d-40e5-86ec-c99d57b4f35b.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T01",
+    "name": "valid capability provisioning against the six-argument verifier",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-provision-capability-aeb696cc-cb1e-42b9-9df5-cee2cd188c29.intent.json",
+      "/tmp/prov3/ev/gateway-secret-provision-capability-aeb696cc-cb1e-42b9-9df5-cee2cd188c29.final.json"
+    ],
+    "detail": "fp=1c0314eed57603c8"
+  },
+  {
+    "id": "T02",
+    "name": "valid attestation provisioning against its verifier",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-a14a0ab2-de89-4a81-b9fd-9b02d9bf6a09.intent.json",
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-a14a0ab2-de89-4a81-b9fd-9b02d9bf6a09.final.json"
+    ],
+    "detail": "fp=907325d670a5e7d7"
+  },
+  {
+    "id": "T01b",
+    "name": "final evidence records the checks actually performed (privilege inspection, logging checks) and no unconditional logging claim",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-provision-capability-aeb696cc-cb1e-42b9-9df5-cee2cd188c29.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T14",
+    "name": "provision refuses an existing secret without replacement",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-provision-attestation-9d12caeb-a4a4-42c0-870d-e340895419b2.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T14b",
+    "name": "verify MATCH for the provisioned value and MISMATCH for another",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-a7500384-ad01-4bec-86ec-c172d3e9b1c0.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-4f0a286a-c368-4755-a322-d33030b08a4d.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T14c",
+    "name": "status shows row count and fingerprint only",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-status-attestation-c5464aae-b98c-4dba-bbd1-91576f4a8d9e.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T03",
+    "name": "production TS capability signer (Batch 5 v2) accepted by the real verifier",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T04",
+    "name": "production TS storage-attestation signer accepted by the real verifier",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T05",
+    "name": "wrong secret rejected for both secret types",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": "Actor assertion signature invalid | Storage provider attestation signature invalid"
+  },
+  {
+    "id": "T06",
+    "name": "replay rejected (capability and attestation)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": "Actor assertion replay detected | Storage provider attestation replay detected"
+  },
+  {
+    "id": "T07",
+    "name": "context, operation and actor substitution rejected; matching context accepted (capability v2 and attestation)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": "all substitutions -> signature invalid"
+  },
+  {
+    "id": "T08",
+    "name": "legacy capability v1 payload rejected; old 5-argument verifier absent",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T09",
+    "name": "stale (-120 s) and future (+120 s) assertions rejected (capability and attestation)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": "Actor assertion expired | Storage provider attestation expired"
+  },
+  {
+    "id": "T10",
+    "name": "disabled actor rejected despite a valid signature",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": "Active actor account required"
+  },
+  {
+    "id": "T11",
+    "name": "session_user identity enforced, including the SET ROLE case (capability and attestation)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": "Invalid actor assertion | Invalid actor assertion | Invalid storage provider attestation"
+  },
+  {
+    "id": "T12",
+    "name": "application roles and PUBLIC are denied on both secret tables; runtime cannot execute the verifier",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": "permission denied for function assert_actor_gateway_capability"
+  },
+  {
+    "id": "T13.1",
+    "name": "drift detected: TRUNCATE granted to a probe role",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-527f98c4-7fd7-4205-b711-e8cbe10353cd.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-b0571e2f-7c08-4596-8123-621986c6af42.final.json"
+    ],
+    "detail": "role probe_app has effective TRUNCATE ; ACL entry for probe_app: TRUNCATE"
+  },
+  {
+    "id": "T13.2",
+    "name": "drift detected: SELECT inherited through group membership",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-6f8a64a6-fd98-4cde-9b36-43c5ecc5a6d5.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-b8d4606f-4bde-41c3-86f8-3832051ade89.final.json"
+    ],
+    "detail": "role probe_grp has effective SELECT/column SELECT ; role probe_member has effective SELECT/column SELECT ; ACL entry for"
+  },
+  {
+    "id": "T13.3",
+    "name": "drift detected: PUBLIC SELECT",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-fe4a4ef6-a353-4ef7-b964-a3714391692a.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-16b340d2-af38-45fe-accf-6fd94e599182.final.json"
+    ],
+    "detail": "role ghm_actor_gateway has effective SELECT/column SELECT ; role ghm_app_user has effective SELECT/column SELECT ; role "
+  },
+  {
+    "id": "T13.4",
+    "name": "drift detected: column-level SELECT(secret)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-60241440-7a2f-4e02-a34e-868b05843e05.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-40444d81-26cc-442e-904f-321dcc715d47.final.json"
+    ],
+    "detail": "role probe_app has effective column SELECT ; column-level ACLs exist on the secret table"
+  },
+  {
+    "id": "T13.5",
+    "name": "drift detected: REFERENCES and TRIGGER",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-046476a5-de02-4563-b785-f68f16c438d8.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-b7a9a53b-7c08-4077-ba28-5d108e39d749.final.json"
+    ],
+    "detail": "role probe_app has effective REFERENCES/TRIGGER/column REFERENCES ; ACL entry for probe_app: REFERENCES ; ACL entry for "
+  },
+  {
+    "id": "T13.6",
+    "name": "drift detected: membership in pg_read_all_data",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-64cc6d8d-461a-4e73-b6e1-e531a40a3ab8.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-875cc440-f97c-40e8-8a8a-662d937c870f.final.json"
+    ],
+    "detail": "role probe_app has effective SELECT/column SELECT"
+  },
+  {
+    "id": "T13.7",
+    "name": "drift detected: inherited membership in the table owner",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-b492cd84-2d7c-4280-a939-ffdaf91d46b3.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-b5db0976-fb22-4285-aa02-4ec4bbbbbe39.final.json"
+    ],
+    "detail": "role probe_app has effective SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN/column SELECT/column INSER"
+  },
+  {
+    "id": "T13.8",
+    "name": "drift detected: SET-capable (non-inheriting) membership in the table owner",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-e3bf4543-8166-4dc7-9fc0-5c9bc29f5034.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-9c339e80-5641-4932-b14b-cc3ac8f74394.final.json"
+    ],
+    "detail": "role probe_app is a member of the table owner (directly or through another role)"
+  },
+  {
+    "id": "T13.9",
+    "name": "drift detected: user trigger on the secret table",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-b006b3f2-7523-4971-8572-9d58d19875af.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-969ab524-24da-453e-9021-a6bf724f18dc.final.json"
+    ],
+    "detail": "user triggers exist on the secret table"
+  },
+  {
+    "id": "T13.10",
+    "name": "drift detected: logical-replication publication",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-3bf5d34c-8b52-4397-903d-37656eeec5d2.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-5ce6a439-c66b-4774-94bf-22c88cbbfae0.final.json"
+    ],
+    "detail": "the secret table is published to logical replication (table, ALL TABLES or schema publication)"
+  },
+  {
+    "id": "T13.11",
+    "name": "drift detected: verifier executable by PUBLIC",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-f98a7461-b152-4eef-aeca-37207aad7a49.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-attestation-19d999c9-a044-4924-864b-a163e3086989.final.json"
+    ],
+    "detail": "verifier function is executable by PUBLIC, ghm_runtime or ghm_migrator ; verifier EXECUTE for ghm_actor_gateway differs "
+  },
+  {
+    "id": "T13.12",
+    "name": "drift detected: capability table: TRUNCATE to a probe role",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-verify-capability-348cc31b-21e6-4ba6-b42f-e1973395f4c8.final.json",
+      "/tmp/prov3/ev/gateway-secret-verify-capability-232ca85a-b418-4536-97f9-9e1780deac82.final.json"
+    ],
+    "detail": "role probe_app has effective TRUNCATE ; ACL entry for probe_app: TRUNCATE"
+  },
+  {
+    "id": "T15a",
+    "name": "rotate refused without a rotation audit reference",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-718eb598-8e4d-4680-b101-d1b23a5c552b.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T15b",
+    "name": "rotate refused without the current fingerprint",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-0e52d2a4-75d0-4e1b-ba02-526f4c6c8687.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T15c",
+    "name": "rotate refused on a wrong current fingerprint; DB unchanged",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-c16109fc-d55f-4e80-bc41-8670045cb3f8.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T15d",
+    "name": "rotate to the identical secret refused",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-247cf08f-c7be-40a7-91f9-d3884bf65aab.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T16a",
+    "name": "successful attestation rotation",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-1c670182-a9ca-468d-b3d0-fec1b936a2f9.intent.json",
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-1c670182-a9ca-468d-b3d0-fec1b936a2f9.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T16b",
+    "name": "successful capability rotation",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-capability-b83131a1-de98-4774-acbc-1f35748246f2.intent.json",
+      "/tmp/prov3/ev/gateway-secret-rotate-capability-b83131a1-de98-4774-acbc-1f35748246f2.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T16c",
+    "name": "after rotation the new secrets verify and the old secrets are rejected (both types, production signers)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T18",
+    "name": "final-evidence write failure after commit: COMMITTED_EVIDENCE_INCOMPLETE (exit 4), DB committed, intent left dangling and blocks the next mutation",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-57eb63b1-10ea-437a-a9ad-cc77edcc7059.intent.json",
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-b95ee708-8bbf-4d8d-ae84-41ca17eccf2c.final.json"
+    ],
+    "detail": "fp matches new value; Unreconciled intent record(s) exist for this secret and data"
+  },
+  {
+    "id": "T18b",
+    "name": "reconcile settles it as COMMITTED_MATCHES_INTENT",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-reconcile-attestation-e15140d1-59bc-4f16-b4d2-2cbb2efcb549.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T19c",
+    "name": "uncertain commit where the COMMIT actually applied: exit 5 UNKNOWN, no retry, reconcile reports COMMITTED_MATCHES_INTENT",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-c97e2ace-0669-4758-be8a-b69f23ffae7d.intent.json",
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-c97e2ace-0669-4758-be8a-b69f23ffae7d.final.json",
+      "/tmp/prov3/ev/gateway-secret-reconcile-attestation-230eb916-b278-4328-a5c0-d1a7ca73b21c.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T19d",
+    "name": "uncertain commit where COMMIT never arrived: exit 5 UNKNOWN, DB unchanged, reconcile reports NOT_COMMITTED",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-ad4c391a-0437-4d6a-b4d2-7968b6691e1c.intent.json",
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-ad4c391a-0437-4d6a-b4d2-7968b6691e1c.final.json",
+      "/tmp/prov3/ev/gateway-secret-reconcile-attestation-1d20ba05-ece3-44c2-8fc8-e9b847390c67.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T17b",
+    "name": "induced post-write failure on rotate rolls back and leaves the prior value",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-8c1764f8-4441-4b91-ba73-02590731e1a1.intent.json",
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-8c1764f8-4441-4b91-ba73-02590731e1a1.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T19e",
+    "name": "reconcile cannot be repeated and never mutates (row count and fingerprint identical before/after)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-reconcile-attestation-dfd4fb92-d8a3-4fed-82fd-3795ff6e28fc.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T19f",
+    "name": "reconcile refuses an intent file that belongs to another secret",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-reconcile-capability-bfb61275-036e-4d73-945c-c5f1779930e3.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T20.log_statement='all'",
+    "name": "refused when log_statement='all'; DB unchanged; evidence names the failing check",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-13028409-5823-4731-b6b5-fd5ea21eab94.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T20.log_statement='mod'",
+    "name": "refused when log_statement='mod'; DB unchanged; evidence names the failing check",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-af288815-967b-42fe-9f30-15857d2d3e88.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T20.log_min_duration_statement=0",
+    "name": "refused when log_min_duration_statement=0; DB unchanged; evidence names the failing check",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-ca6830f4-10cc-4500-a304-bca6e7f96557.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T20.log_min_duration_sample=0",
+    "name": "refused when log_min_duration_sample=0; DB unchanged; evidence names the failing check",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-f13e6063-8182-4fc3-8f0c-5324be06f6aa.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T20.log_parameter_max_length_on_error=-1",
+    "name": "refused when log_parameter_max_length_on_error=-1; DB unchanged; evidence names the failing check",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/ev/gateway-secret-rotate-attestation-3f6cd1b6-667f-41d2-896e-25d02b62c1d9.final.json"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T21a",
+    "name": "POSIX secret file: 0644 refused, symlink refused, 0600 accepted, malformed content refused (no DB connection)",
+    "status": "PASS",
+    "evidence": [
+      "/tmp/prov3/matrix.log"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "T21b",
+    "name": "Windows secret-file ACL check on a real Windows PowerShell 5.1 host",
+    "status": "NOT RUN",
+    "evidence": [],
+    "detail": "no Windows runner here; the icacls parser and policy are covered only by SIMULATED unit tests; operator-side qualification is documented in the handover"
+  },
+  {
+    "id": "HARNESS",
+    "name": "no rehearsal-only EXECUTE grant remains on the attestation verifier",
+    "status": "INFO",
+    "evidence": [],
+    "detail": "a harness-only EXECUTE grant on the attestation verifier is applied around each signer call and revoked immediately after"
+  }
+]
